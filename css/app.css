@@ -4,6 +4,11 @@
 @font-face { font-family: "Antonio"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/antonio-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Antonio"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/antonio-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Antonio"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/antonio-latin-700-normal.woff2") format("woff2"); }
+/* 2.94 (H8): the faces of HOLODECK's generated channel logos (SIL Open Font License, fonts/LICENSE-*.txt) */
+@font-face { font-family: "Bungee"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/bungee-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Righteous"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/righteous-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Monoton"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/monoton-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fonts/playfair-display-latin-800-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/barlow-semi-condensed-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("../fonts/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Semi Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("../fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
@@ -2738,6 +2743,31 @@ body.nas-pad-min .content { padding-bottom: 72px; }
 .hd-tpc span { font-size: clamp(12px, 1.6vw, 15px); color: var(--dim); white-space: nowrap; }
 .hd-gc.hd-goff { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, .05) 0 8px, transparent 8px 16px), #10164a; }
 .hd-gc.hd-goff b { color: var(--dim); }
+/* 2.94 (H8, H1): logos made from the channel's name, the corner bug and the ident between programmes */
+.hd-logo { display: block; width: 100%; height: auto; }
+.hd-clogo { width: 40px; flex: none; }
+.hd-glogo { width: 34px; flex: none; }
+.hd-so .hd-logo { width: clamp(80px, 16vw, 150px); }
+.hd-tpc .hd-logo { width: clamp(56px, 9vw, 96px); }
+.hd-lbug { position: absolute; right: 3%; bottom: 5%; z-index: 4; width: clamp(48px, 10%, 96px); opacity: 0; transition: opacity .8s; pointer-events: none; }
+.hd-lbug.on { opacity: .8; }
+.hd-ident { position: absolute; inset: 0; z-index: 5; isolation: isolate; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5%; padding: 6% 8%; color: #fff; }
+.hd-ident > .hd-logo { width: clamp(90px, 24vw, 240px); }
+.hd-idbg { position: absolute; inset: 0; z-index: -1; }
+.hd-idclock { position: absolute; top: 5%; right: 6%; font-family: var(--display); font-size: clamp(14px, 2.2vw, 26px); letter-spacing: .1em; }
+.hd-idtx { display: grid; justify-items: start; min-width: 0; font-family: var(--body); }
+.hd-idyw, .hd-idnx { font-family: var(--display); font-size: clamp(11px, 1.5vw, 16px); letter-spacing: .24em; opacity: .8; }
+.hd-idcn { font-family: var(--display); font-size: clamp(26px, 5vw, 60px); line-height: 1; letter-spacing: .03em; margin: 4px 0 12px; }
+.hd-idsh { font-size: clamp(18px, 3vw, 34px); line-height: 1.1; margin-top: 2px; }
+.hd-idep { font-size: clamp(13px, 1.8vw, 18px); opacity: .9; }
+.hd-idlt { margin-top: 10px; font-size: clamp(12px, 1.6vw, 16px); opacity: .85; }
+.hd-idpr { position: absolute; left: 8%; right: 8%; bottom: 7%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.hd-idpr i { display: block; height: 100%; width: 0; background: #fff; }
+.hd-ident.go .hd-idpr i { width: 100%; transition: width 6s linear; }
+.hd-ident.go > .hd-logo { animation: hdIdIn .6s .1s both; }
+.hd-ident.go .hd-idtx { animation: hdIdIn .6s .35s both; }
+@keyframes hdIdIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hd-ident.go > .hd-logo, .hd-ident.go .hd-idtx { animation: none; } .hd-ident.go .hd-idpr i { transition: none; } }
 .hd-bug { position: absolute; right: 4%; top: 5%; z-index: 4; font-family: var(--display); font-weight: 700; font-size: clamp(12px, 2vw, 20px); letter-spacing: .14em; color: rgba(255, 255, 255, .55); text-shadow: 0 0 6px rgba(0, 0, 0, .6); pointer-events: none; }
 .hd-live { position: absolute; left: 4%; top: 5%; z-index: 4; font-family: var(--display); font-size: clamp(11px, 1.5vw, 14px); letter-spacing: .16em; color: rgba(255, 255, 255, .8); background: rgba(0, 0, 0, .45); padding: 3px 8px; border-radius: 6px; pointer-events: none; }
 .hd-live b { color: var(--bad); }

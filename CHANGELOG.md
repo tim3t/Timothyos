@@ -2,6 +2,11 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.94.0 · 2026-11-28
+- **Every HOLODECK channel has a logo, made from its name** (Timothy's mockup, 28 Nov): eight shapes (disc, shield, box, diamond, stripes, oval, slab, neon), its own colour and lettering, the same on both iPads. It shows in the channel list, the guide, the sign-off and the test pattern, and in the screen's corner for a few seconds after tuning in and after each break, never during commercials. Four logo typefaces (open-licence fonts, about 67 KB) come with the app, so logos work offline.
+- **An ident between programmes:** over a show's last six seconds (or a break's last commercial), YOU'RE WATCHING, the channel's logo and name, UP NEXT and Later, with a short chime. The schedule and the guide's times are unchanged. On music channels at most every 30 minutes.
+- No bridge update needed.
+
 ## 2.93.0 · 2026-11-28
 - **HOLODECK signs off for the night** (Timothy, 28 Nov; ideas from FieldStation42). From 02:00 to 06:00 every channel is off air: whatever is on at 02:00 finishes first, then a sign-off card ("has ended its broadcast day"), then an **OFF AIR** test pattern in Bridge's colours with a quiet tone, until 06:00. The guide shows OFF AIR for those hours. The test pattern no longer holds Standby off: when Standby comes, the TV goes off.
 - **Changing channel looks like an old set:** the picture breaks up and rolls, a burst of static and hiss, then the new channel settles in. Reduce Motion keeps the plain static.

@@ -47,7 +47,7 @@ const tick = async (p, ms) => { for (let t = 0; t < ms; t += 1000) { await p.clo
   // ---- tuned in: the sign-off card, then the test pattern; no video
   await p.click('#hdPower'); await tick(p, 1000);
   await until(async () => (await txt(p, '#hdOff')).includes('has ended its broadcast day. Programming returns at 06:00.'), 8000, 'the sign-off card');
-  assert.ok((await txt(p, '#hdOff')).startsWith('CH 1 TEST CHANNEL'), await txt(p, '#hdOff'));
+  assert.ok((await txt(p, '#hdOff')).includes('CH 1 TEST CHANNEL has ended') && await p.$eval('#hdOff', e => !!e.querySelector('.hd-logo')), await txt(p, '#hdOff'));   // 2.94: with its logo
   assert.strictEqual(await p.$eval('#hdVideo', v => v.getAttribute('src')), null, 'no video loaded');
   assert.ok((await txt(p, '#hdLive')).includes('OFF AIR'));
   await tick(p, 12000);

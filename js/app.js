@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.93.0";
+  var VERSION = "2.94.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -12073,7 +12073,7 @@
     var adLens = lsGet(LS_HOLOADLEN) || {};
     if (cfg.ads) { var moved = 0; Object.keys(lens).forEach(function (k) { if (k.indexOf(cfg.ads + "/") === 0) { adLens[adKey(k)] = lens[k]; delete lens[k]; moved++; } }); if (moved) { lsSet(LS_HOLOLEN, lens); lsSet(LS_HOLOADLEN, adLens); } }   /* measured under 2.52.0 */
     var F = {};   /* each channel's folder as read, by folder: { play, skip, series, seasons, specials, at, busy, err } */
-    var X = { sleep: null, sleepAt: 0, sleepT: 0, lv: 0, pt: 0, pw: {}, prog: null, fade: 0, fails: 0, on: false, pick: false, pickFor: "", open: {}, sleepOpen: false, pickDir: "/Video", pickErr: "", probing: false, tuneAt: 0, cur: null, v: null, keep: null, timer: 0, wait: 0, rm: 0, ren: 0, note: "", typed: "", kmsg: "", kt: 0, last: 0, gw: 0, gh: "", gk: "", gAt: 0, asT: 0, asHold: 0, asWrap: false };
+    var X = { identLast: {}, identKey: "", bugFrom: 0, sleep: null, sleepAt: 0, sleepT: 0, lv: 0, pt: 0, pw: {}, prog: null, fade: 0, fails: 0, on: false, pick: false, pickFor: "", open: {}, sleepOpen: false, pickDir: "/Video", pickErr: "", probing: false, tuneAt: 0, cur: null, v: null, keep: null, timer: 0, wait: 0, rm: 0, ren: 0, note: "", typed: "", kmsg: "", kt: 0, last: 0, gw: 0, gh: "", gk: "", gAt: 0, asT: 0, asHold: 0, asWrap: false };
     var KINDS = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm" }, VIDEO = /\.(mp4|m4v|mov|webm|avi|mkv|wmv|flv|mpe?g|vob|divx|3gp|ts|m2ts)$/i;
     var PARTIAL = /\.(f\d+|temp)\.[a-z0-9]+$/i;   /* yt-dlp's pieces of an unfinished download ("….f136.mp4" is video without sound, "….temp.mp4" a merge in progress): never episodes (2.51.4) */
     if (!chById(cfg.ch) && cfg.chans.length) { cfg.ch = cfg.chans[0].id; save(); }   /* the channel shown was removed: the first one */
@@ -12389,6 +12389,56 @@
     function pastBreak(c) { return at(c.c, endMs(c) + 20); }
     function next(c) { var n = after(c); return n && n.it === c.it ? after(n) : n; }   /* a length that settled mid-episode never replays it */
     function loopLen(c) { var s = F[c.dir]; if (!s || !s.play || s.shows || s.play.some(unknown)) return 0; return s.play.reduce(function (n, it) { return n + (lengthOf(it) || 0); }, 0); }
+    /* ---- 2.94 (H8, Timothy's mockup 28 Nov): a logo made from the channel's name ----
+       Shape, colour and lettering come from a hash of the name, so a channel keeps its logo on both iPads until it's
+       renamed. Eight shapes; the lettering is one of four display faces kept with the app (fonts/, SIL OFL). */
+    var LOGO_PAL = [["chrome-d", "#2b1408"], ["chrome-a", "#1f0d1d"], ["ok", "#0b2412"], ["water", "#08202f"], ["hero", "#2a1d05"], ["hobby", "#2b0c06"], ["work", "#0d1433"], ["personal", "#062420"]];
+    var LOGO_SHAPES = ["disc", "shield", "box", "diamond", "stripes", "oval", "slab", "neon"];
+    var LOGO_FACE = { disc: "Bungee", shield: "Antonio", box: "Righteous", diamond: "Bungee", stripes: "Righteous", oval: "Playfair Display", slab: "Antonio", neon: "Monoton" };
+    function logoOf(c) {   /* { svg, shape, col (a colour token's var), dark } */
+      var name = String((c && c.name) || "?"), h = hashStr(name), st = LOGO_SHAPES[h % LOGO_SHAPES.length], pal = LOGO_PAL[(h >>> 3) % LOGO_PAL.length], col = "var(--" + pal[0] + ")", dk = pal[1];
+      var words = name.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(function (w) { return w && !/^(the|of|and|a)$/i.test(w); });
+      var ini = (words.length > 1 ? words.slice(0, 3).map(function (w) { return /^\d+$/.test(w) ? w : w.charAt(0); }).join("") : (words[0] || "?").slice(0, 4)).toUpperCase();
+      var word = ((words[0] || "?").toUpperCase()).slice(0, 7), n = String(numAt(c) || ""), f = LOGO_FACE[st];
+      var fit = function (base, t) { return Math.min(base, Math.floor(base * 3.2 / Math.max(t.length, 1))); };
+      var T = function (x, y, sz, t, fill, extra) { return '<text x="' + x + '" y="' + y + '" font-family="' + f + ', Antonio, sans-serif" font-size="' + sz + '" font-weight="' + (f === "Playfair Display" ? 800 : 700) + '" text-anchor="middle" dominant-baseline="central" fill="' + fill + '"' + (extra || "") + ">" + esc(t) + "</text>"; };
+      var b = "";
+      if (st === "disc") b = '<circle cx="60" cy="60" r="54" fill="' + col + '"/><circle cx="60" cy="60" r="44" fill="none" stroke="' + dk + '" stroke-width="3"/>' + T(60, 62, fit(40, ini), ini, dk);
+      else if (st === "shield") b = '<path d="M60 6 L108 22 V58 C108 88 86 106 60 116 C34 106 12 88 12 58 V22 Z" fill="' + dk + '" stroke="' + col + '" stroke-width="5"/>' + T(60, 50, fit(36, ini), ini, col) + T(60, 84, 13, n, "#fff");
+      else if (st === "box") b = '<rect x="6" y="24" width="108" height="72" rx="20" fill="' + col + '"/>' + T(60, 50, fit(30, word), word, dk) + '<rect x="30" y="68" width="60" height="16" rx="8" fill="' + dk + '"/>' + T(60, 76, 11, "CH " + n, col);
+      else if (st === "diamond") b = '<rect x="22" y="22" width="76" height="76" rx="10" transform="rotate(45 60 60)" fill="' + col + '"/>' + T(60, 54, 40, n, dk) + T(60, 84, fit(14, ini), ini, dk);
+      else if (st === "stripes") b = '<g transform="skewX(-18) translate(18 0)"><rect x="6" y="30" width="16" height="60" fill="var(--hobby)"/><rect x="26" y="30" width="16" height="60" fill="' + col + '"/><rect x="46" y="30" width="16" height="60" fill="var(--hero)"/></g>' + T(90, 60, Math.min(26, Math.floor(112 / Math.max(word.slice(0, 6).length, 1))), word.slice(0, 6), "#fff");
+      else if (st === "oval") b = '<ellipse cx="60" cy="60" rx="56" ry="36" fill="none" stroke="' + col + '" stroke-width="5"/>' + T(60, 61, fit(26, word), word, col, ' font-style="italic"');
+      else if (st === "slab") b = '<rect x="8" y="10" width="104" height="100" rx="8" fill="' + dk + '"/><rect x="8" y="10" width="104" height="30" rx="8" fill="' + col + '"/>' + T(60, 26, 12, ini, dk) + T(60, 76, 52, n, col);
+      else b = '<rect x="6" y="28" width="108" height="64" rx="32" fill="#0a0a0f" stroke="' + col + '" stroke-width="3"/>' + T(60, 60, fit(26, ini), ini, col);
+      return { svg: '<svg class="hd-logo" viewBox="0 0 120 120" role="img" aria-label="' + esc(name) + ' logo">' + b + "</svg>", shape: st, col: col, dark: dk };
+    }
+    /* ---- 2.94 (H1, Timothy's mockup 28 Nov): a station ident between programmes ----
+       Over the last IDENT_S seconds of a programme (its end credits) or of a break's last commercial, when a
+       different programme follows: the channel's logo and colours, UP NEXT and LATER, a short synthesized chime. So the
+       schedule and the guide's times are untouched. Never inside a break or before the sign-off; on channels of short
+       videos (music) at most every IDENT_GAP. */
+    var IDENT_S = 6, IDENT_GAP = 30 * 60000, BUG_MS = 6000;
+    function identFor(c) {
+      var ch = c.c, n;
+      if (c.it.ad) { if (Math.abs(endMs(c) - (c.startMs + c.dur * 1000)) > 1500) return null; n = pastBreak(c); }   /* only over the break's last commercial */
+      else { n = after(c); if (n && n.brk) return null; if (n && n.it === c.it) n = after(n); }
+      if (!n || n.off || n.it.ad) return null;
+      var key = ch.id + ":" + n.startMs, music = (c.it.ad ? n.dur : c.dur) < 480;
+      if (music && X.identKey !== key && Date.now() - (X.identLast[ch.id] || 0) < IDENT_GAP) return null;
+      var later = after(n); if (later && later.brk) later = pastBreak(later);
+      var L = logoOf(ch), l = label(n.it), bg = L.shape === "stripes" ? "repeating-linear-gradient(115deg, " + L.dark + " 0 40px, #1a0f08 40px 80px)" : L.shape === "neon" ? "radial-gradient(circle at 30% 40%, #1b1030, #05050a)" : "linear-gradient(135deg, " + L.dark + ", #05060a 80%)";
+      return { k: key, shape: L.shape, html: '<div class="hd-idbg" style="background: ' + bg + '"></div><span class="hd-idclock">' + hm(new Date()) + "</span>" + L.svg +
+        '<div class="hd-idtx"><span class="hd-idyw">YOU\'RE WATCHING</span><b class="hd-idcn" style="color: ' + L.col + '">' + esc(ch.name.toUpperCase()) + '</b><span class="hd-idnx">UP NEXT</span><b class="hd-idsh">' + esc(l.a) + "</b>" +
+        (l.t ? '<span class="hd-idep">' + esc(l.t) + "</span>" : "") + (later && !later.off && !later.it.ad ? '<span class="hd-idlt">Later · ' + hm(new Date(later.startMs)) + " " + esc(line(label(later.it))) + "</span>" : "") + '</div><span class="hd-idpr"><i></i></span>' };
+    }
+    function chime(shape) {   /* three or four soft notes, made here; never while muted */
+      if (cfg.muted) return;
+      try { var C = window.AudioContext || window.webkitAudioContext, a = lvS.ac || X.toneAc || (X.toneAc = new C()), t = a.currentTime;
+        var fr = shape === "neon" || shape === "stripes" ? [523, 659, 784, 1047] : shape === "oval" || shape === "shield" ? [392, 494, 587] : [440, 554, 659];
+        fr.forEach(function (f, i) { var o = a.createOscillator(), g = a.createGain(), t0 = t + i * .16; o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.06, t0 + .02); g.gain.exponentialRampToValueAtTime(.0005, t0 + .9); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + 1); });
+      } catch (e) { /* no chime, no matter */ }
+    }
     function label(it) {   /* a name and a line: "Artist - Title" for a music video; the season and episode, and a title if the name has one, for a series */
       if (it.off) return { a: "OFF AIR", t: "Back on air at " + p2(OFF_TO) + ":00" };   /* 2.93: sign-off */
       if (it.ad) return { a: "COMMERCIAL BREAK", t: "", ad: true };
@@ -12529,6 +12579,7 @@
     function start(c, seekLive) {
       if (!c) return; if (X.nasWait) { clearTimeout(X.nasWait.t); X.nasWait = null; }   /* a new start (a channel change, or the NAS back) ends the wait */
       if (c.off) { offStart(c); return; }   /* 2.93: signed off until 06:00 */
+      if (X.cur && X.cur.it && X.cur.it.ad && !c.it.ad) X.bugFrom = Date.now();   /* 2.94: back from a break, the logo shows again */
       var v = vid(); X.cur = c; X.note = X.note || "";
       X.meta = false; X.tp = Date.now(); clearInterval(X.wd);   /* 2.53.5: stalled = playing but no progress for 30 s, from the start or part way (data that stopped coming) */
       X.wd = setInterval(function () { if (!X.on || X.cur !== c) { clearInterval(X.wd); return; } if (!v.paused && !document.hidden && Date.now() - X.tp > 30000) { hdErr("video stalled", "no progress for 30 s (ready state " + v.readyState + ", network state " + v.networkState + ")", c); if (lvOn() && lvFallback("the video stalled with LEVEL on")) return; failed(c, "timeout"); } }, 5000);
@@ -12557,13 +12608,13 @@
         o.frequency.value = 1000; g.gain.value = .012; o.connect(g); g.connect(a.destination); o.start(); X.tone = o; } catch (e) { /* no tone, no matter */ }
     }
     function signoffHtml(c) {
-      return '<div class="hd-so"><span class="hd-son">CH ' + numAt(c) + '</span><b class="hd-sot">' + esc(c.name.toUpperCase()) + "</b><p>has ended its broadcast day. Programming returns at " + p2(OFF_TO) + ":00.</p></div>";
+      return '<div class="hd-so">' + logoOf(c).svg + '<span class="hd-son">CH ' + numAt(c) + '</span><b class="hd-sot">' + esc(c.name.toUpperCase()) + "</b><p>has ended its broadcast day. Programming returns at " + p2(OFF_TO) + ":00.</p></div>";
     }
     function testHtml(c) {
       var top = ["chrome-b", "hero", "personal", "ok", "chrome-a", "bad", "work"], mid = ["work", "", "chrome-a", "", "personal", "", "chrome-b"];
       var bar = function (k) { return '<i style="background: ' + (k ? "var(--" + k + ")" : "#0a0a0d") + '"></i>'; };
       return '<div class="hd-tp"><div class="hd-tpb">' + top.map(bar).join("") + '</div><div class="hd-tpm">' + mid.map(bar).join("") + '</div><div class="hd-tpl"><i></i><i></i><i></i><i></i></div>' +
-        '<div class="hd-tpc"><b>OFF AIR</b><span>CH ' + numAt(c) + " · BACK AT " + p2(OFF_TO) + ":00</span></div></div>";
+        '<div class="hd-tpc">' + logoOf(c).svg + '<b>OFF AIR</b><span>CH ' + numAt(c) + " · BACK AT " + p2(OFF_TO) + ":00</span></div></div>";
     }
     function resume() {   /* on air: what's on this channel now, or as soon as its lengths say */
       clearTimeout(X.wait); if (!X.on) return;
@@ -12896,7 +12947,7 @@
         var tip = hm(new Date(q.a)) + "–" + hm(new Date(q.b)) + "\n" + shown.slice(0, 12).map(function (u) { return line(label(u.it)); }).join("\n") + (shown.length > 12 ? "\nand " + (shown.length - 12) + " more" : "");
         return '<button type="button" class="hd-gc' + (q.list[0].it.off ? " hd-goff" : "") + (live ? " live" : "") + (q.b <= now ? " past" : "") + '" data-hdg="' + c.id + '" ' + pos + ' title="' + esc(tip) + '"><b>' + (q.a < W0 ? "◂ " : "") + esc(one ? l.a : tgName(q.list)) + "</b><small>" + esc(one ? l.t || (q.short ? "" : mmssOf((q.list[0].dur))) : q.list.length + (tgEps(q.list) ? " episodes" : " videos")) + (q.b > W1 ? " ▸" : "") + "</small></button>";
       }).join("");
-      return '<div class="hd-grow" aria-current="' + on + '"><button type="button" class="hd-gch" data-hdg="' + c.id + '" aria-label="Channel ' + numAt(c) + ", " + esc(c.name) + (on ? ", on screen" : ", tune in") + '"><b>' + numAt(c) + '</b><span><span class="hd-gnm">' + esc(c.name) + "</span><small>" + (net(c) ? "NETWORK" : "IN ORDER") + (c.breaks && cfg.ads ? " · BREAKS" : "") + '</small></span></button><div class="hd-gtl">' + cells + "</div></div>";
+      return '<div class="hd-grow" aria-current="' + on + '"><button type="button" class="hd-gch" data-hdg="' + c.id + '" aria-label="Channel ' + numAt(c) + ", " + esc(c.name) + (on ? ", on screen" : ", tune in") + '"><b>' + numAt(c) + '</b><span class="hd-glogo" aria-hidden="true">' + logoOf(c).svg + '</span><span><span class="hd-gnm">' + esc(c.name) + "</span><small>" + (net(c) ? "NETWORK" : "IN ORDER") + (c.breaks && cfg.ads ? " · BREAKS" : "") + '</small></span></button><div class="hd-gtl">' + cells + "</div></div>";
     }
     function tgHtml(now) {
       var W0 = tgFrom(now), W1 = W0 + TG_SPAN;
@@ -13018,14 +13069,14 @@
       if (!c) X.pick = true;
       cfg.chans.forEach(function (x) { load(x, false); }); loadAds(false);
       var tv = '<div class="hd-stage"><div class="hd-main"><div class="hd-tv' + (cfg.look === "crt" ? " crt" : "") + (X.on ? " on" : "") + (X.on && X.big ? " big" : "") + '"><div class="hd-screen" id="hdScreen"><canvas class="hd-static" id="hdStatic" aria-hidden="true"></canvas><span class="hd-bug">HOLODECK' + (k ? " " + k : "") + '</span><span class="hd-osd" id="hdOsd" aria-hidden="true" hidden></span>' +
-        (X.on ? '<button type="button" class="hd-snd" id="hdSnd" data-hd="sound"' + (lvLost() ? "" : " hidden") + '>TAP FOR SOUND</button><button type="button" class="hd-fsx" data-hd="fullexit" aria-label="Leave full screen">✕ EXIT FULL SCREEN</button><span class="hd-live" id="hdLive"></span><div class="hd-off" id="hdOff" hidden></div><div class="hd-credit" id="hdCredit" hidden></div><div class="hd-upnext" id="hdUpNext" hidden><small>UP NEXT</small><b></b></div>' : '<button type="button" class="hd-tune" id="hdTune" data-hd="tune"' + (ready ? "" : " disabled") + '><span>⏻ TUNE IN</span><small id="hdTuneSub">' + esc(tuneSub()) + "</small></button>") + "</div></div>" +
+        (X.on ? '<button type="button" class="hd-snd" id="hdSnd" data-hd="sound"' + (lvLost() ? "" : " hidden") + '>TAP FOR SOUND</button><button type="button" class="hd-fsx" data-hd="fullexit" aria-label="Leave full screen">✕ EXIT FULL SCREEN</button><span class="hd-live" id="hdLive"></span><div class="hd-off" id="hdOff" hidden></div><div class="hd-ident" id="hdIdent" hidden></div><span class="hd-lbug" id="hdLBug" aria-hidden="true"></span><div class="hd-credit" id="hdCredit" hidden></div><div class="hd-upnext" id="hdUpNext" hidden><small>UP NEXT</small><b></b></div>' : '<button type="button" class="hd-tune" id="hdTune" data-hd="tune"' + (ready ? "" : " disabled") + '><span>⏻ TUNE IN</span><small id="hdTuneSub">' + esc(tuneSub()) + "</small></button>") + "</div></div>" +
         '<div class="hd-bar"><button type="button" class="chip" id="hdPower" data-hd="tune" aria-pressed="' + X.on + '" style="--c: var(--chrome-d)"' + (ready || X.on ? "" : " disabled") + ">" + (X.on ? "⏻ OFF" : "⏻ TUNE IN") + "</button>" +
         '<button type="button" class="hd-mute" data-hd="mute" aria-pressed="' + cfg.muted + '" aria-label="' + (cfg.muted ? "Muted: tap for sound" : "Mute") + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/>' + (cfg.muted ? '<path d="m22 9-6 6M16 9l6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>') + "</svg></button>" +
         '<div class="hd-np" id="hdNow">' + nowPanel() + "</div></div>" +
         (X.note ? '<p class="muted">' + esc(X.note) + "</p>" : "") + "</div>" + rail() + "</div>";
       var rows = cfg.chans.map(function (x, i) {
         var on = x.id === cfg.ch, arm = X.rm === x.id, open = !!X.open[x.id] || X.ren === x.id || arm;
-        return '<div class="hd-chan' + (open ? " open" : "") + '" aria-current="' + on + '"><div class="hd-chrow"><span class="hd-n">' + (i + 1) + '</span><span class="hd-cm"><span class="hd-nm"><b>' + esc(x.name) + "</b>" + (on ? '<em class="hd-here">ON SCREEN</em>' : "") + '</span><small class="hd-sum" id="hdSum' + x.id + '">' + chanSum(x) + "</small></span>" +
+        return '<div class="hd-chan' + (open ? " open" : "") + '" aria-current="' + on + '"><div class="hd-chrow"><span class="hd-n">' + (i + 1) + '</span><span class="hd-clogo" aria-hidden="true">' + logoOf(x).svg + '</span><span class="hd-cm"><span class="hd-nm"><b>' + esc(x.name) + "</b>" + (on ? '<em class="hd-here">ON SCREEN</em>' : "") + '</span><small class="hd-sum" id="hdSum' + x.id + '">' + chanSum(x) + "</small></span>" +
           '<button type="button" class="hd-pm" data-hdopen="' + x.id + '" aria-expanded="' + open + '" aria-label="' + (open ? "Hide " : "Show ") + esc(x.name) + ' details">' + (open ? "−" : "+") + "</button></div>" +
           '<div class="hd-more"' + (open ? "" : " hidden") + '><small class="muted">' + esc(x.dir) + '</small><small id="hdInfo' + x.id + '">' + chanInfo(x) + "</small>" + badList(x) +
           (X.ren === x.id ? '<span class="hd-ren"><input id="hdRename" maxlength="40" autocomplete="off" value="' + esc(x.name) + '" aria-label="Channel name"><button type="button" class="chip sm" data-hd="rensave">SAVE</button></span>' : "") +
@@ -13087,11 +13138,18 @@
       if (oe && oc) { var so = (Date.now() - oc.startMs) / 1000 < SIGNOFF_S, ph = (so ? "so:" : "tp:") + oc.c.id; if (oe.getAttribute("data-ph") !== ph) { oe.setAttribute("data-ph", ph); oe.innerHTML = so ? signoffHtml(oc.c) : testHtml(oc.c); } oe.hidden = false; offTone(!so && !cfg.muted && !document.hidden); }
       if (oc) offBack();
       if (c && v && X.cur) { var lbl = label(X.cur.it), d = isFinite(v.duration) ? v.duration : X.cur.dur, t = v.currentTime || 0; c.innerHTML = lbl.long != null ? "<b>" + esc(X.cur.c.name) + "</b>" + esc(lbl.long) + (lbl.t ? "<br>" + esc(lbl.t) : "") : "<b>" + esc(lbl.a) + "</b>" + (lbl.t ? esc(lbl.t) : ""); c.hidden = !!X.cur.it.ad || !!X.cur.it.off || !(t < 8 || d - t < 8 || Date.now() - X.tuneAt < 7000); }   /* no credit for a commercial */
+      var idl = $("hdIdent"), idn = null;   /* 2.94 (H1): the ident over a programme's last seconds */
+      if (idl && v && X.cur && !X.cur.off && X.meta) { var cdur = isFinite(v.duration) ? v.duration : X.cur.dur, cleft = cdur - (v.currentTime || 0); if (cleft <= IDENT_S && cleft > .3) idn = identFor(X.cur); }
+      if (idl && idn) { if (idl.getAttribute("data-k") !== idn.k) { idl.setAttribute("data-k", idn.k); idl.innerHTML = idn.html; idl.classList.remove("go"); void idl.offsetWidth; idl.classList.add("go"); if (X.identKey !== idn.k) { X.identKey = idn.k; X.identLast[X.cur.c.id] = Date.now(); chime(idn.shape); } } idl.hidden = false; }
+      else if (idl && !idl.hidden) { idl.hidden = true; idl.removeAttribute("data-k"); }
+      var lbg = $("hdLBug");   /* 2.94 (H8): the logo in the corner for a few seconds after tuning in and after each break; never during commercials */
+      if (lbg) { var bOn = !!(X.cur && !X.cur.off && !X.cur.it.ad && !idn && (Date.now() - X.tuneAt < BUG_MS + 1500 || Date.now() - X.bugFrom < BUG_MS)); var bid = X.cur ? String(X.cur.c.id) : "";
+        if (bOn && lbg.getAttribute("data-ch") !== bid) { lbg.setAttribute("data-ch", bid); lbg.innerHTML = logoOf(X.cur.c).svg; } lbg.classList.toggle("on", bOn); }
       var u = $("hdUpNext");   /* NETWORK: UP NEXT in an episode's last 15 seconds, like a network bumper */
       if (u && v && X.cur) { var left = (isFinite(v.duration) ? v.duration : X.cur.dur) - (v.currentTime || 0), nx = net(X.cur.c) && !X.cur.it.ad && left < 15 && left > .3 ? after(X.cur) : null;
         if (nx && nx.brk) nx = pastBreak(nx);   /* before a break: what's on after it */
         if (nx) { var b = u.querySelector("b"), nm = !nx.it.show ? line(label(nx.it)).toUpperCase() : nx.it.show === X.cur.it.show ? "MORE " + nx.it.show.toUpperCase() : nx.it.show.toUpperCase(); if (b.textContent !== nm) b.textContent = nm; }
-        u.hidden = !nx; }
+        u.hidden = !nx || !!idn; }
     }
     function status() {   /* the parts that change as lengths come in, without redrawing the page */
       var ready = !!at(cur(), Date.now()), tb = $("hdTune"), ts = $("hdTuneSub"), pw = $("hdPower");
