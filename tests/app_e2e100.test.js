@@ -42,13 +42,17 @@ const tick = async (p, ms) => { for (let t = 0; t < ms; t += 500) { await p.cloc
 
   // ---- tuning in: the logo in the corner, then gone
   await until(async () => !(await p.isDisabled('#hdPower')), 15000, 'ready to tune in');
-  await p.click('#hdPower'); await tick(p, 1500);
+  await p.click('#hdPower');
+  // the test videos are a few seconds long and play in real time while the page's clock is held: paused at once, before
+  // the clock moves (the app looks at the end of a video only on its ticks), so no ident comes before the test asks
+  await until(async () => p.$eval('#hdVideo', v => isFinite(v.duration) && v.duration > 1), 8000, 'a video on screen');
+  await p.evaluate(() => { const v = document.getElementById('hdVideo'); v.pause(); v.currentTime = .5; });
+  await tick(p, 1500);
   await until(async () => p.evaluate(() => { const l = document.getElementById('hdLBug'); return !!l && l.classList.contains('on') && /Neon Harbor logo/.test(l.innerHTML); }), 8000, 'the corner logo');
 
   // ---- H1: the ident over the programme's last seconds. The test videos are a few seconds long and play in real time
   // while the page's clock is held, so the video is paused and placed by hand
   const place = (fromEnd) => p.evaluate(f => { const v = document.getElementById('hdVideo'); v.pause(); v.currentTime = Math.max(0, v.duration - f); }, fromEnd);
-  await until(async () => p.$eval('#hdVideo', v => isFinite(v.duration) && v.duration > 1), 8000, 'a video on screen');
   const first = await p.$eval('#hdVideo', v => v.getAttribute('src'));
   await place(6.8); await tick(p, 1000);
   assert.ok(await p.$eval('#hdIdent', e => e.hidden), 'not before the last six seconds');
