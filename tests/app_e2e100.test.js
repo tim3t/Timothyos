@@ -1,5 +1,5 @@
 // HOLODECK idents and logos (2.94, H1 + H8; simulated relay, invented files). Each channel has a logo made from its
-// name (the same every time, different between channels), in the channel list, the guide and the sign-off; after
+// name (the same every time, different between channels), in the channel list and the sign-off (the guide's: e70); after
 // tuning in it shows in the corner for a few seconds, then goes. Over a programme's last seconds, when another
 // programme follows, the ident: YOU'RE WATCHING, the channel's name, UP NEXT; on a channel of short videos at most every
 // 30 minutes. The test videos are a few seconds long, so tuning in lands near a video's end.
@@ -34,7 +34,6 @@ const tick = async (p, ms) => { for (let t = 0; t < ms; t += 500) { await p.cloc
   const logos = await p.$$eval('.hd-clogo', n => n.map(x => x.innerHTML));
   assert.notStrictEqual(logos[0], logos[1], 'each channel its own');
   assert.ok(/aria-label="Neon Harbor logo"/.test(logos[0]) && /<text /.test(logos[0]), logos[0].slice(0, 200));
-  assert.ok((await p.locator('.hd-glogo svg').count()) >= 2, 'in the guide too');
   await p.reload(); await p.waitForSelector('[data-screen="holodeck"].nav'); await p.click('[data-screen="holodeck"].nav'); await p.click('[data-hdprog="visual"]');
   await until(async () => (await p.locator('.hd-clogo svg').count()) === 2, 8000, 'the logos again');
   assert.deepStrictEqual(await p.$$eval('.hd-clogo', n => n.map(x => x.innerHTML)), logos, 'the same after a reload');

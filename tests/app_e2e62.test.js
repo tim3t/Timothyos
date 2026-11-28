@@ -9,7 +9,8 @@ const assert = require('assert');
 const K = 'k'.repeat(64), R = 'http://127.0.0.1:' + (process.env.RELAY_PORT || '8110');
 const txt = async (p, sel) => (await p.innerText(sel)).replace(/\s+/g, ' ').trim();
 /* 2.57: a channel's row in the guide: each block's times, what it holds, and whether it's on now */
-const cells = (p, n) => p.$$eval('.hd-grow', (rs, cnt) => [...rs[cnt - 1].querySelectorAll('.hd-gc:not(.wait)')].map(c => ({ live: c.classList.contains('live'), range: c.title.split('\n')[0], what: c.title.split('\n').slice(1).join(' | ') })), n);
+/* 2.95: a channel's programmes as its row in CHANNELS lists them ("coming up", the schedule the guide grid showed before 2.95): each programme's times, what it holds, whether it's on now */
+const cells = (p, n) => p.$eval('#hdSum' + n, e => e.title.split('\n').slice(1).filter(Boolean).map(l => { const m = /^(NOW )?(\S+–\S+) (.*)$/.exec(l); return m ? { live: !!m[1], range: m[2], what: m[3] } : null; }).filter(Boolean)).catch(() => []);
 const mins = r => { const [a, b] = r.split('–').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }); return (b - a + 1440) % 1440; };
 const plain = async (p, n) => { const c = await cells(p, n); return c.length >= 2 && c.every(x => mins(x.range) === 10); };
 
@@ -75,12 +76,12 @@ const plain = async (p, n) => { const c = await cells(p, n); return c.length >= 
 
   // 10 s into the first break: the guide folds it into the episode before, which runs to the break's end; the next follows on
   await p.waitForFunction(() => /COMMERCIAL BREAK/.test((document.getElementById('hdNow') || {}).innerText || ''), null, { timeout: 30000 });
-  await p.waitForFunction(() => document.querySelector('.hd-grow .hd-gc.live'), null, { timeout: 15000 });
+  await p.waitForFunction(() => / ?NOW /.test((document.getElementById('hdSum1') || {}).title || ''), null, { timeout: 15000 });
   let g = await cells(p, 1);
   const lv = g.findIndex(x => x.live);
   assert.ok(lv > -1 && [12, 13, 15, 16].includes(mins(g[lv].range)), 'the episode and its break of 2:50 or 5:40: ' + JSON.stringify(g));
   assert.ok(!/COMMERCIAL/.test(g[lv].what) && g[lv + 1].range.split('–')[0] === g[lv].range.split('–')[1], 'the next episode starts as the break ends: ' + JSON.stringify(g));
-  const gt = await p.innerText('.hd-tg') + JSON.stringify(g);
+  const gt = JSON.stringify(g);
   assert.ok(!/COMMERCIAL|Long Infomercial|Fizzy|Moon Mops|Pocket Rocket/.test(gt), 'a break never names its commercials, nor shows as one');
 
   // on air in the break: the commercial plays, no credit, no UP NEXT; LIVE and the bug stay
@@ -108,7 +109,7 @@ const plain = async (p, n) => { const c = await cells(p, n); return c.length >= 
 
   // from the clock: the same guide after a reload
   await p.reload(); await visual();
-  await p.waitForFunction(() => document.querySelectorAll('.hd-grow').length === 2 && document.querySelectorAll('.hd-grow')[1].querySelectorAll('.hd-gc:not(.wait)').length >= 5, null, { timeout: 15000 });
+  await p.waitForFunction(() => ((document.getElementById('hdSum2') || {}).title || '').split('\n').length >= 6, null, { timeout: 15000 });
   assert.deepStrictEqual((await settled(2)).map(x => x.range + ' ' + x.what), later);
 
   // a length measured under 2.52.0 (kept with the episodes) moves to the commercials' own store

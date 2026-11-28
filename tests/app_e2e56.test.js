@@ -13,11 +13,13 @@ const { lane, P8104 } = require('./lib/lane');   // this lane's copy of each sim
 const assert = require('assert');
 const { reachIns } = require('./lib/classguard');   // B2: rules from elsewhere reaching into a station
 const D = __dirname + '/out/', K = 'k'.repeat(64), R = 'http://127.0.0.1:' + (process.env.RELAY_PORT || '8110');
+const until = require('./lib/explain').until(10000, 150);
 const txt = async (p, sel) => (await p.innerText(sel)).replace(/\s+/g, ' ').trim();
 const visual = async p => { await p.waitForSelector('.hd-arch'); await p.click('[data-hdprog="visual"]'); await p.waitForSelector('.hd'); };
 /* 2.57: the on-screen row of the guide, from what's on now: each programme's line, in order (a block of short videos lists its own) */
-const AIR = () => { const row = document.querySelector('.hd-grow[aria-current="true"]'); if (!row) return []; const cells = [...row.querySelectorAll('.hd-gc:not(.wait)')], i = cells.findIndex(c => c.classList.contains('live')); return i < 0 ? [] : cells.slice(i).flatMap(c => c.title.split('\n').slice(1).filter(l => !/^and \d+ more$/.test(l))); };
-const air = p => p.evaluate(AIR), airFor = (p, n, timeout = 20000) => p.waitForFunction('(' + AIR + ')().length >= ' + n, null, { timeout });
+/* 2.95: the current channel's running order from now, as the now panel's "coming up" title lists it (the guide grid it read before 2.95 is gone) */
+const AIR = () => { const t = ((document.getElementById('hdNow') || {}).title || '').split('\n').slice(1), i = t.findIndex(l => l.startsWith('NOW ')); return i < 0 ? [] : t.slice(i).flatMap(l => l.replace(/^(NOW )?\S+–\S+ /, '').split(' | ')).filter(Boolean); };
+const air = p => p.evaluate(AIR), airFor = (p, n, timeout = 20000) => until(async () => (await air(p)).length >= n, timeout, n + ' programmes coming up');
 const vid = p => p.evaluate(() => { const v = document.getElementById('hdVideo'); return v ? { src: decodeURIComponent(v.getAttribute('src') || ''), t: v.currentTime, paused: v.paused, inScreen: !!v.closest('#hdScreen'), muted: v.muted } : null; });
 
 (async () => {
@@ -72,23 +74,11 @@ const vid = p => p.evaluate(() => { const v = document.getElementById('hdVideo')
   // one block per half hour, listing what plays from now, in file order, round again
   const ORDER = ['Neon Harbor · Midnight Signal', 'The Velvet Static · Satellite Heart', 'Juniper Drive · Polaroid Weekend'];
   await airFor(p, 6);
-  assert.deepStrictEqual(await p.$$eval('.hd-gtimes span', e => e.map(x => x.textContent)), ['13:30', '14:00', '14:30', '15:00']);
-  assert.strictEqual(await txt(p, '.hd-gday'), 'WED, OCT 28');
-  assert.strictEqual(await txt(p, '#hdTgWhen'), 'NOW · 14:00');
-  assert.ok(await p.$eval('#hdGNow', e => !e.hidden && e.style.getPropertyValue('--p') === '0.2500'), 'the line for now, a half hour in (2.57.1: the half hour before stays in view)');
-  assert.ok(/^MUSIC VIDEOS \d+ videos$/.test(await txt(p, '.hd-gc.live')), 'short videos: one block per half hour: ' + await txt(p, '.hd-gc.live'));
-  assert.strictEqual(await p.$$eval('.hd-grow .hd-gc', e => e.length), 3, 'a block for each half hour since the channel began');
   const g = await air(p);
   const k0 = ORDER.indexOf(g[0]);
   assert.ok(k0 > -1, 'a name and a line from the file name: ' + g[0]);
   for (let i = 1; i < 6; i++) assert.strictEqual(g[i], ORDER[(k0 + i) % 3], 'in order: ' + g.join(' | '));
   assert.ok(/^ON CH 1 .+ \d:\d\d left · next: /.test(await txt(p, '#hdNow')), await txt(p, '#hdNow'));
-  assert.strictEqual(await p.$$eval('.hd-grow', e => e.length), 1, 'one channel, one row');
-  assert.ok(await p.isDisabled('[data-hd="gback"]'), 'the guide starts at now');
-  await p.click('[data-hd="gnext"]'); assert.deepStrictEqual(await p.$$eval('.hd-gtimes span', e => e.map(x => x.textContent)), ['14:30', '15:00', '15:30', '16:00']);
-  assert.strictEqual(await txt(p, '#hdTgWhen'), 'FROM 14:30'); assert.ok(await p.$eval('#hdGNow', e => e.hidden), 'no line for now an hour on');
-  await p.click('[data-hd="gback"]'); assert.strictEqual(await txt(p, '#hdTgWhen'), 'NOW · 14:00');
-  assert.strictEqual(await p.$('[data-hd="gauto"]'), null, 'AUTO-SCROLL only once there are more channels than fit');
   assert.ok(await p.isDisabled('[data-hd="up"]'), 'one channel: nothing to change to');
 
   // ---- TUNE IN: mid-stream, at the clock's position in what's on now
@@ -175,19 +165,24 @@ const vid = p => p.evaluate(() => { const v = document.getElementById('hdVideo')
   const ORD = ['S1 E1', 'S1 E2', 'S1 E10', 'S2 E1', 'S10 E1 · The Last Case'], k2 = ORD.indexOf(g2[0]);   /* measuring is paced (2.53.1), so a 5-second first episode may be over by now */
   assert.ok(k2 >= 0 && k2 <= 1, g2.join(' | ')); assert.deepStrictEqual(g2, ORD.slice(k2, k2 + 4), 'episodes by number, seasons by number');
   assert.ok(/^3 seasons \+ specials · 7 episodes · 1 MKV skipped · in order · 40 s round · on air since /.test(await txt(p, '#hdInfo2')), await txt(p, '#hdInfo2'));
-  assert.deepStrictEqual(await p.$$eval('.hd-gch', e => e.map(x => x.getAttribute('aria-label'))), ['Channel 1, Test Channel, tune in', 'Channel 2, Test Series, on screen']);
-  assert.deepStrictEqual(await p.$eval('.hd-tgbody', e => { const c = getComputedStyle(e); return [c.overscrollBehaviorX, c.overscrollBehaviorY]; }), ['none', 'none'], 'the guide never bounces past its edges (2.89.2: on the iPad, contain still let it, and the time row and channels slid away)');
-  assert.strictEqual(await p.$$eval('.hd-grow[aria-current="true"] .hd-gc.live', e => e.length), 1, 'what plays now, lit');
 
   // ---- changing channel: CH ▼, the guide (a channel, a show), the keypad
   const ch = async () => (await txt(p, '#eyebrow')).replace(/^RESOURCES · HOLODECK · VISUAL · (CH \d+).*$/, '$1');
   await p.click('[data-hd="down"]');
   assert.strictEqual(await ch(), 'CH 1');
   await p.waitForFunction(() => /Test Channel/.test(decodeURIComponent((document.getElementById('hdVideo') || {}).getAttribute('src') || '')), null, { timeout: 8000 });
-  await p.click('.hd-grow:not([aria-current="true"]) .hd-gc.live');
-  assert.strictEqual(await ch(), 'CH 2', 'a show in the guide: its channel');
-  await p.click('.hd-grow:not([aria-current="true"]) .hd-gch');
-  assert.strictEqual(await ch(), 'CH 1', 'a channel in the guide');
+  // 2.95: the guide is channel 0, on the TV: keypad 0, a row per channel; a tap on a row tunes to it
+  await p.click('[data-hdkey="0"]'); await p.click('[data-hdkey="ok"]');
+  await p.waitForSelector('#hdGtv .hd-gtr');
+  assert.ok((await txt(p, '#eyebrow')).includes('· CH 0 · GUIDE · ON AIR'));
+  assert.deepStrictEqual(await p.$$eval('#hdGtRoll > .hd-gtr', e => e.map(x => x.getAttribute('aria-label'))), ['Channel 1, Test Channel, tune in', 'Channel 2, Test Series, tune in']);
+  assert.ok(await p.$eval('#hdVideo', v => !v.getAttribute('src')), 'no video on the guide');
+  assert.strictEqual(await p.$eval('#hdGtl', e => getComputedStyle(e).overscrollBehaviorY), 'none', 'the guide never bounces past its edges (2.89.2)');
+  await p.click('#hdGtRoll > .hd-gtr[data-hdg="2"]');
+  assert.strictEqual(await ch(), 'CH 2', 'a row in the guide: its channel');
+  await p.click('[data-hdkey="0"]'); await p.click('[data-hdkey="ok"]'); await p.waitForSelector('#hdGtv .hd-gtr');
+  await p.click('#hdGtRoll > .hd-gtr[data-hdg="1"]');
+  assert.strictEqual(await ch(), 'CH 1', 'and back');
   // the keypad: a digit shows its channel and tunes after a pause; ENTER at once; LAST and back; a number with no channel
   assert.strictEqual(await txt(p, '#hdLcd'), 'CH 1 TEST CHANNEL');
   await p.click('[data-hdkey="2"]');

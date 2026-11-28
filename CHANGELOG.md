@@ -2,6 +2,12 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.95.0 · 2026-11-28
+- **The guide is now channel 0, on the TV** (Timothy's mockup, 28 Nov), in place of the guide panel under the TV. Press **0** on the keypad, or **CH ▲ / ▼** past the last channel: the time, a promo box cycling through what's on now, and a row per channel with its logo, what's on now and what's next, rolling up when they don't fit (a touch holds it). Tap a row to watch that channel.
+- **Guide music:** choose a folder of music on the NAS under the channels, and it plays in shuffle while the guide is on.
+- The two-hour grid and its hour-by-hour stepping are gone with the old panel; a channel's row in CHANNELS still lists what's coming up as a tooltip.
+- No bridge update needed.
+
 ## 2.94.0 · 2026-11-28
 - **Every HOLODECK channel has a logo, made from its name** (Timothy's mockup, 28 Nov): eight shapes (disc, shield, box, diamond, stripes, oval, slab, neon), its own colour and lettering, the same on both iPads. It shows in the channel list, the guide, the sign-off and the test pattern, and in the screen's corner for a few seconds after tuning in and after each break, never during commercials. Four logo typefaces (open-licence fonts, about 67 KB) come with the app, so logos work offline.
 - **An ident between programmes:** over a show's last six seconds (or a break's last commercial), YOU'RE WATCHING, the channel's logo and name, UP NEXT and Later, with a short chime. The schedule and the guide's times are unchanged. On music channels at most every 30 minutes.

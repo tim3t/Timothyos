@@ -1,11 +1,11 @@
-// HOLODECK REMOTE AND GUIDE (2.57; simulated relay on RELAY_PORT, invented channels): the channels fold to one line by
-// default, naming how many, the commercials and anything that needs a look (a folder that can't be reached); the guide
-// has a row per channel; a tap on a channel or a show with the TV off tunes in to that channel; with more channels than
-// fit, AUTO-SCROLL rolls the rows slowly, a touch holds it, and it's remembered; at phone width the guide scrolls
-// sideways inside its box with the channel column in place, the keypad goes to six keys a row, and the page never
-// scrolls sideways.
+// HOLODECK REMOTE AND GUIDE (2.57; the guide as channel 0 since 2.95; simulated relay on RELAY_PORT, invented
+// channels): the channels fold to one line by default, naming how many, the commercials and anything that needs a look
+// (a folder that can't be reached); keypad 0 is the guide, on the TV: the clock, a promo, a row per channel with its
+// logo, now and next; more rows than fit roll (a copy follows, hidden from VoiceOver and Tab), a touch holds them; a tap
+// on a row tunes to that channel; CH ▲ / ▼ pass through it; GUIDE MUSIC plays a NAS folder on it; at phone width the
+// keypad goes to six keys a row, and the page never scrolls sideways.
 const { chromium } = require('playwright');
-const { quiet, settled } = require('./lib/settle');
+const { quiet } = require('./lib/settle');
 const { lane, P8104 } = require('./lib/lane');   // this lane's copy of each simulated server (run.sh)
 const assert = require('assert');
 const D = __dirname + '/out/', K = 'k'.repeat(64), R = 'http://127.0.0.1:' + (process.env.RELAY_PORT || '8110');
@@ -27,60 +27,73 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
     localStorage.setItem('tos.holo.v1', JSON.stringify({ chans: dirs.map((x, i) => ({ id: i + 1, name: 'Sample ' + (i + 1), dir: '/Video/' + x, premiere: d - i * 7000, style: x === 'Test Network' ? 'network' : 'order' })), ch: 1, look: 'clean', muted: true }));
   }, [K, R]);
   await p.reload(); await p.waitForSelector('[data-screen="holodeck"].nav');
-  await p.click('[data-screen="holodeck"].nav'); await p.waitForSelector('.hd-arch'); await p.click('[data-hdprog="visual"]'); await p.waitForSelector('.hd-tg');
+  await p.click('[data-screen="holodeck"].nav'); await p.waitForSelector('.hd-arch'); await p.click('[data-hdprog="visual"]'); await p.waitForSelector('#hdNow');
 
   // ---- the channels, folded by default: one line that still names a problem
   assert.strictEqual(await p.$$eval('.hd-chan', e => e.length), 0);
   assert.strictEqual(await p.getAttribute('[data-hd="chans"]', 'aria-expanded'), 'false');
   await p.waitForFunction(() => /NEEDS A LOOK/.test(document.getElementById('hdCSum').textContent), null, { timeout: 15000 });
   assert.strictEqual(await txt(p, '#hdCSum'), '7 CHANNELS · NO COMMERCIALS · 1 NEEDS A LOOK');
-  assert.strictEqual(await p.$$eval('.hd-grow', e => e.length), 7, 'a row per channel');
-  await p.waitForFunction(() => /CAN'T REACH THE FOLDER/.test(document.querySelectorAll('.hd-grow')[6].innerText), null, { timeout: 15000 });
+  assert.strictEqual(await p.$('.hd-tg'), null, 'no guide under the TV since 2.95');
 
-  // ---- a tap in the guide with the TV off: that channel, on air
-  await p.waitForFunction(() => document.querySelectorAll('.hd-grow')[2].querySelector('.hd-gc.live'), null, { timeout: 20000 });
-  await p.click('.hd-grow:nth-of-type(4) .hd-gc.live');
+  // ---- 2.95: the guide is channel 0, on the TV. Keypad 0: CH 0 GUIDE; TUNE IN: a row per channel, with its logo
+  await p.click('[data-hdkey="0"]');
+  assert.strictEqual(await txt(p, '#hdLcd'), 'CH 0 GUIDE · ENTER OR WAIT');
+  await p.click('[data-hdkey="ok"]');
+  assert.strictEqual(await txt(p, '#hdLcd'), 'CH 0 GUIDE');
+  assert.ok((await txt(p, '#eyebrow')).endsWith('· CH 0 · GUIDE'));
+  await p.click('[data-hd="tune"]');
+  await p.waitForSelector('#hdGtv .hd-gtr');
+  assert.ok((await txt(p, '#eyebrow')).endsWith('· CH 0 · GUIDE · ON AIR'));
+  assert.strictEqual(await p.$$eval('#hdGtRoll > .hd-gtr', e => e.length), 7, 'a row per channel');
+  assert.strictEqual(await p.$$eval('#hdGtRoll > .hd-gtr .hd-gtn .hd-logo', e => e.length), 7, 'each with its logo');
+  await until(async () => /CAN'T REACH THE FOLDER/.test(await txt(p, '#hdGtRoll > .hd-gtr[data-hdg="7"]')), 15000, 'the channel that can\'t be read');
+  await until(async () => (await txt(p, '#hdGtRoll > .hd-gtr[data-hdg="3"] .hd-gtw')).length > 2 && /^\d\d:\d\d\s*\S/.test(await txt(p, '#hdGtRoll > .hd-gtr[data-hdg="3"] .hd-gtx')), 20000, 'channel 3: now and next');
+  assert.strictEqual(await txt(p, '#hdLive'), 'CH 0 · GUIDE');
+  assert.ok(/^\d\d:\d\d [A-Z]{3}, [A-Z]{3} \d+$/.test(await txt(p, '.hd-gtclock')), 'the clock: ' + await txt(p, '.hd-gtclock'));
+  await until(async () => /NOW ON \d · SAMPLE \d/.test(await txt(p, '#hdGtPro')), 10000, 'the promo');
+  assert.ok((await txt(p, '#hdNow')).startsWith('CH 0 GUIDE'), await txt(p, '#hdNow'));
+  assert.ok(await p.$eval('#hdVideo', v => !v.getAttribute('src')), 'no video on the guide');
+  await p.waitForTimeout(800);   // past the static of tuning in
+  await p.screenshot({ path: D + 'e70-guide.png' });
+
+  // ---- more rows than fit: they roll, a copy follows the last (out of VoiceOver's and Tab's way), a touch holds it
+  const roll = () => p.evaluate(() => { const r = document.getElementById('hdGtRoll'), cp = r.querySelector('.hd-gtcopy'); return { roll: r.classList.contains('roll'), held: r.classList.contains('held'), copy: !cp.hidden, rows: cp.querySelectorAll('.hd-gtr').length, hidden: cp.getAttribute('aria-hidden'), tabs: [...cp.querySelectorAll('button')].every(x => x.tabIndex === -1) }; });
+  await until(async () => (await roll()).roll, 5000, 'the roll');
+  assert.deepStrictEqual(await roll(), { roll: true, held: false, copy: true, rows: 7, hidden: 'true', tabs: true });
+  await p.dispatchEvent('#hdGtl', 'pointerdown', { bubbles: true });
+  assert.ok((await roll()).held, 'a touch holds it');
+
+  // ---- a tap on a row: that channel, on air; CH ▲ / ▼ pass through the guide
+  await p.click('#hdGtRoll > .hd-gtr[data-hdg="3"]');
   await p.waitForFunction(() => { const v = document.getElementById('hdVideo'); return v && /Test Network/.test(decodeURIComponent(v.getAttribute('src') || '')) && v.currentTime > 0; }, null, { timeout: 15000 });
   assert.ok((await txt(p, '#eyebrow')).includes('· CH 3 · SAMPLE 3 · ON AIR'));
-  assert.strictEqual(await p.getAttribute('.hd-grow:nth-of-type(4)', 'aria-current'), 'true');
+  assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('tos.holo.v1')).guide), false);
+  await p.click('[data-hdkey="1"]'); await p.click('[data-hdkey="ok"]');
+  await p.click('[data-hd="down"]');
+  await until(async () => (await txt(p, '#eyebrow')).includes('· CH 0 · GUIDE'), 5000, 'below channel 1: the guide');
+  await p.click('[data-hd="up"]');
+  await until(async () => (await txt(p, '#eyebrow')).includes('· CH 1 · SAMPLE 1'), 5000, 'above the guide: channel 1');
   assert.strictEqual(await p.$$eval('.hd-key', e => e.length), 12);
-  assert.ok(await p.isEnabled('[data-hdkey="last"]'), 'LAST: back to channel 1');
   await p.click('[data-hd="tune"]');   // off
 
-  // ---- AUTO-SCROLL: more channels than fit; it rolls, a touch holds it, it's remembered
-  const body = () => p.$eval('#hdTgBody', e => ({ top: e.scrollTop, room: e.scrollHeight - e.clientHeight }));
-  await p.setViewportSize({ width: 1180, height: 520 }); await p.waitForTimeout(300);
-  assert.ok((await body()).room > 20, 'the rows scroll inside the guide');
-  assert.strictEqual(await p.getAttribute('[data-hd="gauto"]', 'aria-pressed'), 'false', 'off unless turned on');
-  await p.click('[data-hd="gauto"]');
-  assert.strictEqual(await p.getAttribute('[data-hd="gauto"]', 'aria-pressed'), 'true');
-  await until(async () => (await body()).top > 8);
-  await p.dispatchEvent('#hdTgBody', 'pointerdown'); const held = (await body()).top; await settled(p, 800);
-  assert.ok(Math.abs((await body()).top - held) <= 1, 'a touch holds it');
-  assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('tos.holo.v1')).gauto), true, 'remembered');
-
-  // ---- 2.70: endless. The rows again below the last channel, out of VoiceOver's and Tab's way; the roll passes the last
-  // channel straight into channel 1 with no pause or jump back; scrolling by hand loops too; a tap on the repeat tunes in
-  await p.click('[data-hd="gauto"]'); await p.click('[data-hd="gauto"]');   // off and on: the hold is released
-  const loop = () => p.evaluate(() => { const b2 = document.getElementById('hdTgBody'), cp = document.getElementById('hdGLoop'), r0 = b2.querySelector('.hd-tgin > .hd-grow');
-    return cp && !cp.hidden ? { lh: cp.offsetTop - r0.offsetTop, top: b2.scrollTop, rows: cp.querySelectorAll('.hd-grow').length, hidden: cp.getAttribute('aria-hidden'), tabs: [...cp.querySelectorAll('button')].every(x => x.tabIndex === -1) } : null; });
-  const L0 = await until(loop);
-  assert.deepStrictEqual([L0.rows, L0.hidden, L0.tabs], [7, 'true', true], 'the repeat: every channel again, hidden from VoiceOver and Tab');
-  await p.$eval('#hdTgBody', (e, h) => { e.scrollTop = h - 25; }, L0.lh);   // just before channel 1 comes round again
-  const seen = []; for (let i = 0; i < 30; i++) { seen.push((await loop()).top); await p.waitForTimeout(100); }
-  const back = seen.findIndex((t, i) => i && t < seen[i - 1]);
-  console.log('rolling past the last channel:', seen.join(' '));
-  assert.ok(back > 0 && seen[back] < 20, 'it rolled on into channel 1');
-  assert.ok(seen.slice(back + 1).some(t => t > seen[back]), 'and kept rolling, no pause at the foot');
-  assert.ok(seen.slice(0, back).every((t, i) => !i || t >= seen[i - 1]), 'no jump back to the top before it');
-  await p.$eval('#hdTgBody', (e, h) => { e.scrollTop = h + 12; }, L0.lh); await p.waitForTimeout(150);
-  assert.ok((await loop()).top < 40, 'scrolled by hand past the last channel: into channel 1');
-  await p.click('#hdGLoop .hd-grow:nth-of-type(2) .hd-gch');   // channel 2, in the repeat
-  await until(async () => (await txt(p, '#eyebrow')).includes('· CH 2 · SAMPLE 2'));
+  // ---- GUIDE MUSIC: a folder of music, played in shuffle on channel 0 (unmuted)
+  await p.click('[data-hd="chans"]');
+  await p.click('[data-hdopen="gm"]'); await p.click('[data-hd="gmpick"]');
+  await p.click('[data-hdpick="/Music"]'); await p.click('[data-hdpick="/Music/Album"]');
+  await p.waitForSelector('[data-hd="usegm"]');
+  assert.ok(/^USE FOR GUIDE MUSIC · \d+ TRACKS?$/.test(await txt(p, '[data-hd="usegm"]')), await txt(p, '[data-hd="usegm"]'));
+  await p.click('[data-hd="usegm"]');
+  assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('tos.holo.v1')).gmusic), '/Music/Album');
+  assert.ok((await txt(p, '.hd-gmrow')).includes('Album · plays on channel 0'));
+  const sent0 = await (await fetch(R + '/__stats')).json();
+  await p.click('[data-hd="mute"]');   // sound on
+  await p.click('[data-hdkey="0"]'); await p.click('[data-hdkey="ok"]'); await p.click('[data-hd="tune"]');
+  await until(async () => { const st = await (await fetch(R + '/__stats')).json(); return Object.keys(st.sent).some(k => k.startsWith('/Music/Album/') && (st.sent[k] || 0) > (sent0.sent[k] || 0)); }, 10000, 'the guide music playing from the NAS');
+  assert.ok((await txt(p, '#hdNow')).includes('music from Album'));
+  await p.click('[data-hd="mute"]');   // muted again
   await p.click('[data-hd="tune"]');   // off
-  await p.click('[data-hd="gauto"]');
-  assert.strictEqual(await p.$('#hdGLoop'), null, 'AUTO-SCROLL off: no repeat');
-  await p.setViewportSize({ width: 1180, height: 820 });
+  await p.click('[data-hd="chans"]');   // fold the channels again (the next step opens them)
 
   // ---- open the channels: today's rows, remembered
   await p.click('[data-hd="chans"]');
@@ -92,10 +105,6 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
   // ---- phone width: the guide scrolls sideways in its box, the channel column stays; the page doesn't
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways page scroll');
-  const x0 = await p.$eval('.hd-gch', e => e.getBoundingClientRect().left);
-  await p.$eval('#hdTgBody', e => { e.scrollLeft = 200; }); await p.waitForTimeout(100);
-  assert.ok(await p.$eval('#hdTgBody', e => e.scrollLeft > 100), 'the guide scrolls sideways');
-  assert.ok(Math.abs((await p.$eval('.hd-gch', e => e.getBoundingClientRect().left)) - x0) < 2, 'the channel column stays put');
   assert.strictEqual(await p.$eval('.hd-keys', e => getComputedStyle(e).gridTemplateColumns.split(' ').length), 6);
   await p.screenshot({ path: D + 'e70-phone.png', fullPage: true });
 

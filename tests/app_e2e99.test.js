@@ -28,7 +28,7 @@ const tick = async (p, ms) => { for (let t = 0; t < ms; t += 1000) { await p.clo
     localStorage.setItem('tos.pins.v1', JSON.stringify(['today', 'holodeck'])); localStorage.setItem('tos.standby.v1', '5');
     const lens = {}; fl.forEach(f => { lens['/Video/Test Channel/' + f.name] = { s: 600, z: f.size }; if (/Satellite Heart/.test(f.name)) lens['/Video/Other Channel/a - b.webm'] = { s: 600, z: f.size }; });   // its one video is a copy of this one
     localStorage.setItem('tos.hololen.v1', JSON.stringify(lens));
-    localStorage.setItem('tos.holo.v1', JSON.stringify({ chans: [{ id: 1, name: 'Test Channel', dir: '/Video/Test Channel', premiere: prem }, { id: 2, name: 'Other Channel', dir: '/Video/Other Channel', premiere: prem2 }], ch: 1, look: 'crt', muted: true, level: false }));
+    localStorage.setItem('tos.holo.v1', JSON.stringify({ chans: [{ id: 1, name: 'Test Channel', dir: '/Video/Test Channel', premiere: prem }, { id: 2, name: 'Other Channel', dir: '/Video/Other Channel', premiere: prem2 }], ch: 1, look: 'crt', muted: true, level: false, copen: true }));
   }, [K, R, P8104, files, T('00:00:00').getTime(), T('00:00:00').getTime()]);
   await p.reload(); await p.waitForSelector('[data-screen="holodeck"].nav');
   await p.click('[data-screen="holodeck"].nav'); await p.waitForSelector('.hd-arch'); await p.click('[data-hdprog="visual"]'); await p.waitForSelector('#hdNow');
@@ -41,8 +41,8 @@ const tick = async (p, ms) => { for (let t = 0; t < ms; t += 1000) { await p.clo
   // ---- 02:10: off air until 06:00, in the now panel and the guide
   await tick(p, 5 * 60000 + 5000);
   await until(async () => (await txt(p, '#hdNow')).includes('OFF AIR · Back on air at 06:00'), 8000, 'off air');
-  const gOff = await p.$$eval('.hd-gc.hd-goff', n => n.map(x => x.title.split('\n')[0] + ' ' + x.innerText.replace(/\s+/g, ' ').trim()));
-  assert.ok(gOff.length === 2 && gOff.every(x => /^02:10–06:00 (◂ )?OFF AIR Back on air at 06:00( ▸)?$/.test(x)), 'the guide, both channels: ' + JSON.stringify(gOff));
+  const gOff = await p.evaluate(() => [1, 2].map(n => (document.getElementById('hdSum' + n) || {}).title || ''));   // 2.95: each channel's "coming up", where the guide grid showed it
+  assert.ok(gOff.every(t => t.split('\n').includes('NOW 02:10–06:00 OFF AIR · Back on air at 06:00')), 'both channels: ' + JSON.stringify(gOff));
 
   // ---- tuned in: the sign-off card, then the test pattern; no video
   await p.click('#hdPower'); await tick(p, 1000);

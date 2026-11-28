@@ -23,7 +23,7 @@ const K = 'k'.repeat(64), U = 'http://127.0.0.1:' + P8105 + '/macros/s/test/exec
       const pr = Date.now() - 86400000;
       localStorage.setItem('tos.holo.v1', JSON.stringify({ chans: [
         { id: 1, name: 'Test Channel', dir: '/Video/Test Channel', premiere: pr }, { id: 2, name: 'Other Channel', dir: '/Video/Other Channel', premiere: pr },
-        { id: 3, name: 'Test Series', dir: '/Video/Test Series', premiere: pr }, { id: 4, name: 'Test Network', dir: '/Video/Test Network', premiere: pr, style: 'network' }], ch: 1, look: 'crt', muted: true }));
+        { id: 3, name: 'Test Series', dir: '/Video/Test Series', premiere: pr }, { id: 4, name: 'Test Network', dir: '/Video/Test Network', premiere: pr, style: 'network' }], ch: 1, look: 'crt', muted: true, copen: true }));   // 2.95: the channels open, so the page is taller than the screen (the guide under the TV is gone)
     }, [K, U, R]);
     await p.reload(); await settled(p, 1500);
     await p.click('[data-screen="holodeck"].nav'); await p.waitForSelector('.hd-arch'); await p.click('[data-hdprog="visual"]');

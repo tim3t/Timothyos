@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.94.0";
+  var VERSION = "2.95.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -12313,6 +12313,7 @@
       return (net(x) ? "NETWORK" : "IN ORDER") + (x.breaks ? " · BREAKS" : "") + (w ? ' · <span class="hd-att">' + esc(w) + "</span>" : "");
     }
     function nowPanel() {   /* under the screen: what's on, time left, what's next */
+      if (onGuide()) return '<span class="hd-nprow"><span class="hd-npt">CH 0</span><b>GUIDE</b><small>' + (cfg.gmusic ? (cfg.muted ? "music muted" : "music from " + esc(folderName(cfg.gmusic))) : "every channel, now and next") + "</small></span>";
       var ch = cur(), c = ch && (X.on && X.cur && X.cur.c === ch ? X.cur : at(ch, Date.now()));
       if (!c) return '<span class="hd-nprow"><span class="hd-npt">' + (ch ? "CH " + numAt(ch) : "HOLODECK") + "</span><b>" + esc(ch ? ch.name : "Add a channel below") + "</b></span>";
       var pos = X.on && X.v && X.cur === c && !c.off && isFinite(X.v.currentTime) ? X.v.currentTime : (Date.now() - c.startMs) / 1000;
@@ -12407,7 +12408,7 @@
       else if (st === "shield") b = '<path d="M60 6 L108 22 V58 C108 88 86 106 60 116 C34 106 12 88 12 58 V22 Z" fill="' + dk + '" stroke="' + col + '" stroke-width="5"/>' + T(60, 50, fit(36, ini), ini, col) + T(60, 84, 13, n, "#fff");
       else if (st === "box") b = '<rect x="6" y="24" width="108" height="72" rx="20" fill="' + col + '"/>' + T(60, 50, fit(30, word), word, dk) + '<rect x="30" y="68" width="60" height="16" rx="8" fill="' + dk + '"/>' + T(60, 76, 11, "CH " + n, col);
       else if (st === "diamond") b = '<rect x="22" y="22" width="76" height="76" rx="10" transform="rotate(45 60 60)" fill="' + col + '"/>' + T(60, 54, 40, n, dk) + T(60, 84, fit(14, ini), ini, dk);
-      else if (st === "stripes") b = '<g transform="skewX(-18) translate(18 0)"><rect x="6" y="30" width="16" height="60" fill="var(--hobby)"/><rect x="26" y="30" width="16" height="60" fill="' + col + '"/><rect x="46" y="30" width="16" height="60" fill="var(--hero)"/></g>' + T(90, 60, Math.min(26, Math.floor(112 / Math.max(word.slice(0, 6).length, 1))), word.slice(0, 6), "#fff");
+      else if (st === "stripes") b = '<g transform="skewX(-18) translate(18 0)"><rect x="6" y="30" width="16" height="60" fill="var(--hobby)"/><rect x="26" y="30" width="16" height="60" fill="' + col + '"/><rect x="46" y="30" width="16" height="60" fill="var(--hero)"/></g>' + T(90, 60, Math.min(24, Math.floor(80 / Math.max(word.slice(0, 5).length, 1))), word.slice(0, 5), "#fff");
       else if (st === "oval") b = '<ellipse cx="60" cy="60" rx="56" ry="36" fill="none" stroke="' + col + '" stroke-width="5"/>' + T(60, 61, fit(26, word), word, col, ' font-style="italic"');
       else if (st === "slab") b = '<rect x="8" y="10" width="104" height="100" rx="8" fill="' + dk + '"/><rect x="8" y="10" width="104" height="30" rx="8" fill="' + col + '"/>' + T(60, 26, 12, ini, dk) + T(60, 76, 52, n, col);
       else b = '<rect x="6" y="28" width="108" height="64" rx="32" fill="#0a0a0f" stroke="' + col + '" stroke-width="3"/>' + T(60, 60, fit(26, ini), ini, col);
@@ -12617,15 +12618,16 @@
         '<div class="hd-tpc">' + logoOf(c).svg + '<b>OFF AIR</b><span>CH ' + numAt(c) + " · BACK AT " + p2(OFF_TO) + ":00</span></div></div>";
     }
     function resume() {   /* on air: what's on this channel now, or as soon as its lengths say */
-      clearTimeout(X.wait); if (!X.on) return;
+      clearTimeout(X.wait); if (!X.on || onGuide()) return;
       var c = at(cur(), Date.now()); if (c) start(c, true); else X.wait = setTimeout(resume, 1500);
     }
     function meta(c) { if (!("mediaSession" in navigator) || !window.MediaMetadata) return; var l = label(c.it), ser = l.long != null || !!l.net; try { navigator.mediaSession.metadata = new MediaMetadata({ title: ser ? line(l) : l.t || l.a, artist: ser ? c.c.name : l.t ? l.a : "", album: "HOLODECK · CH " + numAt(c.c) + " · " + c.c.name }); } catch (e) { /* older iPadOS */ } }
     function tune() {
+      if (onGuide()) { X.on = true; X.tuneAt = Date.now(); X.note = ""; X.cur = null; radioUnlock(); lvRoute(); burst(); gmPlay(); draw2(); return; }   /* 2.95: channel 0 */
       var c = at(cur(), Date.now()); if (!c) return;
       X.on = true; X.tuneAt = Date.now(); X.note = ""; lvS.paused = ""; radioUnlock(); lvRoute(); lvBackup(); burst(); start(c, true); draw2();
     }
-    function off() { offTone(false); clearTimeout(X.offT); clearTimeout(X.rollT); if (X.nasWait) clearTimeout(X.nasWait.t); X.nasWait = null; X.nasCheck = null; lvEnd(true); clearInterval(X.wd); X.big = false; if (fsEl()) fullOff(); X.on = false; X.cur = null; clearTimeout(X.wait); radioStop(); var v = X.v; if (v) { v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode !== X.keep) X.keep.appendChild(v); } }
+    function off() { gmStop(); offTone(false); clearTimeout(X.offT); clearTimeout(X.rollT); if (X.nasWait) clearTimeout(X.nasWait.t); X.nasWait = null; X.nasCheck = null; lvEnd(true); clearInterval(X.wd); X.big = false; if (fsEl()) fullOff(); X.on = false; X.cur = null; clearTimeout(X.wait); radioStop(); var v = X.v; if (v) { v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode !== X.keep) X.keep.appendChild(v); } }
     /* ---- 2.56.2: the TV's sound when Bridge goes to the background ----
        iPadOS keeps an audio player going when a Home Screen app goes to the background (AUDIO does), but stops an
        inline video. Until 2.53.3 FULL SCREEN used the iPad's own player, which carries on, so leaving the app from full
@@ -12660,7 +12662,7 @@
       }
     }
     function toRadio() {
-      if (!X.on || X.radio || cfg.muted) return;
+      if (!X.on || X.radio || cfg.muted || onGuide()) return;   /* 2.95: the guide's music goes on by itself */
       var c = at(cur(), Date.now()) || X.cur; if (!c) return;
       X.radio = true; clearInterval(X.wd); clearTimeout(X.wait); if (X.v) X.v.pause(); lvEnd(false);
       radioPlay(c);
@@ -12810,7 +12812,7 @@
     }
     document.addEventListener("pointerdown", function () { if (X.on && lvS.ac && lvS.ac.state !== "running" && !document.hidden) lvWake(); }, true);   /* any tap may give the sound back */
     function switchTo(id) {   /* change channel: a moment of static, then whatever that channel is showing now */
-      if (!chById(id)) return; var didMove = id !== cfg.ch; if (didMove) X.last = cfg.ch; cfg.ch = id; X.rm = 0; X.ren = 0; save();
+      if (!chById(id)) return; var fromG = onGuide(), didMove = id !== cfg.ch || fromG; if (didMove && !fromG) X.last = cfg.ch; if (fromG) { cfg.guide = false; gmStop(); } cfg.ch = id; X.rm = 0; X.ren = 0; save();
       if (X.on && didMove) {
         X.tuneAt = Date.now(); X.note = ""; clearTimeout(X.rollT);
         var change = function () { X.cur = null; if (X.v) X.v.pause(); resume(); };
@@ -12824,7 +12826,11 @@
     }
     var ROLL_MS = 950, ROLL_SWAP = 380;
     function rollEnd() { X.rollTo = 0; var scr = $("hdScreen"); if (scr) scr.classList.remove("hd-roll"); }
-    function step(d) { var n = cfg.chans.length; if (n < 2) return; var i = cfg.chans.indexOf(cur()); switchTo(cfg.chans[(i + d + n) % n].id); }
+    function step(d) {   /* 2.95: past the last channel (or below the first), the guide */
+      var n = cfg.chans.length; if (!n) return; var i = onGuide() ? -1 : cfg.chans.indexOf(cur()), j = i + d;
+      if (j >= n || j < -1) j = j >= n ? -1 : n - 1;
+      if (j === -1) toGuide(); else switchTo(cfg.chans[j].id);
+    }
     function burst(len, swell) {   /* a moment of static as the set warms up or changes channel; 2.93: swell rises and falls (the reception change) */
       len = len || .6;
       try { var C = window.AudioContext || window.webkitAudioContext; if (!C || cfg.muted) return; var a = new C(), b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (swell ? Math.sin(Math.PI * i / d.length) : 1 - i / d.length);
@@ -12832,7 +12838,7 @@
     }
 
     /* ---- the screen ---- */
-    function head() { var c = cur(); if (!X.prog) return { e: "RESOURCES · HOLODECK · ARCH", t: "HOLODECK" }; return { e: "RESOURCES · HOLODECK · VISUAL" + (c ? " · CH " + numAt(c) + " · " + c.name.toUpperCase() : "") + (X.on ? (X.cur && X.cur.off ? " · OFF AIR" : " · ON AIR") : ""), t: "HOLODECK" }; }
+    function head() { var c = cur(); if (!X.prog) return { e: "RESOURCES · HOLODECK · ARCH", t: "HOLODECK" }; return { e: "RESOURCES · HOLODECK · VISUAL" + (onGuide() ? " · CH 0 · GUIDE" : c ? " · CH " + numAt(c) + " · " + c.name.toUpperCase() : "") + (X.on ? (X.cur && X.cur.off ? " · OFF AIR" : " · ON AIR") : ""), t: "HOLODECK" }; }
     function panel(c, title, metaInfo, inner) { return '<section class="hd-panel" style="--c: var(--' + c + ')">' + phead(title, metaInfo, c) + inner + "</section>"; }
     function mmssOf(s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ":" + p2(m) : m) + ":" + p2(s % 60); }
     function hmLong(s) { var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.round(s % 3600 / 60); return s < 60 ? Math.round(s) + " s" : d ? d + " d " + h + " h" : h ? h + " h " + p2(m) + " m" : m + " min"; }
@@ -12866,14 +12872,15 @@
     }
     /* ---- the remote (2.57): a keypad where the dial was ---- */
     function padHtml() {   /* the green display: the number being typed and its channel, else the channel on */
-      var t = X.typed, n = cfg.chans.length, c = t ? cfg.chans[+t - 1] : cur(), more = t.length === 1 && n >= +t * 10;
+      var t = X.typed, n = cfg.chans.length, c = t ? cfg.chans[+t - 1] : cur(), more = t.length === 1 && +t > 0 && n >= +t * 10;
       if (X.kmsg) return '<b class="hd-chnum">' + esc(X.kmsg) + "</b><small>" + (n ? "CHANNELS 1 TO " + n : "NO CHANNELS YET") + "</small>";
-      if (t) return '<b class="hd-chnum">CH ' + t + (more ? "_" : "") + "</b><small>" + (c ? esc(c.name.toUpperCase()) + " · ENTER OR WAIT" : "…") + "</small>";
+      if (t) return '<b class="hd-chnum">CH ' + t + (more ? "_" : "") + "</b><small>" + (t === "0" ? "GUIDE · ENTER OR WAIT" : c ? esc(c.name.toUpperCase()) + " · ENTER OR WAIT" : "…") + "</small>";
+      if (onGuide()) return '<b class="hd-chnum">CH 0</b><small>GUIDE</small>';
       return '<b class="hd-chnum">CH ' + (c ? numAt(c) : "–") + "</b><small>" + esc(c ? c.name.toUpperCase() : "NO CHANNELS YET") + "</small>";
     }
     function padShow() {   /* the display and the number on the screen, in place: no redraw while typing */
       var e = $("hdLcd"); if (e) e.innerHTML = padHtml();
-      var o = $("hdOsd"); if (o) { o.textContent = X.typed ? X.typed + (X.typed.length === 1 && cfg.chans.length >= +X.typed * 10 ? "_" : "") : ""; o.hidden = !X.typed; }
+      var o = $("hdOsd"); if (o) { o.textContent = X.typed ? X.typed + (X.typed.length === 1 && +X.typed > 0 && cfg.chans.length >= +X.typed * 10 ? "_" : "") : ""; o.hidden = !X.typed; }
     }
     function padKey(k) {   /* a digit waits 1.5 s for ENTER or a second digit; two digits tune at once */
       clearTimeout(X.kt); X.kmsg = "";
@@ -12885,9 +12892,10 @@
     }
     function padGo() {   /* tune to the number typed; a number with no channel says so, then clears */
       clearTimeout(X.kt); var t = X.typed; X.typed = ""; if (!t) { padShow(); return; }
+      if (+t === 0) { toGuide(); return; }   /* 2.95: channel 0 is the guide */
       var c = cfg.chans[+t - 1];
       if (!c) { X.kmsg = "NO CHANNEL " + +t; padShow(); X.kt = setTimeout(function () { X.kmsg = ""; padShow(); }, 1500); return; }
-      if (c.id !== cfg.ch) switchTo(c.id); else padShow();
+      if (c.id !== cfg.ch || onGuide()) switchTo(c.id); else padShow();
     }
     function rail() {   /* 2.53, layout C: an LCARS rail beside the screen: the look, the keypad (2.57), the view, the sleep timer */
       var n = cfg.chans.length, to = cfg.look === "crt" ? "clean" : "crt", back = !!(X.last && chById(X.last));
@@ -12895,7 +12903,7 @@
         '<button type="button" class="hd-look" data-hdlook="' + to + '" aria-label="Look: ' + cfg.look.toUpperCase() + ". Tap for " + to.toUpperCase() + '"><small>LOOK</small><span>' + cfg.look.toUpperCase() + "</span></button>" +
         '<div class="hd-pad"><div class="hd-lcd" id="hdLcd" aria-live="polite">' + padHtml() + '</div><div class="hd-keys" role="group" aria-label="Channel keypad">' +
         ["1", "2", "3", "4", "5", "6", "7", "8", "9", "last", "0", "ok"].map(function (k) {
-          var offset = !n || (k === "last" && !back);
+          var offset = (!n && k !== "0") || (k === "last" && !back);
           return '<button type="button" class="hd-key' + (k === "ok" ? " ok" : k === "last" ? " fn" : "") + '" data-hdkey="' + k + '"' + (k === "last" ? ' aria-label="Last channel"' : k === "ok" ? ' aria-label="Enter"' : "") + (offset ? " disabled" : "") + ">" + (k === "last" ? "↺ LAST" : k === "ok" ? "ENTER" : k) + "</button>";
         }).join("") + "</div></div>" +
         '<span class="hd-rpair"><button type="button" class="hd-rb" data-hd="up"' + (n > 1 ? "" : " disabled") + '>CH ▲</button><button type="button" class="hd-rb" data-hd="down"' + (n > 1 ? "" : " disabled") + ">CH ▼</button></span>" +
@@ -12906,15 +12914,18 @@
     }
 
     /* ---- the guide (2.57): every channel, now and the next two hours, like the TV Guide channel ---- */
+    /* ---- 2.95 (H9, Timothy's mockup 28 Nov): the guide is channel 0, on the TV itself ----
+       It replaces the guide panel that sat under the TV (2.57 to 2.94, a two-hour grid). Keypad 0 (with ENTER, or a
+       pause), CH ▲ / ▼ past the last channel, or tuning in while on it: the clock, a promo cycling what's on now, and
+       a row per channel (its logo and number, what's on now, what's next and when) rolling up by itself when they don't
+       fit; a touch holds the roll for 30 seconds; tapping a row tunes to that channel. cfg.guide says it's on; cfg.ch
+       keeps the channel it came from. Its music: an optional GUIDE MUSIC folder (cfg.gmusic), in shuffle while it's on. */
+    var GT_HOLD = 30000, AUDIO_FILE = /\.(mp3|m4a|aac|wav|ogg|oga|flac)$/i;
+    function onGuide() { return !!cfg.guide; }
+    function gtWhy(c) { var s = F[c.dir]; return !s || (!s.play && !s.err) ? "READING THE FOLDER…" : !s.play ? "CAN'T REACH THE FOLDER" : !s.play.length ? "NO VIDEOS THE IPAD CAN PLAY" : breaks(c) === false ? "READING THE COMMERCIALS…" : "MEASURING…"; }
+    /* The schedule as programmes, for the channel rows' and the now panel's "coming up" (titles; also what the tests read):
+       a programme each, short videos together per half hour, a break folded into the show before it (2.57's guide grid) */
     var TG_SPAN = 2 * 3600e3, TG_HALF = 1800e3, TG_SHORT = 600, TG_CAP = 3000;
-    function tgFrom(now) { var d = new Date(now); d.setMinutes(d.getMinutes() < 30 ? 0 : 30, 0, 0); return d.getTime() - TG_HALF + X.gw * 3600e3; }   /* from the half hour before the one now (2.57.1: what just began stays in view), then ◀ ▶ an hour at a time */
-    function tgName(list) {   /* a block of short videos: their show if they share one, else what they are */
-      var sh = list[0].it.show; if (sh && list.every(function (u) { return u.it.show === sh; })) return sh;
-      if (list.every(function (u) { return !u.it.show && u.it.s == null && !u.it.sp; })) return "MUSIC VIDEOS";
-      return tgEps(list) ? "EPISODES" : "SHORT VIDEOS";
-    }
-    function tgEps(list) { return list.every(function (u) { return u.it.s != null || u.it.sp || (u.it.show && (u.it.ep != null || u.it.e != null)); }); }
-    function tgWhy(c) { var s = F[c.dir]; return !s || (!s.play && !s.err) ? "READING THE FOLDER…" : !s.play ? "CAN'T REACH THE FOLDER" : !s.play.length ? "NO VIDEOS THE IPAD CAN PLAY" : breaks(c) === false ? "READING THE COMMERCIALS…" : "MEASURING…"; }
     function tgBlocks(c, W0, W1) {   /* blocks from W0 to W1: a programme each, short videos together per half hour, a break folded into the show before it */
       var out = [], q = null, carry = 0, k = 0, u = at(c, net(c) ? W0 : Math.max(W0, c.premiere)), capped = false;
       while (u) {
@@ -12936,65 +12947,74 @@
       else if (!u && last < W1) out.push({ a: last, b: W1, wait: true });
       return out;
     }
-    function tgRow(c, W0, W1, now) {
-      var on = c.id === cfg.ch, pct = function (ms) { return ((ms - W0) / TG_SPAN * 100).toFixed(3); };
-      var cells = tgBlocks(c, W0, W1).map(function (q) {
-        var a = Math.max(q.a, W0), b = Math.min(q.b, W1); if (b <= a) return "";
-        var pos = 'style="left: ' + pct(a) + "%; width: calc(" + ((b - a) / TG_SPAN * 100).toFixed(3) + '% - 4px)"';
-        if (q.wait) return '<button type="button" class="hd-gc wait" data-hdg="' + c.id + '" ' + pos + "><b>" + esc(q.a === W0 ? tgWhy(c) : "MEASURING…") + "</b></button>";
-        var one = !q.short || q.list.length === 1, l = label(q.list[0].it), live = now >= q.a && now < q.b;
-        var shown = live ? q.list.filter(function (u) { return u.startMs + u.dur * 1000 > now; }) : q.list;
-        var tip = hm(new Date(q.a)) + "–" + hm(new Date(q.b)) + "\n" + shown.slice(0, 12).map(function (u) { return line(label(u.it)); }).join("\n") + (shown.length > 12 ? "\nand " + (shown.length - 12) + " more" : "");
-        return '<button type="button" class="hd-gc' + (q.list[0].it.off ? " hd-goff" : "") + (live ? " live" : "") + (q.b <= now ? " past" : "") + '" data-hdg="' + c.id + '" ' + pos + ' title="' + esc(tip) + '"><b>' + (q.a < W0 ? "◂ " : "") + esc(one ? l.a : tgName(q.list)) + "</b><small>" + esc(one ? l.t || (q.short ? "" : mmssOf((q.list[0].dur))) : q.list.length + (tgEps(q.list) ? " episodes" : " videos")) + (q.b > W1 ? " ▸" : "") + "</small></button>";
-      }).join("");
-      return '<div class="hd-grow" aria-current="' + on + '"><button type="button" class="hd-gch" data-hdg="' + c.id + '" aria-label="Channel ' + numAt(c) + ", " + esc(c.name) + (on ? ", on screen" : ", tune in") + '"><b>' + numAt(c) + '</b><span class="hd-glogo" aria-hidden="true">' + logoOf(c).svg + '</span><span><span class="hd-gnm">' + esc(c.name) + "</span><small>" + (net(c) ? "NETWORK" : "IN ORDER") + (c.breaks && cfg.ads ? " · BREAKS" : "") + '</small></span></button><div class="hd-gtl">' + cells + "</div></div>";
+    function upBlocks(c, now) { var d = new Date(now); d.setMinutes(d.getMinutes() < 30 ? 0 : 30, 0, 0); var W0 = d.getTime() - TG_HALF; return tgBlocks(c, W0, W0 + TG_SPAN); }   /* the half hour before this one, two hours on, as the grid had it */
+    function upLines(c, now) {   /* "14:00–14:30 Artist · Title | …", NOW marking the one on now */
+      return upBlocks(c, now).filter(function (q) { return !q.wait; }).map(function (q) { var live = now >= q.a && now < q.b;
+        return (live ? "NOW " : "") + hm(new Date(q.a)) + "–" + hm(new Date(q.b)) + " " + (live ? q.list.filter(function (u) { return u.startMs + u.dur * 1000 > now; }) : q.list).map(function (u) { return line(label(u.it)); }).join(" | "); });
     }
-    function tgHtml(now) {
-      var W0 = tgFrom(now), W1 = W0 + TG_SPAN;
-      if (!cfg.chans.length) return '<p class="hd-gempty">The guide fills in once there\'s a channel: add one under CHANNELS.</p>';
-      return '<div class="hd-gh"><span class="hd-gday">' + esc(new Date(W0).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()) + '</span><div class="hd-gtimes">' +
-        [0, 1, 2, 3].map(function (i) { return '<span style="left: ' + i * 25 + '%">' + hm(new Date(W0 + i * TG_HALF)) + "</span>"; }).join("") + "</div></div>" +
-        (function (rows) {   /* 2.70: with AUTO-SCROLL on, the rows again below, so channel 1 follows the last for ever (tgLoop); out of the way of VoiceOver and Tab */
-          return rows + (cfg.gauto ? '<div class="hd-gloop" id="hdGLoop" aria-hidden="true">' + rows.replace(/<button type="button"/g, '<button type="button" tabindex="-1"') + "</div>" : "");
-        })(cfg.chans.map(function (c) { return tgRow(c, W0, W1, now); }).join("")) + '<span class="hd-gnow" id="hdGNow" aria-hidden="true"></span>';
+    function upTitle(c, now) { var k = [c.id, c.name, c.style || "", c.breaks ? 1 : 0, c.premiere, cfg.ads, X.lv, A.at || 0, Math.floor(now / 15000), (F[c.dir] || {}).at || 0].join("|"); X.upT = X.upT || {}; if (X.upT[c.id] && X.upT[c.id].k === k) return X.upT[c.id].t; var t = "Coming up on " + c.name + ":\n" + upLines(c, now).join("\n"); X.upT[c.id] = { k: k, t: t }; return t; }
+    function gtNow(c, now) {   /* { now: label, next: { at, l } } for one channel's row */
+      var u = at(c, now); if (!u) return null;
+      var n = u.brk ? pastBreak(u) : after(u); if (n && n.brk) n = pastBreak(n);
+      return { u: u, l: label(u.it), n: n, nl: n ? label(n.it) : null };
     }
-    function tgKey(now) { return [tgFrom(now), cfg.ch, X.lv, A.at || 0, A.dir, cfg.ads, cfg.chans.map(function (c) { var s = F[c.dir]; return [c.id, c.name, c.style, c.breaks, c.premiere, s ? (s.at || 0) + (s.err ? "e" : "") : "-"].join(","); }).join(";")].join("|"); }
-    function tgPaint(force) {   /* worked out again every 15 ticks, or two ticks after anything it shows changes; redrawn only when it differs, so taps land; the line for now moves each second */
-      var g = $("hdTg"); if (!g) return; var now = Date.now(), k = tgKey(now); X.gAt++;   /* counted in ticks, so a paused clock can't hold it */
-      if (force || X.gAt >= 15 || (k !== X.gk && X.gAt >= 2)) {
-        X.gAt = 0; X.gk = k; var h = tgHtml(now);
-        if (h !== X.gh) { var b = $("hdTgBody"), st = b ? b.scrollTop : 0, sl = b ? b.scrollLeft : 0, py = window.scrollY || 0, pc = $("content").scrollTop; g.innerHTML = h; X.gh = h; if (b) { b.scrollTop = st; b.scrollLeft = sl; } keepPlace(py, pc); }   /* the page stays put too (2.62.1) */
+    function gtRow(c, now) {
+      var g = gtNow(c, now), L = logoOf(c), on = !onGuide() && c.id === cfg.ch;
+      return '<button type="button" class="hd-gtr' + (g && g.u.off ? " hd-gtoff" : "") + '" data-hdg="' + c.id + '" title="' + esc(upTitle(c, now)) + '" aria-current="' + on + '" aria-label="Channel ' + numAt(c) + ", " + esc(c.name) + ', tune in"><span class="hd-gtn">' + L.svg + "<b>" + numAt(c) + "</b></span>" +
+        '<span class="hd-gtw">' + (g ? "<b>" + esc(g.l.a) + "</b><small>" + esc(g.l.t || "") + "</small>" : "<b>" + esc(c.name) + "</b><small>" + esc(gtWhy(c)) + "</small>") + "</span>" +
+        '<span class="hd-gtx">' + (g && g.n ? "<b>" + hm(new Date(g.n.startMs)) + "</b>" + esc(line(g.nl)) : "") + "</span></button>";
+    }
+    function gtPromo(now) {   /* every 6 seconds, the next channel's NOW */
+      var list = cfg.chans.filter(function (c) { return !!at(c, now); }); if (!list.length) return '<div class="hd-gtpr"><b class="hd-gtpt">' + (cfg.chans.length ? "THE GUIDE FILLS IN AS LENGTHS ARE MEASURED" : "ADD A CHANNEL UNDER CHANNELS") + "</b></div>";
+      var c = list[Math.floor(now / 6000) % list.length], g = gtNow(c, now), L = logoOf(c);
+      return '<div class="hd-gtpr">' + L.svg + '<div><span class="hd-gtk">NOW ON ' + numAt(c) + " · " + esc(c.name.toUpperCase()) + '</span><b class="hd-gtpt">' + esc(g.l.a) + "</b><small>" + esc((g.l.t ? g.l.t + " · " : "") + "until " + hm(new Date(endMs(g.u)))) + "</small></div></div>";
+    }
+    function gtHtml(now) {
+      var d = new Date(now), rows = cfg.chans.map(function (c) { return gtRow(c, now); }).join("");
+      return '<div class="hd-gttop"><div class="hd-gtclock"><b>' + hm(d) + "</b><span>" + esc(d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()) + '</span></div><div class="hd-gtpro" id="hdGtPro">' + gtPromo(now) + "</div></div>" +
+        '<div class="hd-gtl" id="hdGtl"><div class="hd-gtroll" id="hdGtRoll">' + rows + '<div class="hd-gtcopy" aria-hidden="true">' + rows.replace(/<button type="button"/g, '<button type="button" tabindex="-1"') + "</div></div></div>";
+    }
+    function gtPaint(force) {   /* rows again when what they show changes; the promo each 6 seconds; the roll only when the rows don't fit */
+      var box = $("hdGtv"); if (!box) return; var now = Date.now(), k = [X.lv, A.at || 0, cfg.chans.map(function (c) { var g = gtNow(c, now); return c.id + c.name + (g ? g.u.startMs + ":" + (g.n ? g.n.startMs : "") : "-"); }).join(",")].join("|");
+      if (force || k !== X.gtk) { X.gtk = k; box.innerHTML = gtHtml(now); X.gtp = ""; gtFit(); }
+      var pk = Math.floor(now / 6000), pr = $("hdGtPro"); if (pr && X.gtp !== pk) { X.gtp = pk; pr.innerHTML = gtPromo(now); }
+      var ck = box.querySelector(".hd-gtclock b"), hh = hm(new Date(now)); if (ck && ck.textContent !== hh) ck.textContent = hh;   /* the clock, without rebuilding the rows (their roll would start over) */
+    }
+    function gtFit() {   /* the rows roll only when there are more than fit; a copy follows the last so channel 1 comes round again */
+      var l = $("hdGtl"), r = $("hdGtRoll"), cp = r && r.querySelector(".hd-gtcopy"); if (!l || !r || !cp) return;
+      var fits = cp.offsetTop <= l.clientHeight + 2; cp.hidden = fits; r.classList.toggle("roll", !fits && !calm());
+      r.style.setProperty("--gt-s", Math.max(12, cfg.chans.length * 4) + "s"); r.classList.toggle("held", Date.now() < X.gtHold);
+    }
+    function gtHoldNow() { X.gtHold = Date.now() + GT_HOLD; var r = $("hdGtRoll"); if (r) r.classList.add("held"); clearTimeout(X.gtHt); X.gtHt = setTimeout(function () { var q = $("hdGtRoll"); if (q) q.classList.remove("held"); }, GT_HOLD); }
+    function toGuide() {   /* to channel 0 */
+      if (!cfg.guide) { cfg.guide = true; save(); }
+      if (X.on) {
+        X.tuneAt = Date.now(); clearTimeout(X.wait); clearTimeout(X.offT); offTone(false); clearInterval(X.wd); lvEnd(false); X.cur = null;
+        var v = X.v; if (v) { v.pause(); if (v.getAttribute("src")) { v.removeAttribute("src"); v.load(); } }
+        burst(); gmPlay();
       }
-      var W0 = tgFrom(now), nl = $("hdGNow"), p = (now - W0) / TG_SPAN; if (nl) { nl.hidden = p < 0 || p > 1; nl.style.setProperty("--p", Math.max(0, Math.min(1, p)).toFixed(4)); }
-      var w = $("hdTgWhen"), t = X.gw ? "FROM " + hm(new Date(W0)) : "NOW · " + hm(new Date(now)); if (w && w.textContent !== t) w.textContent = t;
+      draw2();
     }
-    function tgShell() {
-      return '<section class="hd-tg" aria-label="Guide"><div class="hd-tgbar"><b>GUIDE</b><span id="hdTgWhen"></span><span class="hd-tgsp"></span>' +
-        (cfg.chans.length > 5 ? '<button type="button" class="hd-tgb" data-hd="gauto" aria-pressed="' + !!cfg.gauto + '">AUTO-SCROLL</button>' : "") +
-        '<button type="button" class="hd-tgb" id="hdGBack" data-hd="gback" aria-label="An hour earlier"' + (X.gw ? "" : " disabled") + '>◀</button><button type="button" class="hd-tgb" id="hdGNext" data-hd="gnext" aria-label="An hour later"' + (X.gw < 6 ? "" : " disabled") + ">▶</button></div>" +
-        '<div class="hd-tgbody" id="hdTgBody"><div class="hd-tgin" id="hdTg"></div></div></section>';
+    /* GUIDE MUSIC: the folder's audio files in a shuffle, one after another, while the guide is on screen */
+    function gmEl() { if (X.gm) return X.gm; var a = X.gm = new Audio(); a.preload = "auto"; a.addEventListener("ended", function () { gmNext(); }); a.addEventListener("error", function () { if (a.getAttribute("src") && a.getAttribute("src") !== VA_SILENT) setTimeout(gmNext, 1500); }); return a; }
+    function gmPlay() {   /* inside a tap the first time: unlocked with silence, then the music once its list is in */
+      if (!cfg.gmusic || cfg.muted || !X.on || !onGuide()) return;
+      var a = gmEl(); if (!a.getAttribute("src")) { a.src = VA_SILENT; var p0 = a.play(); if (p0 && p0.catch) p0.catch(function () { /* the next tap */ }); }
+      nasList(cfg.gmusic).then(function (l) {
+        var t = l.items.filter(function (x) { return !x.dir && AUDIO_FILE.test(x.name); }).map(function (x) { return x.path; });
+        if (!t.length || !X.on || !onGuide() || cfg.muted) return;
+        var r = rng(Date.now() >>> 0); for (var i = t.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), x = t[i]; t[i] = t[j]; t[j] = x; }
+        X.gmList = t; X.gmI = -1; gmNext();
+      }, function () { /* no music, no matter */ });
     }
-    function tgLoop() {   /* 2.70: the height of one set of rows when the repeat is in use (more rows than fit), else 0; the repeat is hidden when they fit */
-      var b = $("hdTgBody"), cp = $("hdGLoop"), r0 = b && b.querySelector(".hd-tgin > .hd-grow"); if (!b || !cp || !r0) return 0;
-      var h = cp.offsetTop - r0.offsetTop, fits = h + r0.offsetTop <= b.clientHeight + 2;
-      if (cp.hidden !== fits) cp.hidden = fits;
-      return fits ? 0 : h;
-    }
-    function tgAuto() {   /* AUTO-SCROLL: the rows roll up slowly, like the guide channel; a touch holds it for 30 s; channel 1 follows the last without a pause (2.70) */
-      clearInterval(X.asT); X.asT = 0; if (!cfg.gauto) return;
-      X.asT = setInterval(function () {
-        var b = $("hdTgBody"); if (!b || state.screen !== "holodeck" || !cfg.gauto) { clearInterval(X.asT); X.asT = 0; return; }
-        var lh = tgLoop();
-        if (lh) { if (document.hidden || Date.now() < X.asHold) return; b.scrollTop += 1; if (b.scrollTop >= lh) b.scrollTop -= lh; return; }
-        if (document.hidden || Date.now() < X.asHold || b.scrollHeight <= b.clientHeight + 2) return;
-        if (X.asWrap) { X.asWrap = false; b.scrollTop = 0; X.asHold = Date.now() + 3000; return; }
-        if (b.scrollTop + b.clientHeight >= b.scrollHeight - 1) { X.asWrap = true; X.asHold = Date.now() + 3000; return; }
-        b.scrollTop += 1;
-      }, 60);
-    }
-    function tgBind() {
-      var b = $("hdTgBody"); if (!b) return; ["pointerdown", "wheel", "touchstart"].forEach(function (ev) { b.addEventListener(ev, function () { X.asHold = Date.now() + 30000; X.asWrap = false; }, { passive: true }); });
-      b.addEventListener("scroll", function () { if (!cfg.gauto) return; var lh = tgLoop(); if (lh && b.scrollTop >= lh) b.scrollTop -= lh; }, { passive: true });   /* scrolled by hand past the last channel: into channel 1 (2.70) */
+    function gmNext() { var a = X.gm; if (!a || !X.gmList || !X.gmList.length || !X.on || !onGuide() || cfg.muted) return; X.gmI = (X.gmI + 1) % X.gmList.length; a.src = url(X.gmList[X.gmI]); var p1 = a.play(); if (p1 && p1.catch) p1.catch(function () { /* iPadOS said no: the next tap */ }); }
+    function gmStop() { var a = X.gm; X.gmList = null; if (a) { a.pause(); a.removeAttribute("src"); a.load(); } }
+    function gmRow() {   /* under the channels, like the Commercials row: the optional GUIDE MUSIC folder */
+      var open = !!X.open.gm || (X.pick && X.pickFor === "gmusic");
+      return '<div class="hd-ads hd-gmrow' + (open ? " open" : "") + '"><div class="hd-chrow"><span class="hd-n hd-adsic" aria-hidden="true">♪</span><span class="hd-cm"><span class="hd-nm"><b>Guide music</b></span><small class="hd-sum">' + (cfg.gmusic ? esc(folderName(cfg.gmusic)) + " · plays on channel 0" : "None: channel 0 is quiet") + "</small></span>" +
+        '<button type="button" class="hd-pm" data-hdopen="gm" aria-expanded="' + open + '" aria-label="' + (open ? "Hide" : "Show") + ' guide music details">' + (open ? "−" : "+") + "</button></div>" +
+        '<div class="hd-more"' + (open ? "" : " hidden") + '><small class="muted">' + (cfg.gmusic ? esc(cfg.gmusic) : "A folder of music (MP3, M4A, AAC, WAV) on the NAS, played in shuffle while the guide is on channel 0.") + "</small>" +
+        '<span class="hd-acts"><button type="button" class="chip sm" data-hd="gmpick" aria-expanded="' + (X.pick && X.pickFor === "gmusic") + '">' + (cfg.gmusic ? "CHANGE FOLDER" : "CHOOSE FOLDER") + "</button>" + (cfg.gmusic ? '<button type="button" class="chip sm" data-hd="gmclear">NO MUSIC</button>' : "") + "</span></div></div>";
     }
     function foldSum() {   /* the channels folded: how many, the commercials, breaks, and anything that needs a look */
       var n = cfg.chans.length, bk = cfg.chans.filter(function (x) { return x.breaks; }).length;
@@ -13065,11 +13085,11 @@
       var sy = window.scrollY || 0, scv = $("content").scrollTop;
       if (!X.prog) { $("content").innerHTML = archHtml(); clearInterval(X.timer); X.timer = 0; paint(); return; }
       if (!nasConf()) { $("content").innerHTML = '<div class="hd">' + archBtn() + panel("chrome-d", "HOLODECK", "SETUP", stubBox("HOLODECK plays video from the NAS through its relay. Set it up first in <b>SYSTEMS → NAS RELAY</b>.")) + "</div>"; return; }
-      var c = cur(), k = numAt(c), ready = !!at(c, Date.now()), s = c && F[c.dir];
+      var c = cur(), k = onGuide() ? 0 : numAt(c), ready = onGuide() || !!at(c, Date.now()), s = c && F[c.dir];
       if (!c) X.pick = true;
       cfg.chans.forEach(function (x) { load(x, false); }); loadAds(false);
-      var tv = '<div class="hd-stage"><div class="hd-main"><div class="hd-tv' + (cfg.look === "crt" ? " crt" : "") + (X.on ? " on" : "") + (X.on && X.big ? " big" : "") + '"><div class="hd-screen" id="hdScreen"><canvas class="hd-static" id="hdStatic" aria-hidden="true"></canvas><span class="hd-bug">HOLODECK' + (k ? " " + k : "") + '</span><span class="hd-osd" id="hdOsd" aria-hidden="true" hidden></span>' +
-        (X.on ? '<button type="button" class="hd-snd" id="hdSnd" data-hd="sound"' + (lvLost() ? "" : " hidden") + '>TAP FOR SOUND</button><button type="button" class="hd-fsx" data-hd="fullexit" aria-label="Leave full screen">✕ EXIT FULL SCREEN</button><span class="hd-live" id="hdLive"></span><div class="hd-off" id="hdOff" hidden></div><div class="hd-ident" id="hdIdent" hidden></div><span class="hd-lbug" id="hdLBug" aria-hidden="true"></span><div class="hd-credit" id="hdCredit" hidden></div><div class="hd-upnext" id="hdUpNext" hidden><small>UP NEXT</small><b></b></div>' : '<button type="button" class="hd-tune" id="hdTune" data-hd="tune"' + (ready ? "" : " disabled") + '><span>⏻ TUNE IN</span><small id="hdTuneSub">' + esc(tuneSub()) + "</small></button>") + "</div></div>" +
+      var tv = '<div class="hd-stage"><div class="hd-main"><div class="hd-tv' + (cfg.look === "crt" ? " crt" : "") + (X.on ? " on" : "") + (X.on && X.big ? " big" : "") + '"><div class="hd-screen' + (X.on && onGuide() ? " hd-ong" : "") + '" id="hdScreen"><canvas class="hd-static" id="hdStatic" aria-hidden="true"></canvas><span class="hd-bug">HOLODECK' + (k ? " " + k : "") + '</span><span class="hd-osd" id="hdOsd" aria-hidden="true" hidden></span>' +
+        (X.on ? '<button type="button" class="hd-snd" id="hdSnd" data-hd="sound"' + (lvLost() ? "" : " hidden") + '>TAP FOR SOUND</button><button type="button" class="hd-fsx" data-hd="fullexit" aria-label="Leave full screen">✕ EXIT FULL SCREEN</button><span class="hd-live" id="hdLive"></span><div class="hd-off" id="hdOff" hidden></div><div class="hd-ident" id="hdIdent" hidden></div>' + (onGuide() ? '<div class="hd-gtv" id="hdGtv"></div>' : "") + '<span class="hd-lbug" id="hdLBug" aria-hidden="true"></span><div class="hd-credit" id="hdCredit" hidden></div><div class="hd-upnext" id="hdUpNext" hidden><small>UP NEXT</small><b></b></div>' : '<button type="button" class="hd-tune" id="hdTune" data-hd="tune"' + (ready ? "" : " disabled") + '><span>⏻ TUNE IN</span><small id="hdTuneSub">' + esc(tuneSub()) + "</small></button>") + "</div></div>" +
         '<div class="hd-bar"><button type="button" class="chip" id="hdPower" data-hd="tune" aria-pressed="' + X.on + '" style="--c: var(--chrome-d)"' + (ready || X.on ? "" : " disabled") + ">" + (X.on ? "⏻ OFF" : "⏻ TUNE IN") + "</button>" +
         '<button type="button" class="hd-mute" data-hd="mute" aria-pressed="' + cfg.muted + '" aria-label="' + (cfg.muted ? "Muted: tap for sound" : "Mute") + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/>' + (cfg.muted ? '<path d="m22 9-6 6M16 9l6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>') + "</svg></button>" +
         '<div class="hd-np" id="hdNow">' + nowPanel() + "</div></div>" +
@@ -13086,15 +13106,14 @@
       var anyOpen = Object.keys(X.open).some(function (id) { return X.open[id]; });
       var src = (rows ? '<div class="hd-chans">' + rows + "</div>" : '<p class="muted">Choose the folder for channel 1: a folder of videos, or a series with one folder per season.</p>') +
         (s && s.skip && s.skip.length ? '<p class="muted">The iPad can\'t play ' + esc(kinds(s.skip).replace(/\d+ /g, "")) + " files, so the channel skips them. README → HOLODECK has a one-time fix on the NAS.</p>" : "") +
-        adsRow() + (X.pick && X.pickFor === "ads" ? picker() : "") +
+        adsRow() + (X.pick && X.pickFor === "ads" ? picker() : "") + gmRow() + (X.pick && X.pickFor === "gmusic" ? picker() : "") +
         '<div class="btnrow"><button type="button" class="chip sm" data-hd="pick" aria-expanded="' + X.pick + '">+ ADD CHANNEL</button>' + (rows ? '<button type="button" class="chip sm" data-hd="rescan">LOOK AGAIN</button>' : "") + (anyOpen ? '<button type="button" class="chip sm" data-hd="collapse">COLLAPSE ALL</button>' : "") + "</div>" + (X.pick && X.pickFor !== "ads" ? picker() : "");
       var copen = !!cfg.copen || !cfg.chans.length || X.pick;   /* 2.57: folded to one line unless opened (remembered), empty, or choosing a folder */
       var fold = '<section class="hd-cfold' + (copen ? " open" : "") + '">' + (cfg.chans.length ? '<button type="button" class="hd-cfh" data-hd="chans" aria-expanded="' + copen + '"><i aria-hidden="true"></i><b>CHANNELS</b><small id="hdCSum">' + foldSum() + '</small><span class="hd-cfs" aria-hidden="true">' + (copen ? "−" : "+") + "</span></button>" : '<div class="hd-cfh"><i aria-hidden="true"></i><b>CHANNELS</b><small>ONE NAS FOLDER EACH · IN ORDER OR NETWORK</small></div>') + (copen ? '<div class="hd-cfb">' + src + "</div>" : "") + "</section>";
-      var gb = $("hdTgBody"), gs = gb ? [gb.scrollTop, gb.scrollLeft] : null;
-      $("content").innerHTML = '<div class="hd">' + archBtn() + tv + tgShell() + fold + sleepWin() + "</div>";
-      var v = vid(); if (X.on) $("hdScreen").insertBefore(v, $("hdStatic"));
-      X.gh = ""; tgPaint(true); gb = $("hdTgBody"); if (gb && gs) { gb.scrollTop = gs[0]; gb.scrollLeft = gs[1]; }
-      tgBind(); tgAuto(); padShow(); paint();
+      $("content").innerHTML = '<div class="hd">' + archBtn() + tv + fold + sleepWin() + "</div>";
+      var v = vid(); if (X.on && !onGuide()) $("hdScreen").insertBefore(v, $("hdStatic"));
+      var gv = $("hdGtv"); if (gv) ["pointerdown", "wheel", "touchstart"].forEach(function (ev) { gv.addEventListener(ev, gtHoldNow, { passive: true }); });   /* a touch holds the roll (on the box, which the rows' redraws leave in place) */
+      gtPaint(true); padShow(); paint();
       keepPlace(sy, scv);
       clearInterval(X.timer); X.timer = setInterval(function () { if (state.screen !== "holodeck") { clearInterval(X.timer); X.timer = 0; return; } tickOnce(); status(); if (!X.probing && ++X.pt % 60 === 0) probe(); }, 1000);   /* once a minute: anything due to be measured again (2.51.1) */
       if (X.on && X.rollTo > Date.now()) { $("hdScreen").classList.add("hd-roll"); noise(X.rollTo - Date.now(), true); }
@@ -13120,6 +13139,8 @@
       var l = nas.lists[X.pickDir], parts = X.pickDir.split("/").filter(Boolean), crumbList = '<button type="button" class="chip sm" data-hdpick="/">NAS</button>' + parts.map(function (p, i) { return '<button type="button" class="chip sm" data-hdpick="/' + esc(parts.slice(0, i + 1).join("/")) + '">' + esc(p) + "</button>"; }).join("");
       if (!l) nasList(X.pickDir).then(function () { if (state.screen === "holodeck" && X.pick) draw2(); }, function (e) { X.pickErr = nasErrText(e); if (state.screen === "holodeck") draw2(); });
       var dirs = l ? l.items.filter(function (x) { return x.dir; }) : [], pi = pickInfo(X.pickDir), n = pi && !pi.wait ? pi.play.length + pi.skip.length : 0, used = X.pickFor === "ads" ? null : cfg.chans.filter(function (x) { return x.dir === X.pickDir; })[0];
+      if (X.pickFor === "gmusic") { var tn = l ? l.items.filter(function (x) { return !x.dir && AUDIO_FILE.test(x.name); }).length : 0;   /* 2.95: GUIDE MUSIC */
+        return pickBox(crumbList, l, dirs, X.pickDir === cfg.gmusic ? '<p class="muted">This is the guide music.</p>' : tn ? '<button type="button" class="btn" data-hd="usegm">USE FOR GUIDE MUSIC · ' + tn + (tn === 1 ? " TRACK" : " TRACKS") + "</button>" : '<p class="muted">' + (l ? "No music files here. Open a folder of MP3, M4A, AAC or WAV files." : "Reading…") + "</p>"); }
       if (X.pickFor === "ads" && n) return pickBox(crumbList, l, dirs, X.pickDir === cfg.ads ? '<p class="muted">These are the commercials.</p>' : '<button type="button" class="btn" data-hd="useads">USE FOR COMMERCIALS · ' + n + (n === 1 ? " VIDEO" : " VIDEOS") + '</button><p class="muted">Any over 3 minutes are skipped.</p>');
       var act = used ? '<p class="muted">This folder is channel ' + numAt(used) + ".</p>" : n ? '<button type="button" class="btn" data-hd="use">USE THIS FOLDER · ' + count(pi, n).toUpperCase() + "</button>" + (pi.series ? '<p class="muted">Seasons play in number order and episodes by their number, then the specials and extras.</p>' : "") :
         '<p class="muted">' + (pi && pi.err ? "Couldn't read the folders inside. Go up a level and back in to try again." : pi && pi.wait ? "Reading the folders inside…" : dirs.length ? "Open a folder of videos, or a series with a folder per season." : "No videos here.") + "</p>";
@@ -13128,11 +13149,11 @@
     function pickBox(crumbList, l, dirs, act) { return '<div class="hd-pick"><div class="btnrow">' + crumbList + "</div>" + (l ? (dirs.length ? '<div class="hd-dirs">' + dirs.map(function (x) { return '<button type="button" class="hd-dir" data-hdpick="' + esc(x.path) + '"><i></i><span>' + esc(x.name) + "</span><span class=\"muted\">›</span></button>"; }).join("") + "</div>" : "") + act : '<p class="muted">' + esc(X.pickErr || "Reading…") + "</p>") + "</div>"; }
     function tickOnce() {
       if (state.screen !== "holodeck") return;
-      tgPaint(false); lvShow();
-      var np = $("hdNow"); if (np) np.innerHTML = nowPanel();
+      gtPaint(false); lvShow();
+      var np = $("hdNow"); if (np) { np.innerHTML = nowPanel(); var nc = cur(), nt = nc && !onGuide() ? upTitle(nc, Date.now()) : ""; if (np.title !== nt) np.title = nt; }
       var v = X.v, l = $("hdLive"), c = $("hdCredit");
       var oc = X.on && X.cur && X.cur.off ? X.cur : null;
-      if (l && v) l.innerHTML = oc ? "OFF AIR" : "<b>●</b> LIVE · " + mmssOf(v.currentTime || 0) + " IN";
+      if (l && v) l.innerHTML = onGuide() ? "CH 0 · GUIDE" : oc ? "OFF AIR" : "<b>●</b> LIVE · " + mmssOf(v.currentTime || 0) + " IN";
       var oe = $("hdOff");   /* 2.93 (H3): the sign-off card, then the test pattern */
       if (oe && !oc) { if (!oe.hidden) { oe.hidden = true; oe.innerHTML = ""; oe.removeAttribute("data-ph"); } offTone(false); }
       if (oe && oc) { var so = (Date.now() - oc.startMs) / 1000 < SIGNOFF_S, ph = (so ? "so:" : "tp:") + oc.c.id; if (oe.getAttribute("data-ph") !== ph) { oe.setAttribute("data-ph", ph); oe.innerHTML = so ? signoffHtml(oc.c) : testHtml(oc.c); } oe.hidden = false; offTone(!so && !cfg.muted && !document.hidden); }
@@ -13158,7 +13179,7 @@
       var ai = $("hdAdsInfo"); if (ai) { var ah = adsInfo(); if (ai.innerHTML !== ah) ai.innerHTML = ah; }
       var cs = $("hdCSum"); if (cs) { var csh = foldSum(); if (cs.innerHTML !== csh) cs.innerHTML = csh; }
       var as = $("hdAdsSum"); if (as) { var sh = adsSum(); if (as.innerHTML !== sh) as.innerHTML = sh; }
-      cfg.chans.forEach(function (x) { var e = $("hdSum" + x.id), h = chanSum(x); if (e && e.innerHTML !== h) e.innerHTML = h; });
+      cfg.chans.forEach(function (x) { var e = $("hdSum" + x.id), h = chanSum(x); if (e && e.innerHTML !== h) e.innerHTML = h; var tt = e ? upTitle(x, Date.now()) : ""; if (e && e.title !== tt) e.title = tt; });   /* 2.95: what's coming up, as the guide grid showed */
       ["hdSleepLeft", "hdSleepLeft2"].forEach(function (id) { var sl = $(id); if (sl && typeof X.sleep === "number") sl.textContent = sleepLeft(); });
     }
     function paint() { if (state.screen !== "holodeck") return; var h = head(), e = $("eyebrow"); if (e) e.textContent = h.e; if (X.prog) { tickOnce(); status(); } }
@@ -13174,10 +13195,8 @@
       var d = b.dataset;
       if (d.hd === undefined && d.hdpick === undefined && d.hdlook === undefined && d.hdch === undefined && d.hdrm === undefined && d.hdren === undefined && d.hdprog === undefined && d.hdgo === undefined && d.hdstyle === undefined && d.hdsleep === undefined && d.hdbrk === undefined && d.hdopen === undefined && d.hdkey === undefined && d.hdg === undefined) return false;
       if (d.hdkey) { padKey(d.hdkey); return true; }
-      if (d.hdg) { var gid = +d.hdg; if (gid !== cfg.ch) switchTo(gid); if (!X.on && at(cur(), Date.now())) tune(); return true; }   /* the guide: a channel or a show tunes to that channel (2.57) */
+      if (d.hdg) { var gid = +d.hdg; if (gid !== cfg.ch || onGuide()) switchTo(gid); if (!X.on && at(cur(), Date.now())) tune(); return true; }   /* the guide: a channel or a show tunes to that channel (2.57) */
       if (d.hd === "chans") { cfg.copen = !(cfg.copen || X.pick); if (!cfg.copen) { X.pick = false; X.pickFor = ""; } save(); draw2(); return true; }
-      if (d.hd === "gback" || d.hd === "gnext") { X.gw = Math.max(0, Math.min(6, X.gw + (d.hd === "gnext" ? 1 : -1))); tgPaint(true); var gk0 = $("hdGBack"), gk1 = $("hdGNext"); if (gk0) gk0.disabled = !X.gw; if (gk1) gk1.disabled = X.gw >= 6; return true; }
-      if (d.hd === "gauto") { cfg.gauto = !cfg.gauto; save(); b.setAttribute("aria-pressed", String(cfg.gauto)); X.asHold = 0; X.asWrap = false; tgPaint(true); tgLoop(); tgAuto(); return true; }
       if (d.hdsleep) { setSleepAt(d.hdsleep); X.sleepOpen = false; draw2(); var sb0 = document.querySelector("[data-hd=\"sleep\"]"); if (sb0) sb0.focus(); return true; }
       if (d.hdopen) { X.open[d.hdopen] = !X.open[d.hdopen]; if (!X.open[d.hdopen]) { if (X.ren === +d.hdopen) X.ren = 0; if (X.rm === +d.hdopen) X.rm = 0; } draw2(); return true; }   /* + / − on a row (2.53) */
       if (d.hd === "sleep" || d.hd === "sleepclose") { X.sleepOpen = d.hd === "sleep"; draw2(); var f = X.sleepOpen ? document.querySelector(".hd-win [aria-pressed=\"true\"]") : document.querySelector("[data-hd=\"sleep\"]"); if (f) f.focus(); return true; }
@@ -13199,12 +13218,14 @@
       if (d.hd === "tune") { if (X.on) { off(); setSleepAt("off"); } else tune(); draw2(); }   /* turning it off by hand clears the sleep timer */
       else if (d.hd === "up" || d.hd === "down") step(d.hd === "up" ? 1 : -1);
       else if (d.hdch !== undefined) switchTo(+d.hdch);
-      else if (d.hd === "mute") { cfg.muted = !cfg.muted; save(); if (X.v) X.v.muted = cfg.muted; draw2(); }
+      else if (d.hd === "mute") { cfg.muted = !cfg.muted; save(); if (X.v) X.v.muted = cfg.muted; if (cfg.muted) gmStop(); else if (X.on && onGuide()) gmPlay(); draw2(); }
       else if (d.hd === "level") { cfg.level = !cfg.level; save(); lvSwap(); draw2(); }   /* 2.61 */
       else if (d.hd === "sound") { lvSwap(); draw2(); }   /* iPadOS kept the sound: a new start, inside this tap */
       else if (d.hd === "full" && X.v) fullOn();
       else if (d.hd === "fullexit") fullOff();
       else if (d.hd === "pick") { X.pick = !cur() || !X.pick || X.pickFor === "ads"; X.pickFor = ""; X.pickErr = ""; if (X.pick && cur()) X.pickDir = parentOf(cur().dir); if (X.pick) fresh(X.pickDir); draw2(); }
+      else if (d.hd === "gmpick") { X.pick = !(X.pick && X.pickFor === "gmusic"); X.pickFor = X.pick ? "gmusic" : ""; X.pickErr = ""; if (X.pick) { X.pickDir = cfg.gmusic ? parentOf(cfg.gmusic) : "/"; fresh(X.pickDir); } draw2(); }
+      else if (d.hd === "usegm" || d.hd === "gmclear") { cfg.gmusic = d.hd === "usegm" ? X.pickDir : ""; X.pick = false; X.pickFor = ""; save(); gmStop(); if (X.on && onGuide()) gmPlay(); draw2(); }
       else if (d.hd === "adpick") { X.pick = !(X.pick && X.pickFor === "ads"); X.pickFor = X.pick ? "ads" : ""; X.pickErr = ""; if (X.pick) { X.pickDir = cfg.ads ? parentOf(cfg.ads) : cur() ? parentOf(cur().dir) : "/"; fresh(X.pickDir); } draw2(); }
       else if (d.hd === "useads" || d.hd === "adclear") {   /* the one Commercials folder: every channel with BREAKS draws from it */
         cfg.ads = d.hd === "useads" ? X.pickDir : ""; X.pick = false; X.pickFor = ""; save(); BK = {}; loadAds(true);
@@ -13235,7 +13256,7 @@
       if (/^\d$/.test(e.key)) { e.preventDefault(); padKey(e.key); }   /* a keyboard's digits work the keypad (2.57) */
       else if (e.key === "Enter" && X.typed && t.tagName !== "BUTTON") { e.preventDefault(); padGo(); }
     });
-    function leave() { X.sleepOpen = false; clearTimeout(X.kt); X.typed = ""; X.kmsg = ""; X.gw = 0; clearInterval(X.asT); X.asT = 0; if (X.on) off(); }   /* leaving: off */
+    function leave() { X.sleepOpen = false; clearTimeout(X.kt); X.typed = ""; X.kmsg = ""; if (X.on) off(); }   /* leaving: off */
     document.addEventListener("visibilitychange", function () {   /* away: the sound goes on as audio (2.56.2); back to the app: catch up with the broadcast */
       X.tp = Date.now();   /* time away isn't a stall */
       if (document.hidden) { if (X.on) toRadio(); return; }
