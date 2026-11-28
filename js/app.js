@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.92.1";
+  var VERSION = "2.93.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -5009,13 +5009,13 @@
   function checkIdle() {
     var mins = standbyMins();
     if (sb.on || !mins || !state.conn || document.hidden || typing() || holoHold()) return;
-    if (Date.now() - sb.last >= mins * 60000) enterStandby();
+    if (Date.now() - sb.last >= mins * 60000) { holo.standby(); enterStandby(); }   /* 2.93: a TV showing the test pattern goes off first */
   }
   setInterval(checkIdle, 15000);
   /* 2.49 (Timothy): no Standby on HOLODECK (the arch, VISUAL or AUDIO) or while its TV is on air, so a show or an episode
      isn't covered by the clock. Once a sleep timer has run out (sb.slept, until the next touch) Standby takes over as
      usual, so a night in front of the TV ends on the dim night clock, not a lit screen. */
-  function holoHold() { return !sb.slept && (state.screen === "holodeck" || state.screen === "storage" || holo.onAir()); }
+  function holoHold() { return !sb.slept && !holo.offAir() && (state.screen === "holodeck" || state.screen === "storage" || holo.onAir()); }   /* 2.93: the test pattern (02:00 to 06:00) doesn't hold Standby off */
 
   function standbyHtml(now) {
     /* One centered column, one typeface, three sizes: the clock, the event title, and small
@@ -12315,7 +12315,7 @@
     function nowPanel() {   /* under the screen: what's on, time left, what's next */
       var ch = cur(), c = ch && (X.on && X.cur && X.cur.c === ch ? X.cur : at(ch, Date.now()));
       if (!c) return '<span class="hd-nprow"><span class="hd-npt">' + (ch ? "CH " + numAt(ch) : "HOLODECK") + "</span><b>" + esc(ch ? ch.name : "Add a channel below") + "</b></span>";
-      var pos = X.on && X.v && X.cur === c && isFinite(X.v.currentTime) ? X.v.currentTime : (Date.now() - c.startMs) / 1000;
+      var pos = X.on && X.v && X.cur === c && !c.off && isFinite(X.v.currentTime) ? X.v.currentTime : (Date.now() - c.startMs) / 1000;
       var dur = c.brk ? c.brk.dur : c.dur, p = c.brk ? (c.startMs - c.brk.startMs) / 1000 + pos : pos, n = c.brk ? pastBreak(c) : after(c);
       if (n && n.brk) n = pastBreak(n);
       return '<span class="hd-nprow"><span class="hd-npt">' + (X.on ? "NOW" : "ON CH " + numAt(ch)) + "</span><b>" + esc(line(label(c.it))) + "</b><small>" + mmssOf(dur - p) + " left" + (n ? " · next: " + esc(line(label(n.it))) : "") + "</small></span>" +
@@ -12358,7 +12358,25 @@
       for (var i = 0; i < items.length; i++) { if (unknown(items[i])) return { wait: true }; var d = lengthOf(items[i]); if (d == null) continue; if (offset < d) return { it: items[i], pos: offset, dur: d }; offset -= d; }
       return { left: offset };
     }
+    /* ---- 2.93 (H3, Timothy 28 Nov): sign-off. Each channel goes off air from the end of whatever is on at 02:00 (it
+       finishes: a show, a video or a break) until 06:00: a sign-off card for SIGNOFF_S seconds, then the test pattern
+       with a quiet tone. The schedule underneath runs on as before (rawAt), so at 06:00 the channel is wherever its
+       clock says, as when tuning in at any hour; what would have aired overnight is skipped. A segment off air is
+       { off: true, it: OFF_IT } from the end of that show to 06:00, so everything that walks segments (the guide, UP
+       NEXT, the now panel, the radio) sees one long programme called OFF AIR. */
+    var OFF_FROM = 2, OFF_TO = 6, SIGNOFF_S = 12, OFF_IT = { off: true, f: { path: "", name: "", size: 0 } }, OW = {};
+    function offWin(c, ms) {   /* { from, to } when ms is in this channel's off-air hours, else null */
+      var d = new Date(ms), h = d.getHours(); if (h < OFF_FROM || h >= OFF_TO) return null;
+      var S = new Date(d.getFullYear(), d.getMonth(), d.getDate(), OFF_FROM).getTime(), T = new Date(d.getFullYear(), d.getMonth(), d.getDate(), OFF_TO).getTime();
+      var fs = F[c.dir], k = [c.id, S, X.lv, A.at || 0, cfg.ads, c.style || "", c.breaks ? 1 : 0, fs && fs.at || 0].join("|");
+      if (!(k in OW)) { var u = rawAt(c, S); OW[k] = u ? endMs(u) : null; if (u && OW[k] >= T) OW[k] = -1; }   /* -1: a programme runs past 06:00, so no sign-off tonight */
+      var E = OW[k]; return E != null && E > 0 && ms >= E ? { from: E, to: T } : null;
+    }
     function at(c, ms) {
+      var w = c && offWin(c, ms);
+      return w ? { c: c, it: OFF_IT, off: true, pos: (ms - w.from) / 1000, dur: (w.to - w.from) / 1000, startMs: w.from } : rawAt(c, ms);
+    }
+    function rawAt(c, ms) {
       var s = c && F[c.dir]; if (!s || !s.play) return null;
       if (s.shows) return net(c) ? netAt(c, s, ms) : null;   /* read for the other style: wait for the reread */
       var E = breaks(c); if (E === false) return null; if (E) return orderAt(c, s, ms, E);
@@ -12372,6 +12390,7 @@
     function next(c) { var n = after(c); return n && n.it === c.it ? after(n) : n; }   /* a length that settled mid-episode never replays it */
     function loopLen(c) { var s = F[c.dir]; if (!s || !s.play || s.shows || s.play.some(unknown)) return 0; return s.play.reduce(function (n, it) { return n + (lengthOf(it) || 0); }, 0); }
     function label(it) {   /* a name and a line: "Artist - Title" for a music video; the season and episode, and a title if the name has one, for a series */
+      if (it.off) return { a: "OFF AIR", t: "Back on air at " + p2(OFF_TO) + ":00" };   /* 2.93: sign-off */
       if (it.ad) return { a: "COMMERCIAL BREAK", t: "", ad: true };
       var n = it.f.name.replace(/\.[^.]+$/, "").replace(/\[[^\]]*\]/g, " ").replace(/_/g, " ").replace(/\s+/g, " ").trim();
       if (it.show) {   /* NETWORK: the show, then the season and episode and whatever title the name has (a loose video, show "", reads as a music video) */
@@ -12509,6 +12528,7 @@
     }
     function start(c, seekLive) {
       if (!c) return; if (X.nasWait) { clearTimeout(X.nasWait.t); X.nasWait = null; }   /* a new start (a channel change, or the NAS back) ends the wait */
+      if (c.off) { offStart(c); return; }   /* 2.93: signed off until 06:00 */
       var v = vid(); X.cur = c; X.note = X.note || "";
       X.meta = false; X.tp = Date.now(); clearInterval(X.wd);   /* 2.53.5: stalled = playing but no progress for 30 s, from the start or part way (data that stopped coming) */
       X.wd = setInterval(function () { if (!X.on || X.cur !== c) { clearInterval(X.wd); return; } if (!v.paused && !document.hidden && Date.now() - X.tp > 30000) { hdErr("video stalled", "no progress for 30 s (ready state " + v.readyState + ", network state " + v.networkState + ")", c); if (lvOn() && lvFallback("the video stalled with LEVEL on")) return; failed(c, "timeout"); } }, 5000);
@@ -12521,6 +12541,30 @@
         var pos = seekLive !== false ? (Date.now() - c.startMs) / 1000 : Math.max(0, (Date.now() - c.startMs) / 1000); if (pos > .5 && isFinite(v.duration)) v.currentTime = Math.min(pos, Math.max(0, v.duration - 1)); };
       meta(c); paint();
     }
+    /* 2.93 (H3): off air. No video; the screen shows the sign-off card, then the test pattern (tickOnce), and at 06:00
+       the channel comes back where its clock says. */
+    function offStart(c) {
+      var v = X.v; X.cur = c; X.meta = false; clearInterval(X.wd); lvEnd(false);
+      if (v) { v.pause(); if (v.getAttribute("src")) { v.removeAttribute("src"); v.load(); } }
+      clearTimeout(X.offT); X.offT = setTimeout(offBack, Math.max(1000, c.startMs + c.dur * 1000 - Date.now() + 200));
+      meta(c); paint();
+    }
+    function offBack() { if (X.on && X.cur && X.cur.off && Date.now() >= X.cur.startMs + X.cur.dur * 1000) { offTone(false); X.cur = null; X.tuneAt = Date.now(); burst(); resume(); draw2(); } }
+    function offTone(on) {   /* the test pattern's tone, quiet; never while muted or away */
+      if (!on) { if (X.tone) { try { X.tone.stop(); } catch (e) { /* stopped already */ } X.tone = null; } return; }
+      if (X.tone) return;
+      try { var C = window.AudioContext || window.webkitAudioContext, a = lvS.ac || X.toneAc || (X.toneAc = new C()), o = a.createOscillator(), g = a.createGain();
+        o.frequency.value = 1000; g.gain.value = .012; o.connect(g); g.connect(a.destination); o.start(); X.tone = o; } catch (e) { /* no tone, no matter */ }
+    }
+    function signoffHtml(c) {
+      return '<div class="hd-so"><span class="hd-son">CH ' + numAt(c) + '</span><b class="hd-sot">' + esc(c.name.toUpperCase()) + "</b><p>has ended its broadcast day. Programming returns at " + p2(OFF_TO) + ":00.</p></div>";
+    }
+    function testHtml(c) {
+      var top = ["chrome-b", "hero", "personal", "ok", "chrome-a", "bad", "work"], mid = ["work", "", "chrome-a", "", "personal", "", "chrome-b"];
+      var bar = function (k) { return '<i style="background: ' + (k ? "var(--" + k + ")" : "#0a0a0d") + '"></i>'; };
+      return '<div class="hd-tp"><div class="hd-tpb">' + top.map(bar).join("") + '</div><div class="hd-tpm">' + mid.map(bar).join("") + '</div><div class="hd-tpl"><i></i><i></i><i></i><i></i></div>' +
+        '<div class="hd-tpc"><b>OFF AIR</b><span>CH ' + numAt(c) + " · BACK AT " + p2(OFF_TO) + ":00</span></div></div>";
+    }
     function resume() {   /* on air: what's on this channel now, or as soon as its lengths say */
       clearTimeout(X.wait); if (!X.on) return;
       var c = at(cur(), Date.now()); if (c) start(c, true); else X.wait = setTimeout(resume, 1500);
@@ -12530,7 +12574,7 @@
       var c = at(cur(), Date.now()); if (!c) return;
       X.on = true; X.tuneAt = Date.now(); X.note = ""; lvS.paused = ""; radioUnlock(); lvRoute(); lvBackup(); burst(); start(c, true); draw2();
     }
-    function off() { if (X.nasWait) clearTimeout(X.nasWait.t); X.nasWait = null; X.nasCheck = null; lvEnd(true); clearInterval(X.wd); X.big = false; if (fsEl()) fullOff(); X.on = false; X.cur = null; clearTimeout(X.wait); radioStop(); var v = X.v; if (v) { v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode !== X.keep) X.keep.appendChild(v); } }
+    function off() { offTone(false); clearTimeout(X.offT); clearTimeout(X.rollT); if (X.nasWait) clearTimeout(X.nasWait.t); X.nasWait = null; X.nasCheck = null; lvEnd(true); clearInterval(X.wd); X.big = false; if (fsEl()) fullOff(); X.on = false; X.cur = null; clearTimeout(X.wait); radioStop(); var v = X.v; if (v) { v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode !== X.keep) X.keep.appendChild(v); } }
     /* ---- 2.56.2: the TV's sound when Bridge goes to the background ----
        iPadOS keeps an audio player going when a Home Screen app goes to the background (AUDIO does), but stops an
        inline video. Until 2.53.3 FULL SCREEN used the iPad's own player, which carries on, so leaving the app from full
@@ -12556,6 +12600,7 @@
     function radioUnlock() { var a = radio(); if (a.getAttribute("src") && a.getAttribute("src") !== VA_SILENT) return; a.src = VA_SILENT; var p = a.play(); if (p && p.catch) p.catch(function () { /* unlocked or not, the picture plays */ }); }
     function radioPlay(c) {
       var a = radio(); X.cur = c;
+      if (c.it.off) { a.pause(); return; }   /* 2.93: off air: silence until the picture comes back */
       a.onloadedmetadata = function () { var pos = (Date.now() - c.startMs) / 1000; if (pos > .5 && isFinite(a.duration)) a.currentTime = Math.min(pos, Math.max(0, a.duration - 1)); };
       a.src = url(c.it.f.path); a.muted = false;
       var p = a.play(); if (p && p.catch) p.catch(function () { /* iPadOS said no: the picture catches up on return */ });
@@ -12715,17 +12760,28 @@
     document.addEventListener("pointerdown", function () { if (X.on && lvS.ac && lvS.ac.state !== "running" && !document.hidden) lvWake(); }, true);   /* any tap may give the sound back */
     function switchTo(id) {   /* change channel: a moment of static, then whatever that channel is showing now */
       if (!chById(id)) return; var didMove = id !== cfg.ch; if (didMove) X.last = cfg.ch; cfg.ch = id; X.rm = 0; X.ren = 0; save();
-      if (X.on && didMove) { X.tuneAt = Date.now(); X.note = ""; X.cur = null; if (X.v) X.v.pause(); burst(); resume(); }
+      if (X.on && didMove) {
+        X.tuneAt = Date.now(); X.note = ""; clearTimeout(X.rollT);
+        var change = function () { X.cur = null; if (X.v) X.v.pause(); resume(); };
+        if (calm()) { X.rollTo = 0; burst(); change(); }   /* less motion: a plain moment of static, as before 2.93 */
+        else {   /* 2.93 (H2): the old picture breaks up and rolls, static and hiss, then the new channel settles in */
+          X.rollTo = Date.now() + ROLL_MS; burst(ROLL_MS / 1000, true);
+          X.rollT = setTimeout(function () { change(); X.rollT = setTimeout(rollEnd, ROLL_MS - ROLL_SWAP); }, ROLL_SWAP);
+        }
+      }
       draw2();
     }
+    var ROLL_MS = 950, ROLL_SWAP = 380;
+    function rollEnd() { X.rollTo = 0; var scr = $("hdScreen"); if (scr) scr.classList.remove("hd-roll"); }
     function step(d) { var n = cfg.chans.length; if (n < 2) return; var i = cfg.chans.indexOf(cur()); switchTo(cfg.chans[(i + d + n) % n].id); }
-    function burst() {   /* a moment of static as the set warms up or changes channel */
-      try { var C = window.AudioContext || window.webkitAudioContext; if (!C || cfg.muted) return; var a = new C(), b = a.createBuffer(1, a.sampleRate * .6, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    function burst(len, swell) {   /* a moment of static as the set warms up or changes channel; 2.93: swell rises and falls (the reception change) */
+      len = len || .6;
+      try { var C = window.AudioContext || window.webkitAudioContext; if (!C || cfg.muted) return; var a = new C(), b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (swell ? Math.sin(Math.PI * i / d.length) : 1 - i / d.length);
         var s = a.createBufferSource(), g = a.createGain(); g.gain.value = .12; s.buffer = b; s.connect(g); g.connect(a.destination); s.start(); setTimeout(function () { a.close(); }, 1200); } catch (e) { /* no static, no matter */ }
     }
 
     /* ---- the screen ---- */
-    function head() { var c = cur(); if (!X.prog) return { e: "RESOURCES · HOLODECK · ARCH", t: "HOLODECK" }; return { e: "RESOURCES · HOLODECK · VISUAL" + (c ? " · CH " + numAt(c) + " · " + c.name.toUpperCase() : "") + (X.on ? " · ON AIR" : ""), t: "HOLODECK" }; }
+    function head() { var c = cur(); if (!X.prog) return { e: "RESOURCES · HOLODECK · ARCH", t: "HOLODECK" }; return { e: "RESOURCES · HOLODECK · VISUAL" + (c ? " · CH " + numAt(c) + " · " + c.name.toUpperCase() : "") + (X.on ? (X.cur && X.cur.off ? " · OFF AIR" : " · ON AIR") : ""), t: "HOLODECK" }; }
     function panel(c, title, metaInfo, inner) { return '<section class="hd-panel" style="--c: var(--' + c + ')">' + phead(title, metaInfo, c) + inner + "</section>"; }
     function mmssOf(s) { s = Math.max(0, Math.round(s)); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ":" + p2(m) : m) + ":" + p2(s % 60); }
     function hmLong(s) { var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.round(s % 3600 / 60); return s < 60 ? Math.round(s) + " s" : d ? d + " d " + h + " h" : h ? h + " h " + p2(m) + " m" : m + " min"; }
@@ -12838,7 +12894,7 @@
         var one = !q.short || q.list.length === 1, l = label(q.list[0].it), live = now >= q.a && now < q.b;
         var shown = live ? q.list.filter(function (u) { return u.startMs + u.dur * 1000 > now; }) : q.list;
         var tip = hm(new Date(q.a)) + "–" + hm(new Date(q.b)) + "\n" + shown.slice(0, 12).map(function (u) { return line(label(u.it)); }).join("\n") + (shown.length > 12 ? "\nand " + (shown.length - 12) + " more" : "");
-        return '<button type="button" class="hd-gc' + (live ? " live" : "") + (q.b <= now ? " past" : "") + '" data-hdg="' + c.id + '" ' + pos + ' title="' + esc(tip) + '"><b>' + (q.a < W0 ? "◂ " : "") + esc(one ? l.a : tgName(q.list)) + "</b><small>" + esc(one ? l.t || (q.short ? "" : mmssOf((q.list[0].dur))) : q.list.length + (tgEps(q.list) ? " episodes" : " videos")) + (q.b > W1 ? " ▸" : "") + "</small></button>";
+        return '<button type="button" class="hd-gc' + (q.list[0].it.off ? " hd-goff" : "") + (live ? " live" : "") + (q.b <= now ? " past" : "") + '" data-hdg="' + c.id + '" ' + pos + ' title="' + esc(tip) + '"><b>' + (q.a < W0 ? "◂ " : "") + esc(one ? l.a : tgName(q.list)) + "</b><small>" + esc(one ? l.t || (q.short ? "" : mmssOf((q.list[0].dur))) : q.list.length + (tgEps(q.list) ? " episodes" : " videos")) + (q.b > W1 ? " ▸" : "") + "</small></button>";
       }).join("");
       return '<div class="hd-grow" aria-current="' + on + '"><button type="button" class="hd-gch" data-hdg="' + c.id + '" aria-label="Channel ' + numAt(c) + ", " + esc(c.name) + (on ? ", on screen" : ", tune in") + '"><b>' + numAt(c) + '</b><span><span class="hd-gnm">' + esc(c.name) + "</span><small>" + (net(c) ? "NETWORK" : "IN ORDER") + (c.breaks && cfg.ads ? " · BREAKS" : "") + '</small></span></button><div class="hd-gtl">' + cells + "</div></div>";
     }
@@ -12962,7 +13018,7 @@
       if (!c) X.pick = true;
       cfg.chans.forEach(function (x) { load(x, false); }); loadAds(false);
       var tv = '<div class="hd-stage"><div class="hd-main"><div class="hd-tv' + (cfg.look === "crt" ? " crt" : "") + (X.on ? " on" : "") + (X.on && X.big ? " big" : "") + '"><div class="hd-screen" id="hdScreen"><canvas class="hd-static" id="hdStatic" aria-hidden="true"></canvas><span class="hd-bug">HOLODECK' + (k ? " " + k : "") + '</span><span class="hd-osd" id="hdOsd" aria-hidden="true" hidden></span>' +
-        (X.on ? '<button type="button" class="hd-snd" id="hdSnd" data-hd="sound"' + (lvLost() ? "" : " hidden") + '>TAP FOR SOUND</button><button type="button" class="hd-fsx" data-hd="fullexit" aria-label="Leave full screen">✕ EXIT FULL SCREEN</button><span class="hd-live" id="hdLive"></span><div class="hd-credit" id="hdCredit" hidden></div><div class="hd-upnext" id="hdUpNext" hidden><small>UP NEXT</small><b></b></div>' : '<button type="button" class="hd-tune" id="hdTune" data-hd="tune"' + (ready ? "" : " disabled") + '><span>⏻ TUNE IN</span><small id="hdTuneSub">' + esc(tuneSub()) + "</small></button>") + "</div></div>" +
+        (X.on ? '<button type="button" class="hd-snd" id="hdSnd" data-hd="sound"' + (lvLost() ? "" : " hidden") + '>TAP FOR SOUND</button><button type="button" class="hd-fsx" data-hd="fullexit" aria-label="Leave full screen">✕ EXIT FULL SCREEN</button><span class="hd-live" id="hdLive"></span><div class="hd-off" id="hdOff" hidden></div><div class="hd-credit" id="hdCredit" hidden></div><div class="hd-upnext" id="hdUpNext" hidden><small>UP NEXT</small><b></b></div>' : '<button type="button" class="hd-tune" id="hdTune" data-hd="tune"' + (ready ? "" : " disabled") + '><span>⏻ TUNE IN</span><small id="hdTuneSub">' + esc(tuneSub()) + "</small></button>") + "</div></div>" +
         '<div class="hd-bar"><button type="button" class="chip" id="hdPower" data-hd="tune" aria-pressed="' + X.on + '" style="--c: var(--chrome-d)"' + (ready || X.on ? "" : " disabled") + ">" + (X.on ? "⏻ OFF" : "⏻ TUNE IN") + "</button>" +
         '<button type="button" class="hd-mute" data-hd="mute" aria-pressed="' + cfg.muted + '" aria-label="' + (cfg.muted ? "Muted: tap for sound" : "Mute") + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/>' + (cfg.muted ? '<path d="m22 9-6 6M16 9l6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>') + "</svg></button>" +
         '<div class="hd-np" id="hdNow">' + nowPanel() + "</div></div>" +
@@ -12990,7 +13046,8 @@
       tgBind(); tgAuto(); padShow(); paint();
       keepPlace(sy, scv);
       clearInterval(X.timer); X.timer = setInterval(function () { if (state.screen !== "holodeck") { clearInterval(X.timer); X.timer = 0; return; } tickOnce(); status(); if (!X.probing && ++X.pt % 60 === 0) probe(); }, 1000);   /* once a minute: anything due to be measured again (2.51.1) */
-      if (X.on && Date.now() - X.tuneAt < 700) noise();
+      if (X.on && X.rollTo > Date.now()) { $("hdScreen").classList.add("hd-roll"); noise(X.rollTo - Date.now(), true); }
+      else if (X.on && Date.now() - X.tuneAt < 700) noise();
     }
     function keepPlace(sy, scv) {
       var ce = $("content");
@@ -13023,8 +13080,13 @@
       tgPaint(false); lvShow();
       var np = $("hdNow"); if (np) np.innerHTML = nowPanel();
       var v = X.v, l = $("hdLive"), c = $("hdCredit");
-      if (l && v) l.innerHTML = "<b>●</b> LIVE · " + mmssOf(v.currentTime || 0) + " IN";
-      if (c && v && X.cur) { var lbl = label(X.cur.it), d = isFinite(v.duration) ? v.duration : X.cur.dur, t = v.currentTime || 0; c.innerHTML = lbl.long != null ? "<b>" + esc(X.cur.c.name) + "</b>" + esc(lbl.long) + (lbl.t ? "<br>" + esc(lbl.t) : "") : "<b>" + esc(lbl.a) + "</b>" + (lbl.t ? esc(lbl.t) : ""); c.hidden = !!X.cur.it.ad || !(t < 8 || d - t < 8 || Date.now() - X.tuneAt < 7000); }   /* no credit for a commercial */
+      var oc = X.on && X.cur && X.cur.off ? X.cur : null;
+      if (l && v) l.innerHTML = oc ? "OFF AIR" : "<b>●</b> LIVE · " + mmssOf(v.currentTime || 0) + " IN";
+      var oe = $("hdOff");   /* 2.93 (H3): the sign-off card, then the test pattern */
+      if (oe && !oc) { if (!oe.hidden) { oe.hidden = true; oe.innerHTML = ""; oe.removeAttribute("data-ph"); } offTone(false); }
+      if (oe && oc) { var so = (Date.now() - oc.startMs) / 1000 < SIGNOFF_S, ph = (so ? "so:" : "tp:") + oc.c.id; if (oe.getAttribute("data-ph") !== ph) { oe.setAttribute("data-ph", ph); oe.innerHTML = so ? signoffHtml(oc.c) : testHtml(oc.c); } oe.hidden = false; offTone(!so && !cfg.muted && !document.hidden); }
+      if (oc) offBack();
+      if (c && v && X.cur) { var lbl = label(X.cur.it), d = isFinite(v.duration) ? v.duration : X.cur.dur, t = v.currentTime || 0; c.innerHTML = lbl.long != null ? "<b>" + esc(X.cur.c.name) + "</b>" + esc(lbl.long) + (lbl.t ? "<br>" + esc(lbl.t) : "") : "<b>" + esc(lbl.a) + "</b>" + (lbl.t ? esc(lbl.t) : ""); c.hidden = !!X.cur.it.ad || !!X.cur.it.off || !(t < 8 || d - t < 8 || Date.now() - X.tuneAt < 7000); }   /* no credit for a commercial */
       var u = $("hdUpNext");   /* NETWORK: UP NEXT in an episode's last 15 seconds, like a network bumper */
       if (u && v && X.cur) { var left = (isFinite(v.duration) ? v.duration : X.cur.dur) - (v.currentTime || 0), nx = net(X.cur.c) && !X.cur.it.ad && left < 15 && left > .3 ? after(X.cur) : null;
         if (nx && nx.brk) nx = pastBreak(nx);   /* before a break: what's on after it */
@@ -13042,10 +13104,12 @@
       ["hdSleepLeft", "hdSleepLeft2"].forEach(function (id) { var sl = $(id); if (sl && typeof X.sleep === "number") sl.textContent = sleepLeft(); });
     }
     function paint() { if (state.screen !== "holodeck") return; var h = head(), e = $("eyebrow"); if (e) e.textContent = h.e; if (X.prog) { tickOnce(); status(); } }
-    function noise() {   /* the static, drawn for half a second */
+    function noise(ms, swell) {   /* the static, drawn for half a second; 2.93: or for ms, rising and falling (swell) */
+      ms = ms || 600;
       var cv = $("hdStatic"); if (!cv) return; cv.classList.add("on"); var t0 = performance.now();
       var draw = function () { if (!cv.isConnected) return; var w = 160, h = 100; cv.width = w; cv.height = h; var x = cv.getContext("2d"), img = x.createImageData(w, h); for (var i = 0; i < img.data.length; i += 4) { var g = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = g; img.data[i + 3] = 255; } x.putImageData(img, 0, 0);
-        if (performance.now() - t0 < 600 && !calm()) requestAnimationFrame(draw); else cv.classList.remove("on"); };
+        var k = (performance.now() - t0) / ms; if (swell) cv.style.opacity = String(Math.max(.15, Math.sin(Math.PI * Math.min(1, k))));
+        if (k < 1 && !calm()) requestAnimationFrame(draw); else { cv.classList.remove("on"); cv.style.opacity = ""; } };
       draw();
     }
     function click(b) {
@@ -13121,9 +13185,11 @@
       if (X.on) lvWake();   /* LEVEL: iPadOS paused Web Audio while away */
       if (X.radio) { radioStop(); if (X.on) { X.cur = null; resume(); } return; }
       if (!X.on || state.screen !== "holodeck") return;
-      var c = at(cur(), Date.now()); if (c && X.cur && c.it.f.path === X.cur.it.f.path) { var pos = (Date.now() - c.startMs) / 1000; if (Math.abs((X.v.currentTime || 0) - pos) > 3) X.v.currentTime = pos; if (X.v.paused) X.v.play().catch(function () {}); } else if (c) start(c, true);
+      var c = at(cur(), Date.now()); if (c && X.cur && !c.off && !X.cur.off && c.it.f.path === X.cur.it.f.path) { var pos = (Date.now() - c.startMs) / 1000; if (Math.abs((X.v.currentTime || 0) - pos) > 3) X.v.currentTime = pos; if (X.v.paused) X.v.play().catch(function () {}); } else if (c) start(c, true);
     });
-    return { render: draw2, head: head, click: click, leave: leave, arch: arch, enter: enter, archBtn: archBtn, quiet: quiet, onAir: function () { return X.on; } };
+    return { render: draw2, head: head, click: click, leave: leave, arch: arch, enter: enter, archBtn: archBtn, quiet: quiet, onAir: function () { return X.on; },
+      offAir: function () { return !!(X.on && X.cur && X.cur.off); },   /* 2.93: the test pattern lets Standby come, and then the TV goes off */
+      standby: function () { if (X.on && X.cur && X.cur.off) { off(); X.note = "Off air: the TV went off when Standby came on."; } } };
   })();
   function renderHolodeck() { holo.render(); }
 

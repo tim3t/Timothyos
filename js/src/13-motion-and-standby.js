@@ -105,13 +105,13 @@
   function checkIdle() {
     var mins = standbyMins();
     if (sb.on || !mins || !state.conn || document.hidden || typing() || holoHold()) return;
-    if (Date.now() - sb.last >= mins * 60000) enterStandby();
+    if (Date.now() - sb.last >= mins * 60000) { holo.standby(); enterStandby(); }   /* 2.93: a TV showing the test pattern goes off first */
   }
   setInterval(checkIdle, 15000);
   /* 2.49 (Timothy): no Standby on HOLODECK (the arch, VISUAL or AUDIO) or while its TV is on air, so a show or an episode
      isn't covered by the clock. Once a sleep timer has run out (sb.slept, until the next touch) Standby takes over as
      usual, so a night in front of the TV ends on the dim night clock, not a lit screen. */
-  function holoHold() { return !sb.slept && (state.screen === "holodeck" || state.screen === "storage" || holo.onAir()); }
+  function holoHold() { return !sb.slept && !holo.offAir() && (state.screen === "holodeck" || state.screen === "storage" || holo.onAir()); }   /* 2.93: the test pattern (02:00 to 06:00) doesn't hold Standby off */
 
   function standbyHtml(now) {
     /* One centered column, one typeface, three sizes: the clock, the event title, and small
