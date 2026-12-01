@@ -2,6 +2,15 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.96.0 · 2026-12-01 (needs bridge 1.55)
+- **OBSERVATION LOUNGE, a station for meditating** (Timothy's mockup, 1 Dec). A window onto slowly drifting stars with a breathing ring; choose how long (5 to 30 minutes, or OPEN), the breathing (QUIET SIT, BOX 4·4·4·4, 4·7·8, EVEN 5½; the words fade after the first minute), the sound (ENGINE HUM, SOFT RAIN, BOWLS or SILENCE, all made on the iPad) and the bells. **FULL SCREEN**, the screen kept awake, Standby held off during a session; **END** early and the minutes still count.
+- **The bell is low and soft** (F3, about 175 Hz, through a gentle filter): the mockup's 528 Hz bell was jarring.
+- **After a session:** how calm you feel (1 to 5, or SKIP) and an optional line. Each session is a page in the new **🧘 Meditation** database in Notion; the calm and line join the same page.
+- **5 minutes or more ticks MEDITATED in HABITS** for the day, leaving the day's other habits as they are.
+- **SESSIONS:** streak, minutes this week, sessions this month, average calm after, the last four weeks day by day, the latest sessions (REMOVE sends one to Notion's trash).
+- **COMPUTER:** "meditate" begins a session at the length last chosen; "meditate 10" a 10-minute one. Pinned, it shows in the bar as **LOUNGE**. Settings join PROFILE SYNC (OBSERVATION LOUNGE) and backups.
+- **Bridge 1.55:** the 🧘 Meditation database (`meditation`, `meditationsave`, `meditationremove`); setup reports it, the column check and the weekly export include it. Connect the database to the integration once (README → OBSERVATION LOUNGE).
+
 ## 2.95.1 · 2026-12-01
 - **HOLODECK's channel list is back on one line per channel** (Timothy, 1 Dec): 2.94's logos had pushed each row's name and summary into a narrow column on the right.
 - **More variety between channel logos:** twelve shapes now (hexagon, starburst, TV screen and ribbon join the eight), and a channel's shape and colour always differ from the two channels before it, so no run of look-alike boxes. Logos stay the same on both iPads.

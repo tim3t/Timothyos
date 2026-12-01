@@ -15,6 +15,7 @@
     { id: "habits", name: "HABITS", g: "REFLECT", sub: "Meditation, exercise, water, debit card" },
     { id: "tarot", name: "TAROT", g: "REFLECT", sub: "This week's card, readings and patterns" },
     { id: "astrometrics", name: "ASTROMETRICS", g: "REFLECT", sub: "The year at a glance, and the Ship's Year" },
+    { id: "lounge", name: "OBSERVATION LOUNGE", bar: "LOUNGE", g: "REFLECT", sub: "Meditate: a window of stars, a breathing ring, your sessions" },
     { id: "ressikan", name: "RESSIKAN", g: "REFLECT", sub: "Play with sound: chords over a beat, and a solo on top" },
     { id: "ledger", name: "LEDGER", g: "RESOURCES", sub: "YNAB at a glance, read only" },
     { id: "library", name: "LIBRARY", g: "RESOURCES", sub: "Reading, want to read, read" },
@@ -45,7 +46,7 @@
     if (sig !== navSig) {   /* rebuilt only when the pins change, so a press's light-up isn't cut short */
       navSig = sig;
       $("pins").innerHTML = STATIONS.filter(function (s) { return on.indexOf(s.id) > -1; }).map(function (s, i) {
-        return '<button class="nav" data-screen="' + s.id + '" style="--c: var(--' + BAR_COLORS[i % BAR_COLORS.length] + ')" type="button">' + s.name + "</button>";
+        return '<button class="nav" data-screen="' + s.id + '" style="--c: var(--' + BAR_COLORS[i % BAR_COLORS.length] + ')" type="button">' + (s.bar || s.name) + "</button>";   /* 2.96: a long name has a short one for the bar */
       }).join("");
     }
     var all = $("allBtn");
@@ -117,7 +118,7 @@
   var CMD_WORDS = {
     bridge: "home overview condition dashboard", today: "day calendar schedule agenda priorities", week: "calendar schedule",
     month: "calendar", loom: "infinity timeline calendar days", dates: "key dates birthdays anniversaries holidays countdown",
-    review: "weekly reflection", log: "journal diary captains entries", habits: "water meditation meditated exercise workout walk debit card",
+    review: "weekly reflection", log: "journal diary captains entries", habits: "water meditation meditated exercise workout walk debit card", lounge: "meditate meditation sit breathe breathing calm mindfulness quiet",
     tarot: "cards reading deck", ressikan: "music sound chords chord progression loop synth synthesizer beat beats lofi drums solo melody lead play instrument flute midi garageband", science: "sky aircraft planes flights radar iss space station satellites aurora space weather shortwave earthquakes quakes air quality alerts moon planets stars night meteors asteroids birds nature sensors", inbox: "notes note capture sort ideas thoughts later jot", astrometrics: "year annual stats statistics star chart ships year how did the year go", ledger: "money budget ynab finances spending replicator queue", library: "books reading",
     storage: "storage nas podcasts podcast audio music files listen radio audiobooks", holodeck: "tv television video videos music videos channel watch broadcast mtv vh1 cartoons shows", engineering: "home assistant lights devices thermostat upkeep maintenance",
     apiary: "bees hives beekeeping honey mites", systems: "settings setup health sync connection"
@@ -149,6 +150,9 @@
     out.push(cmdStation("systems"));
     if (!state.conn) return out;
     var today = sod(new Date());
+    /* 2.96: "meditate" lists a session now (the length last chosen) and each length; "meditate 10" finds that one */
+    A("Meditate now", "OBSERVATION LOUNGE · " + (obl.len() ? obl.len() + " MIN" : "OPEN") + " · " + obl.name().toUpperCase(), "REFLECT", "meditate meditation sit begin session breathe", function () { go("lounge"); obl.begin(); });
+    obl.lens.forEach(function (m) { if (m) A("Meditate " + m + " minutes", "OBSERVATION LOUNGE · BEGIN A " + m + "-MINUTE SESSION", "REFLECT", "meditate meditation sit begin session breathe " + m + " min", function () { go("lounge"); obl.begin(m); }); });
     if (canPlan()) {
       A("Plan the day", "TODAY · PLAN DAY", "TIME", "priorities pick tasks", function () { openPlan(today); });
       A("Plan tomorrow", "TODAY · PLAN DAY", "TIME", "priorities pick tasks", function () { openPlan(addDays(today, 1)); });

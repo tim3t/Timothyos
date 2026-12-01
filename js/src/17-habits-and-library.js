@@ -10,7 +10,7 @@
     { id: "card", name: "NO CARD SWIPE", c: "chrome-b" }
   ];
   var WATER_GOALS = [2, 2.5, 3, 3.5, 4];
-  var hb = { data: lsGet(LS_HABITS), q: lsGet(LS_HABITQ) || {}, err: null, inflight: false, flushing: false, timer: null, pop: null };
+  var hb = { data: lsGet(LS_HABITS), q: lsGet(LS_HABITQ) || {}, medAfter: null, err: null, inflight: false, flushing: false, timer: null, pop: null };
   function canHabits() { return state.caps.indexOf("habits") > -1; }
   /* The water goal keeps its history (2.30): a change starts on the day it's made, and every earlier day is judged
      by the goal it had then. tos.habitcfg.v1 = { goal, hist: [{ from: yyyy-mm-dd, goal }] }, oldest first; the
@@ -73,6 +73,7 @@
       hb.data = { fetched: Date.now(), days: days };
       if (!hb.err || !hb.err.write) hb.err = null;
       lsSet(LS_HABITS, hb.data);
+      if (hb.medAfter) { var mk = hb.medAfter; hb.medAfter = null; if (!(hDay(mk) || {}).med) { setHabit(mk, { med: true }); toast("MEDITATED ticked in HABITS"); } }   /* 2.96: a session of 5 minutes or more, once the day is read fresh */
       flushHabits();
     }).catch(function (err) {
       hb.err = { at: Date.now(), msg: habitsErrText(err) };

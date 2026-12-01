@@ -199,7 +199,7 @@
       if (j.version) state.bridgeVersion = j.version;
       state.caps = j.capabilities || [];
       persist();
-      prof.kick(); loadUpkeep(false); loadSickbay(false);
+      prof.kick(); loadUpkeep(false); loadSickbay(false); obl.flush();
       state.syncFails = 0;
       setSync("ok");
       reconcileQueue();

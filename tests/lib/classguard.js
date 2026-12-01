@@ -50,6 +50,7 @@ const STATIONS = {
   sickbay: { root: '.sk', own: ['sk-'] },
   meals: { root: '.ml', own: ['ml-'] },
   arboretum: { root: '.arb', own: ['arb-'] },
+  lounge: { root: '.ob', own: ['ob', 'ob-'] },
 };
 
 async function reachIns(page, id) {

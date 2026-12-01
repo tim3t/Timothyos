@@ -158,6 +158,7 @@ The Google bridge reaches Notion through one integration, which sees only the da
 | 🛠 Upkeep | ENGINEERING → UPKEEP | Read; add; change; move to Notion's trash |
 | 🍽 Meals | MEALS (menu cards, groceries) | Read; add; change; move to Notion's trash |
 | 🍽 Dinners | MEALS, TONIGHT on TODAY and the Bridge | Read; add a night; change it; move it to Notion's trash when cleared |
+| 🧘 Meditation | OBSERVATION LOUNGE | Read; add a session; change its calm and note; move it to Notion's trash |
 
 After connecting, **run setup**: the log shows `OK` for each connected database (or `NOT READY: … Connect the TimothyOS integration…` for one that isn't), then **SYSTEMS → REFRESH NOW** in the app.
 
@@ -172,6 +173,7 @@ After connecting, **run setup**: the log shows `OK` for each connected database 
 - **Upkeep:** Name, Category, Every, Unit (days, weeks, months, years, miles, hours), Last Done, Last Reading, Reading, History, App ID. Edit names, intervals and dates freely; leave **History** and **App ID** to the app.
 - **Meals:** Name, Kind, Photo (a link, filled in by + FROM A RECIPE; where the picture came from), Thumb (bridge 1.44: the small copy Bridge shows, from your photo or, since 1.46, the recipe's; kept as text; leave it as it is), Ingredients (one per line, `Item · Aisle`, with `· have` for something always in the pantry; aisles: Produce, Meat + Fish, Dairy, Bakery, Frozen, Pantry, Household, Other), Recipe, Notes, Retired, App ID. Edit everything freely except **App ID**. The page's body holds the recipe (a Serves line, an Ingredients list and numbered Steps), which the meal's RECIPE shows and edits; you can write it in Notion the same way.
 - **Dinners:** Dinner, Date, Status (Planned, Eaten), Kind (Meal, Leftovers, Eating out), Meal (linked to Meals), Note. One page a night.
+- **Meditation:** Session, Date (when it began), Minutes, Planned (0 for OPEN), Breathing (Quiet sit, Box, 4-7-8, Even), Sound (Silence, Engine hum, Soft rain, Bowls), Calm (1 to 5, empty when skipped), Note, App ID. One page a session. Change the calm or note freely; leave **App ID** to the app.
 - **Science Log:** Event, When, Department, Kind, Detail, Value, Starred, Key. Star or annotate events freely; leave **Key** to the app (it stops an event being logged twice).
 
 ## Script Properties
@@ -577,6 +579,19 @@ Limits, checked by the Google bridge: 62 entries, about 60K tokens and two month
 - It saves to Notion a moment after your last tap. Without a connection it waits on the iPad and goes when you're back.
 - **Water goal:** the chips under the tiles (2 to 4 L). Streaks and the grid count a day as won at the goal or more. A new goal counts from the day you choose it; earlier days keep the goal they had, so raising it never turns past days into misses. The note under the chips lists recent changes; the history is kept on this iPad.
 - Earlier days: the arrows beside the title, or tap a square in **LAST 12 WEEKS**. **REVIEW** shows the week's habits day by day; **ALL REVIEWS** week by week.
+
+### OBSERVATION LOUNGE
+
+A quiet room for meditating: a window of drifting stars with a breathing ring, and your sessions kept in **🧘 Meditation** in Notion. **ALL STATIONS → OBSERVATION LOUNGE** (pin it as **LOUNGE**), or **COMPUTER** and type "meditate" (or "meditate 10" for a 10-minute session straight away).
+
+**Setup (once):** update the Google bridge (**Updating the Google bridge**), then in Notion open **🧘 Meditation** (in your hub) → **•••** → **Connections** → **TimothyOS bridge**, and run **setup**: the log should say `Notion meditation: OK (0 sessions)`. Until then the station works and sessions wait on the iPad.
+
+- **Choose** how long (5 to 30 minutes, or **OPEN**, which counts up until you end it), the **breathing** (**QUIET SIT**; **BOX** 4 in, 4 hold, 4 out, 4 hold; **4·7·8**; **EVEN** 5½ in, 5½ out), the **sound** (**ENGINE HUM**, **SOFT RAIN**, **BOWLS** or **SILENCE**, all made on the iPad, so it works offline) and the **bells** (a low, soft tone at the start and end, every 5 minutes as well, or none). Your choices are kept, and shared with your other iPad through **PROFILE SYNC**.
+- **BEGIN:** the ring grows as you breathe in and shrinks as you breathe out; the words say what to do for the first minute, then leave you to it. **FULL SCREEN** fills the iPad with the window. The screen stays awake and Standby waits until the session is over. **END** stops early: the minutes you sat still count. Leaving the station ends the session the same way.
+- **Afterwards:** how calm you feel (1 to 5, or **SKIP**) and a line about it if you like. The session is saved to Notion as soon as it ends; the calm and line join it. A session under a minute isn't kept.
+- **5 minutes or more** ticks **MEDITATED** in **HABITS** for that day (the rest of the day's habits are left as they are).
+- **SESSIONS:** your streak, minutes this week, sessions this month, average calm after (30 days), the last four weeks day by day (deeper blue, longer) and the latest sessions. **✕** then **REMOVE** takes one out (to Notion's trash, where it can be restored).
+- Sound needs the iPad's volume up; if it's silent, check the ringer switch's setting (newer iPadOS plays it anyway).
 
 ### TAROT
 

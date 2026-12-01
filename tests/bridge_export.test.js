@@ -74,7 +74,7 @@ const runs = runTriggers();
 const last = JSON.parse(props.EXPORT_LAST), folder = last.folder;
 console.log('first export:', runs, 'runs ·', JSON.stringify({ pages: last.pages, dbs: last.dbs, of: last.of, failed: last.failed.length, runs: last.runs, name: last.name }));
 assert.ok(runs >= 3, 'several runs: the budget is honoured');
-assert.ok(last.ok && last.pages === LOGN + 3 && last.dbs === 2 && last.of === 17 && last.failed.length === 15 && /not shared|notion_not_shared/.test(last.failed[0]));
+assert.ok(last.ok && last.pages === LOGN + 3 && last.dbs === 2 && last.of === 18 && last.failed.length === 16 && /not shared|notion_not_shared/.test(last.failed[0]));
 assert.ok(!props.EXPORT_JOB && triggers.filter(t => t.h === 'exportContinue').length === 0, 'job and its trigger cleared');
 const reads = nx.calls.slice(mark).map(c => c.method + ' ' + c.path);
 assert.ok(reads.every(c => /^get \/(databases|blocks)\/|^post \/data_sources\/[^/]+\/query$/.test(c)), 'Notion only read: ' + reads.filter(c => !/^get \/(databases|blocks)\/|query$/.test(c)).join(', '));

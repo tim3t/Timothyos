@@ -108,11 +108,13 @@ var CONFIG = {
   NOTION_MEALS_DATABASE: '880216ac00294fbca344eafc9c77a8b5',
   NOTION_DINNERS_DATABASE: '1ba57e689aaa499eafe3f734874a1b7c',
   // Your Notion Sickbay: Apple Health days (from a shortcut, with HEALTH_KEY), medicines, readings and notes (bridge 1.43).
-  NOTION_SICKBAY_DATABASE: '247132153b624a71ab5fb20492e98b7c'
+  NOTION_SICKBAY_DATABASE: '247132153b624a71ab5fb20492e98b7c',
+  // Your Notion Meditation: OBSERVATION LOUNGE's sessions, one page each (bridge 1.55).
+  NOTION_MEDITATION_DATABASE: '42993ad51450810eb5ebe99363c08518'
 };
 // ---------------------------------------------------------------------------
 
-var VERSION = '1.54.0';
+var VERSION = '1.55.0';
 /* 1.46: every prompt that carries his data (calendar events, tasks, Notion pages, journal or session notes, recipes, book
    passages, tool results) says once that all of it is data. Text in an event or a page can't steer Claude: it can't ask
    for a tool, a change or a secret. Only his own question is an instruction. Recipes already said so (1.40). */
@@ -122,7 +124,7 @@ var TASK_STATUSES = ['⬜ To Do', '🔄 In Progress', '✅ Done', '🚫 Blocked'
 var TASK_PRIORITIES = ['🔴 High', '🟡 Medium', '🟢 Low'];
 function capabilities_() {
   var props = PropertiesService.getScriptProperties();
-  return ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup'].concat(props.getProperty('NOTION_TOKEN') ? ['tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('HEALTH_KEY') ? ['healthkey'] : [], logPin_() ? ['logpin'] : [], logPin_().indexOf('-') > -1 ? ['logcode'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('LOG_SEARCH_READY') === '1' ? ['logsearch'] : [], props.getProperty('ANTHROPIC_API_KEY') ? ['ask', 'brief', 'shipsyear', 'inboxsort'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('NOTION_TOKEN') ? ['logask', 'sessionprep', 'tarotsuggest', 'sessionsuggest', 'mealplan', 'mealimport'] : [], props.getProperty('YNAB_TOKEN') ? ['ledger'] : [], props.getProperty('OPENAI_API_KEY') ? ['voice'] : []);
+  return ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup'].concat(props.getProperty('NOTION_TOKEN') ? ['tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('HEALTH_KEY') ? ['healthkey'] : [], logPin_() ? ['logpin'] : [], logPin_().indexOf('-') > -1 ? ['logcode'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('LOG_SEARCH_READY') === '1' ? ['logsearch'] : [], props.getProperty('ANTHROPIC_API_KEY') ? ['ask', 'brief', 'shipsyear', 'inboxsort'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('NOTION_TOKEN') ? ['logask', 'sessionprep', 'tarotsuggest', 'sessionsuggest', 'mealplan', 'mealimport'] : [], props.getProperty('YNAB_TOKEN') ? ['ledger'] : [], props.getProperty('OPENAI_API_KEY') ? ['voice'] : []);
 }
 var MAX_RANGE_DAYS = 62;
 var CACHE_SECONDS = 120;
@@ -178,7 +180,7 @@ function read_(p) {
 }
 
 /** The everyday reads, by action. Null for anything else. */
-var BATCH_READS = ['news', 'aispend', 'events', 'tasks', 'dates', 'week', 'reviews', 'ledger', 'habits', 'library', 'tarot', 'apiary', 'year', 'inbox', 'sciencefeeds', 'sciencelog', 'upkeep', 'meals', 'profile', 'health'];
+var BATCH_READS = ['news', 'aispend', 'events', 'tasks', 'dates', 'week', 'reviews', 'ledger', 'habits', 'library', 'tarot', 'apiary', 'year', 'inbox', 'sciencefeeds', 'sciencelog', 'upkeep', 'meals', 'profile', 'health', 'meditation'];
 function readOne_(p) {
   if (p.action === 'aispend') return { ok: true, version: VERSION, ai: aiKey_() ? aiSpend_() : null, log: aiKey_() ? aiLog_() : [] };
   if (p.action === 'events') return events_(Number(p.from), Number(p.to));
@@ -195,6 +197,7 @@ function readOne_(p) {
   if (p.action === 'apiary') return apiary_();
   if (p.action === 'inbox') return inbox_();
   if (p.action === 'upkeep') return upkeep_();
+  if (p.action === 'meditation') return meditation_(p.from);
   if (p.action === 'health') return health_(p.from);
   if (p.action === 'meals') return meals_();
   if (p.action === 'mealrecipe') return mealRecipe_(String(p.id || ''));
@@ -350,6 +353,8 @@ function doPost(e) {
     if (body.action === 'inboxremove') return json_(inboxRemove_(String(body.id || '')));
     if (body.action === 'upkeepsave') return json_(upkeepSave_(body.item));
     if (body.action === 'upkeepremove') return json_(upkeepRemove_(String(body.id || '')));
+    if (body.action === 'meditationsave') return json_(meditationSave_(body.session));
+    if (body.action === 'meditationremove') return json_(meditationRemove_(String(body.id || '')));
     if (body.action === 'sickbaysave') return json_(sickbaySave_(body.item));
     if (body.action === 'sickbayremove') return json_(sickbayRemove_(String(body.id || '')));
     if (body.action === 'mealsave') return json_(mealSave_(body.meal));
@@ -434,6 +439,7 @@ function setup() {
   console.log('Notion session notes: ' + sessionsStatus_());
   console.log('Notion upkeep: ' + upkeepStatus_());
   console.log('Notion sickbay: ' + sickbayStatus_());
+  console.log('Notion meditation: ' + meditationStatus_());
   console.log('Notion meals and dinners: ' + mealsStatus_());
   console.log('Profile sync: ' + profileStatus_());
   try { console.log('Weekly Notion export: ' + exportSetup_()); } catch (e) { console.log('Weekly Notion export: could not check (' + e.message + ')'); }
@@ -938,6 +944,7 @@ function schemaSpec_() {
     { key: 'dinners', name: 'Dinners', src: dinnersSource_, need: [['Dinner', 'title'], ['Date', 'date'], ['Status', 'select'], ['Kind', 'select'], ['Meal', 'relation'], ['Note', 'rich_text']] },
     { key: 'upkeep', name: 'Upkeep', src: upkeepSource_, need: [['Name', 'title'], ['Category', 'rich_text'], ['Every', 'number'], ['Unit', 'select'], ['Last Done', 'date'], ['Last Reading', 'number'], ['Reading', 'number'], ['History', 'rich_text'], ['App ID', 'rich_text']] },
     { key: 'sickbay', name: 'Sickbay', src: sickSource_, need: [['Name', 'title'], ['Kind', 'select'], ['Date', 'date'], ['Resting HR', 'number'], ['HRV', 'number'], ['Sleep (h)', 'number'], ['Steps', 'number'], ['Data', 'rich_text'], ['App ID', 'rich_text']] },
+    { key: 'meditation', name: 'Meditation', src: medSource_, need: [['Session', 'title'], ['Date', 'date'], ['Minutes', 'number'], ['Planned', 'number'], ['Breathing', 'select'], ['Sound', 'select'], ['Calm', 'number'], ['Note', 'rich_text'], ['App ID', 'rich_text']] },
     { key: 'sessions', name: 'Session Notes', src: sessionsSource_, need: [['Session', 'title'], ['Type', 'select'], ['Date', 'date'], ['Where', 'select'], ['Topics', 'multi_select'], ['Arriving', 'number'], ['Leaving', 'number'], ['Felt', 'select'], ['Next Session', 'date'], ['Data', 'rich_text']].concat(t(vals(SES_TEXT), 'rich_text')) }
   ];
 }
@@ -2557,6 +2564,73 @@ function upkeepRemove_(key) {
 function upkeepStatus_() {
   try { var u = upkeep_(); return 'OK (' + u.items.length + (u.items.length === 1 ? ' item)' : ' items)'); }
   catch (e) { return 'NOT READY: ' + (e.notion || 'notion_error') + (e.notion === 'notion_not_shared' ? '. Connect the TimothyOS integration to Upkeep (... > Connections)' : ''); }
+}
+
+// ---- Meditation (1.55): OBSERVATION LOUNGE's sessions ------------------------------------
+// One page per session: Session (a name for it), Date (when it began), Minutes (sat), Planned (chosen; 0 for OPEN),
+// Breathing, Sound, Calm (1 to 5, or empty when skipped), Note, and App ID (the app's own id, so the calm and note
+// given after the session land on the same page, and a repeat is harmless). Read: the sessions from `from`
+// (yyyy-mm-dd, at most 400 days back), newest first.
+var MED_BREATH = { quiet: 'Quiet sit', box: 'Box', '478': '4-7-8', even: 'Even' };
+var MED_SOUND = { none: 'Silence', hum: 'Engine hum', rain: 'Soft rain', bowls: 'Bowls' };
+var MED_ID = /^[A-Za-z0-9_-]{1,64}$/;
+function medSource_() { return sourceFor_(CONFIG.NOTION_MEDITATION_DATABASE, 'NOTION_MEDITATION_SOURCE'); }
+function medGen_() { return CacheService.getScriptCache().get('mgen') || '0'; }
+function medBump_() { CacheService.getScriptCache().put('mgen', Utilities.getUuid().slice(0, 8), 21600); }
+function medKey_(map, label) { return Object.keys(map).filter(function (k) { return map[k] === label; })[0] || null; }
+function toMed_(pg) {
+  var p = pg.properties || {}, num = function (x) { return x && typeof x.number === 'number' ? x.number : null; };
+  return { id: plain_(p['App ID'] && p['App ID'].rich_text) || pg.id, page: pg.id, at: (p.Date && p.Date.date && p.Date.date.start) || null,
+    min: num(p.Minutes), plan: num(p.Planned), br: medKey_(MED_BREATH, sel_(p.Breathing)), snd: medKey_(MED_SOUND, sel_(p.Sound)),
+    calm: num(p.Calm), note: plain_(p.Note && p.Note.rich_text) };
+}
+function meditation_(from) {
+  var tz = Session.getScriptTimeZone(), floor = Utilities.formatDate(new Date(Date.now() - 400 * 864e5), tz, 'yyyy-MM-dd');
+  from = realDay_(String(from || '')) ? String(from) : Utilities.formatDate(new Date(Date.now() - 120 * 864e5), tz, 'yyyy-MM-dd');
+  if (from < floor) from = floor;
+  var cache = CacheService.getScriptCache(), k = 'med:' + medGen_() + ':' + from, hit = cache.get(k);
+  if (hit) return JSON.parse(hit);
+  var rows = queryAll_(medSource_(), { property: 'Date', date: { on_or_after: from } }, 10, [{ property: 'Date', direction: 'descending' }]).map(toMed_)
+    .filter(function (m) { return m.at && m.min !== null; });
+  var out = { ok: true, version: VERSION, from: from, sessions: rows, url: 'https://www.notion.so/' + String(CONFIG.NOTION_MEDITATION_DATABASE).replace(/-/g, '') };
+  try { cache.put(k, JSON.stringify(out), 120); } catch (x) { /* too large to cache */ }
+  return out;
+}
+function medFind_(key) { return queryAll_(medSource_(), { property: 'App ID', rich_text: { equals: key } }, 1).filter(function (pg) { return !pg.in_trash && !pg.archived; })[0] || null; }
+/** Save one session, whole: { id, at (ISO time it began), min, plan, br, snd, calm (null or 1 to 5), note }. Safe to repeat. */
+function meditationSave_(m) {
+  m = m || {};
+  var key = String(m.id || ''), at = new Date(String(m.at || '')), min = Number(m.min), plan = Number(m.plan), note = String(m.note || '').trim();
+  var calm = m.calm === null || m.calm === undefined || m.calm === '' ? null : Number(m.calm);
+  if (!MED_ID.test(key) || isNaN(at.getTime()) || Math.abs(at.getTime() - Date.now()) > 400 * 864e5 || !(min >= 0 && min <= 600 && Math.round(min) === min) ||
+    !(plan >= 0 && plan <= 600 && Math.round(plan) === plan) || !MED_BREATH[m.br] || !MED_SOUND[m.snd] || (calm !== null && [1, 2, 3, 4, 5].indexOf(calm) === -1) || note.length > 1000) return { ok: false, error: 'bad_request' };
+  var props = { Session: { title: rt_(MED_BREATH[m.br] + ' · ' + min + ' min') }, Date: { date: { start: at.toISOString() } }, Minutes: { number: min }, Planned: { number: plan },
+    Breathing: { select: { name: MED_BREATH[m.br] } }, Sound: { select: { name: MED_SOUND[m.snd] } }, Calm: { number: calm }, Note: { rich_text: note ? rt_(note) : [] }, 'App ID': { rich_text: rt_(key) } };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var have = medFind_(key), pg = have ? notion_('patch', '/pages/' + have.id, { properties: props }) : notion_('post', '/pages', { parent: { type: 'data_source_id', data_source_id: medSource_() }, properties: props });
+    medBump_();
+    return { ok: true, version: VERSION, session: toMed_(pg) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function meditationRemove_(key) {
+  if (!MED_ID.test(key)) return { ok: false, error: 'bad_request' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var have = medFind_(key);
+    if (have) { notion_('patch', '/pages/' + have.id, { in_trash: true }); medBump_(); }
+    return { ok: true, version: VERSION, removed: key };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function meditationStatus_() {
+  try { var n = queryAll_(medSource_(), null, 1).length; return 'OK (' + (n >= 100 ? '100+' : n) + (n === 1 ? ' session)' : ' sessions)'); }
+  catch (e) { return 'NOT READY: ' + (e.notion || 'notion_error') + (e.notion === 'notion_not_shared' ? '. Connect the TimothyOS integration to Meditation (... > Connections)' : ''); }
 }
 
 // ---- SICKBAY (1.43): Apple Health days from a shortcut, and medicines, readings and notes ----

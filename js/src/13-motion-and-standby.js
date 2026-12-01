@@ -104,7 +104,7 @@
   function typing() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
   function checkIdle() {
     var mins = standbyMins();
-    if (sb.on || !mins || !state.conn || document.hidden || typing() || holoHold()) return;
+    if (sb.on || !mins || !state.conn || document.hidden || typing() || holoHold() || obl.busy()) return;   /* 2.96: no Standby during a session */
     if (Date.now() - sb.last >= mins * 60000) { holo.standby(); enterStandby(); }   /* 2.93: a TV showing the test pattern goes off first */
   }
   setInterval(checkIdle, 15000);

@@ -45,7 +45,8 @@
        fill in a form), not just the field in use. A field you haven't touched shows fresh data. */
     /* Writing in the log: a background redraw would cost the keyboard its place. Leave the page alone. */
     if (keepScroll && state.screen === "log" && isActive && /^clText-/.test(isActive.id)) { setAreas(); renderHeader(); renderStatus(); return; }
-    if (keepScroll && state.screen === "storage" && pl.scrub) { setAreas(); renderHeader(); renderStatus(); return; }   /* a finger is on the scrubber: a background redraw would take it away */
+    if (keepScroll && state.screen === "storage" && pl.scrub) { setAreas(); renderHeader(); renderStatus(); return; }
+    if (keepScroll && obl.holdRedraw()) { setAreas(); renderHeader(); renderStatus(); return; }   /* 2.96: a session in the OBSERVATION LOUNGE: nothing in the background moves the page */   /* a finger is on the scrubber: a background redraw would take it away */
     /* 2.54.1: writing in any field, a redraw nobody asked for (the clock, a sync landing) waits until you leave it. It
        used to swap the field for a fresh copy and put the focus back, and on the iPad an emoji picked from the keyboard
        in that moment went nowhere. Search boxes still redraw, so their results show while the keyboard is up. */
@@ -59,7 +60,7 @@
     renderHeader();
     renderStatus();
     if (!state.conn && state.screen !== "systems") { renderConnect(); return; }
-    ({ bridge: renderBridge, review: function () { if (state.rvLog) renderReviewLog(); else renderReview(); }, ledger: renderLedger, log: renderLog, loom: renderLoom, habits: renderHabits, library: renderLibrary, storage: renderStorage, engineering: renderEngineering, tarot: renderTarot, apiary: renderApiary, meals: renderMeals, arboretum: renderArboretum, sickbay: renderSickbay, astrometrics: renderAstro, inbox: renderInbox, science: renderScience, ressikan: renderRessikan, holodeck: renderHolodeck, today: renderDay, week: renderWeek, month: renderMonth, dates: renderDatesScreen, systems: renderSystems })[state.screen]();
+    ({ bridge: renderBridge, review: function () { if (state.rvLog) renderReviewLog(); else renderReview(); }, ledger: renderLedger, log: renderLog, loom: renderLoom, habits: renderHabits, library: renderLibrary, storage: renderStorage, engineering: renderEngineering, tarot: renderTarot, apiary: renderApiary, meals: renderMeals, arboretum: renderArboretum, sickbay: renderSickbay, lounge: renderLounge, astrometrics: renderAstro, inbox: renderInbox, science: renderScience, ressikan: renderRessikan, holodeck: renderHolodeck, today: renderDay, week: renderWeek, month: renderMonth, dates: renderDatesScreen, systems: renderSystems })[state.screen]();
     Object.keys(typed).forEach(function (id) { var f = $(id); if (f && f.value !== typed[id]) f.value = typed[id]; });
     fixJumpPaint();
     miniPaint();
@@ -78,6 +79,7 @@
   function go(screen, anchor) {
     if (state.screen === "ressikan" && screen !== "ressikan") rs.leave();   /* RESSIKAN goes quiet when you leave it */
     if (state.screen === "holodeck" && screen !== "holodeck") holo.leave();   /* the HOLODECK TV turns off */
+    if (state.screen === "lounge" && screen !== "lounge") obl.leave();   /* 2.96: a session ends there (its minutes count) */
     if (screen === "systems" && state.screen !== "systems") sysView.g = null;   /* SYSTEMS opens on STATUS, or the first group with a red light (2.86) */
     if (screen === "holodeck") holo.arch();   /* entering HOLODECK, or tapping it again: the arch, every time (Timothy, 2.47) */
     if (screen === "log" || state.screen === "log") lockLog();   /* opening LOG always asks for the PIN */
@@ -151,7 +153,7 @@
     var b = e.target.closest("button");
     if (!b) { tapToCapture(e); return; }
     if (b.disabled) return;
-    if ((state.screen === "holodeck" && holo.click(b)) || (state.screen === "arboretum" && arb.click(b)) || skClick(b) || skAiClick(b) || (state.screen === "systems" && prof.click(b)) || rs.click(b) || astroClick(b) || inboxClick(b) || sciActs(b) || scienceClick(b) || bkClick(b) || briefClick(b) || habitsClick(b) || libraryClick(b) || storageSysClick(b) || haSysClick(b) || trClick(b) || apClick(b) || mlClick(b) || (state.screen === "storage" && storageClick(b)) || (state.screen === "engineering" && engClick(b))) return;
+    if ((state.screen === "holodeck" && holo.click(b)) || (state.screen === "lounge" && obl.click(b)) || (state.screen === "arboretum" && arb.click(b)) || skClick(b) || skAiClick(b) || (state.screen === "systems" && prof.click(b)) || rs.click(b) || astroClick(b) || inboxClick(b) || sciActs(b) || scienceClick(b) || bkClick(b) || briefClick(b) || habitsClick(b) || libraryClick(b) || storageSysClick(b) || haSysClick(b) || trClick(b) || apClick(b) || mlClick(b) || (state.screen === "storage" && storageClick(b)) || (state.screen === "engineering" && engClick(b))) return;
     if (b.dataset.id && state.index[b.dataset.id]) openDetail(state.index[b.dataset.id]);
     else if (b.dataset.kd && state.index["kd:" + b.dataset.kd]) openKeyDate(state.index["kd:" + b.dataset.kd]);
     else if (b.dataset.task) toggleDone(b.dataset.task, b.dataset.day);

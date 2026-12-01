@@ -23,6 +23,7 @@ async function run(MODE) {
   await p.waitForFunction(() => { const a = document.getElementById('nasAudio'); return a && !a.paused && a.currentTime > 1; }, null, { timeout: 10000 });
   await p.click('[data-hdgo="arch"]'); await p.click('[data-hdprog="audio"]'); await p.waitForSelector('#nasSeekBig:not([disabled])');
   const box = await p.locator('#nasSeekBig').boundingBox();
+  if (!box) { console.error('e60 diagnostics (the slider had no box; watched in BACKLOG):', MODE, JSON.stringify(await p.evaluate(() => { const r = document.getElementById('nasSeekBig'); let e = r, chain = []; while (e && e !== document.body) { const c = getComputedStyle(e); chain.push(e.tagName + '.' + e.className + ' d=' + c.display + ' v=' + c.visibility + ' h=' + e.hidden + ' w=' + e.getBoundingClientRect().width); e = e.parentElement; } return { n: document.querySelectorAll('#nasSeekBig').length, screen: document.querySelector('#title') && document.querySelector('#title').textContent, chain: chain }; }))); }
   const st = () => p.evaluate(() => { const r = document.getElementById('nasSeekBig'), s = r.closest('.nas-scrub'); return { v: +r.value, t: s.querySelector('[data-np="t"]').textContent, cur: Math.round(document.getElementById('nasAudio').currentTime), focus: document.activeElement === r }; });
   const cdp = await ctx.newCDPSession(p), y = box.y + box.height / 2;
   const x0 = box.x + (await st()).v / 90 * box.width, x1 = box.x + 0.8 * box.width;
