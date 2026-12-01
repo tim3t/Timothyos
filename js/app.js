@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.95.0";
+  var VERSION = "2.95.1";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -12394,10 +12394,24 @@
        Shape, colour and lettering come from a hash of the name, so a channel keeps its logo on both iPads until it's
        renamed. Eight shapes; the lettering is one of four display faces kept with the app (fonts/, SIL OFL). */
     var LOGO_PAL = [["chrome-d", "#2b1408"], ["chrome-a", "#1f0d1d"], ["ok", "#0b2412"], ["water", "#08202f"], ["hero", "#2a1d05"], ["hobby", "#2b0c06"], ["work", "#0d1433"], ["personal", "#062420"]];
-    var LOGO_SHAPES = ["disc", "shield", "box", "diamond", "stripes", "oval", "slab", "neon"];
-    var LOGO_FACE = { disc: "Bungee", shield: "Antonio", box: "Righteous", diamond: "Bungee", stripes: "Righteous", oval: "Playfair Display", slab: "Antonio", neon: "Monoton" };
+    var LOGO_SHAPES = ["disc", "shield", "box", "diamond", "stripes", "oval", "slab", "neon", "hex", "star", "screen", "ribbon"];   /* 2.95.1: twelve (Timothy: too many coloured boxes in a row) */
+    var LOGO_FACE = { disc: "Bungee", shield: "Antonio", box: "Righteous", diamond: "Bungee", stripes: "Righteous", oval: "Playfair Display", slab: "Antonio", neon: "Monoton", hex: "Righteous", star: "Bungee", screen: "Antonio", ribbon: "Playfair Display" };
+    /* 2.95.1: each channel's shape and colour from its name, then moved on until they differ from the two channels
+       before it in the list, so neighbours never look alike; the same on both iPads (the list's order syncs too). */
+    var LP = { k: "", m: {} };
+    function logoPlan() {
+      var k = cfg.chans.map(function (c) { return c.id + ":" + c.name; }).join("|"); if (LP.k === k) return LP.m;
+      var m = {}, prev = [];
+      cfg.chans.forEach(function (c) {
+        var h = hashStr(String(c.name || "?")), si = h % LOGO_SHAPES.length, pi = (h >>> 3) % LOGO_PAL.length, n;
+        for (n = 0; n < LOGO_SHAPES.length && prev.some(function (q) { return q.s === si; }); n++) si = (si + 1) % LOGO_SHAPES.length;
+        for (n = 0; n < LOGO_PAL.length && prev.some(function (q) { return q.p === pi; }); n++) pi = (pi + 1) % LOGO_PAL.length;
+        m[c.id] = { s: si, p: pi }; prev.push(m[c.id]); if (prev.length > 2) prev.shift();
+      });
+      LP = { k: k, m: m }; return m;
+    }
     function logoOf(c) {   /* { svg, shape, col (a colour token's var), dark } */
-      var name = String((c && c.name) || "?"), h = hashStr(name), st = LOGO_SHAPES[h % LOGO_SHAPES.length], pal = LOGO_PAL[(h >>> 3) % LOGO_PAL.length], col = "var(--" + pal[0] + ")", dk = pal[1];
+      var name = String((c && c.name) || "?"), h = hashStr(name), lp = c && logoPlan()[c.id], st = LOGO_SHAPES[lp ? lp.s : h % LOGO_SHAPES.length], pal = LOGO_PAL[lp ? lp.p : (h >>> 3) % LOGO_PAL.length], col = "var(--" + pal[0] + ")", dk = pal[1];
       var words = name.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(function (w) { return w && !/^(the|of|and|a)$/i.test(w); });
       var ini = (words.length > 1 ? words.slice(0, 3).map(function (w) { return /^\d+$/.test(w) ? w : w.charAt(0); }).join("") : (words[0] || "?").slice(0, 4)).toUpperCase();
       var word = ((words[0] || "?").toUpperCase()).slice(0, 7), n = String(numAt(c) || ""), f = LOGO_FACE[st];
@@ -12408,11 +12422,16 @@
       else if (st === "shield") b = '<path d="M60 6 L108 22 V58 C108 88 86 106 60 116 C34 106 12 88 12 58 V22 Z" fill="' + dk + '" stroke="' + col + '" stroke-width="5"/>' + T(60, 50, fit(36, ini), ini, col) + T(60, 84, 13, n, "#fff");
       else if (st === "box") b = '<rect x="6" y="24" width="108" height="72" rx="20" fill="' + col + '"/>' + T(60, 50, fit(30, word), word, dk) + '<rect x="30" y="68" width="60" height="16" rx="8" fill="' + dk + '"/>' + T(60, 76, 11, "CH " + n, col);
       else if (st === "diamond") b = '<rect x="22" y="22" width="76" height="76" rx="10" transform="rotate(45 60 60)" fill="' + col + '"/>' + T(60, 54, 40, n, dk) + T(60, 84, fit(14, ini), ini, dk);
-      else if (st === "stripes") b = '<g transform="skewX(-18) translate(18 0)"><rect x="6" y="30" width="16" height="60" fill="var(--hobby)"/><rect x="26" y="30" width="16" height="60" fill="' + col + '"/><rect x="46" y="30" width="16" height="60" fill="var(--hero)"/></g>' + T(90, 60, Math.min(24, Math.floor(80 / Math.max(word.slice(0, 5).length, 1))), word.slice(0, 5), "#fff");
+      else if (st === "stripes") b = '<g transform="skewX(-18) translate(18 0)"><rect x="6" y="30" width="16" height="60" fill="var(--hobby)"/><rect x="26" y="30" width="16" height="60" fill="' + col + '"/><rect x="46" y="30" width="16" height="60" fill="var(--hero)"/></g>' + T(90, 60, Math.min(24, Math.floor(80 / Math.max((word.length > 5 ? ini : word).length, 1))), word.length > 5 ? ini : word, "#fff");   /* a long word would be cut short (SAMPL): its initials instead */
       else if (st === "oval") b = '<ellipse cx="60" cy="60" rx="56" ry="36" fill="none" stroke="' + col + '" stroke-width="5"/>' + T(60, 61, fit(26, word), word, col, ' font-style="italic"');
       else if (st === "slab") b = '<rect x="8" y="10" width="104" height="100" rx="8" fill="' + dk + '"/><rect x="8" y="10" width="104" height="30" rx="8" fill="' + col + '"/>' + T(60, 26, 12, ini, dk) + T(60, 76, 52, n, col);
+      else if (st === "hex") b = '<polygon points="60,6 107,33 107,87 60,114 13,87 13,33" fill="' + col + '"/><polygon points="60,18 96,39 96,81 60,102 24,81 24,39" fill="none" stroke="' + dk + '" stroke-width="2.5"/>' + T(60, 60, fit(34, ini), ini, dk);
+      else if (st === "star") { var pts = []; for (var si2 = 0; si2 < 32; si2++) { var ang = Math.PI * si2 / 16 - Math.PI / 2, rr = si2 % 2 ? 44 : 56; pts.push((60 + rr * Math.cos(ang)).toFixed(1) + "," + (60 + rr * Math.sin(ang)).toFixed(1)); }
+        b = '<polygon points="' + pts.join(" ") + '" fill="' + col + '"/>' + T(60, 54, 36, n, dk) + T(60, 82, fit(13, ini), ini, dk); }
+      else if (st === "screen") b = '<path d="M60 30 L42 8 M60 30 L78 8" stroke="' + col + '" stroke-width="4" stroke-linecap="round"/><rect x="10" y="30" width="100" height="72" rx="18" fill="' + dk + '" stroke="' + col + '" stroke-width="5"/>' + T(60, 60, fit(26, word), word, col) + T(60, 86, 11, "CH " + n, "#fff");
+      else if (st === "ribbon") b = '<path d="M4 42 H22 V34 H98 V42 H116 L106 60 L116 78 H98 V86 H22 V78 H4 L14 60 Z" fill="' + dk + '"/><rect x="22" y="34" width="76" height="52" fill="' + col + '"/>' + T(60, 61, fit(22, word), word, dk, ' font-style="italic"');
       else b = '<rect x="6" y="28" width="108" height="64" rx="32" fill="#0a0a0f" stroke="' + col + '" stroke-width="3"/>' + T(60, 60, fit(26, ini), ini, col);
-      return { svg: '<svg class="hd-logo" viewBox="0 0 120 120" role="img" aria-label="' + esc(name) + ' logo">' + b + "</svg>", shape: st, col: col, dark: dk };
+      return { svg: '<svg class="hd-logo" viewBox="0 0 120 120" role="img" data-logo="' + st + '" data-pal="' + pal[0] + '" aria-label="' + esc(name) + ' logo">' + b + "</svg>", shape: st, col: col, dark: dk };
     }
     /* ---- 2.94 (H1, Timothy's mockup 28 Nov): a station ident between programmes ----
        Over the last IDENT_S seconds of a programme (its end credits) or of a break's last commercial, when a
@@ -12857,6 +12876,7 @@
         " · on air since " + d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " " + hm(d);
     }
     function tuneSub() {
+      if (onGuide()) return "CHANNEL 0 · GUIDE";   /* 2.95.1: it named the channel the guide was reached from */
       var c = cur(), s = c && F[c.dir];
       if (at(c, Date.now())) return "CHANNEL " + numAt(c) + " · " + c.name.toUpperCase();
       if (!c) return "ADD A CHANNEL BELOW";

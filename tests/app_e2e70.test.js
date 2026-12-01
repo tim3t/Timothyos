@@ -42,6 +42,7 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
   await p.click('[data-hdkey="ok"]');
   assert.strictEqual(await txt(p, '#hdLcd'), 'CH 0 GUIDE');
   assert.ok((await txt(p, '#eyebrow')).endsWith('· CH 0 · GUIDE'));
+  assert.strictEqual(await txt(p, '#hdTuneSub'), 'CHANNEL 0 · GUIDE', 'TUNE IN names the guide');
   await p.click('[data-hd="tune"]');
   await p.waitForSelector('#hdGtv .hd-gtr');
   assert.ok((await txt(p, '#eyebrow')).endsWith('· CH 0 · GUIDE · ON AIR'));
@@ -100,6 +101,14 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
   assert.strictEqual(await p.$$eval('.hd-chan', e => e.length), 7);
   assert.ok(await p.isVisible('[data-hd="pick"]') && await p.isVisible('.hd-ads'));
   assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('tos.holo.v1')).copen), true);
+  // 2.95.1: each row on one line (number, logo, name and summary, +), as before logos came (2.94 broke it: a fourth piece in three columns)
+  const rows = await p.$$eval('.hd-chan > .hd-chrow', rs => rs.map(r => { const n = r.querySelector('.hd-n').getBoundingClientRect(), nm = r.querySelector('.hd-nm').getBoundingClientRect(), lg = r.querySelector('.hd-clogo').getBoundingClientRect(); return { h: Math.round(r.getBoundingClientRect().height), same: Math.abs((n.top + n.bottom) / 2 - (lg.top + lg.bottom) / 2) < 12 && nm.left > lg.right && nm.width > 120 }; }));
+  assert.ok(rows.length === 7 && rows.every(r => r.h < 90 && r.same), 'rows on one line: ' + JSON.stringify(rows));
+  // 2.95.1: neighbours never share a logo's shape or colour (Timothy: too many coloured boxes in a row); names alike, as here, did
+  const looks = await p.$$eval('.hd-clogo svg', e => e.map(x => [x.dataset.logo, x.dataset.pal]));
+  assert.ok(looks.every((l, i) => !i || (l[0] !== looks[i - 1][0] && l[1] !== looks[i - 1][1] && (i < 2 || (l[0] !== looks[i - 2][0] && l[1] !== looks[i - 2][1])))), 'neighbours differ: ' + JSON.stringify(looks));
+  assert.ok(new Set(looks.map(l => l[0])).size >= 5, 'a variety of shapes: ' + JSON.stringify(looks));
+  await p.locator('.hd-chans').screenshot({ path: D + 'e70-channels.png' });
   await p.screenshot({ path: D + 'e70-holodeck.png', fullPage: true });
 
   // ---- phone width: the guide scrolls sideways in its box, the channel column stays; the page doesn't

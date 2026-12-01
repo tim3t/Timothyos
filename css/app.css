@@ -2743,7 +2743,7 @@ body.nas-pad-min .content { padding-bottom: 72px; }
 .hd-tpc span { font-size: clamp(12px, 1.6vw, 15px); color: var(--dim); white-space: nowrap; }
 /* 2.94 (H8, H1): logos made from the channel's name, the corner bug and the ident between programmes */
 .hd-logo { display: block; width: 100%; height: auto; }
-.hd-clogo { width: 40px; flex: none; }
+.hd-clogo { width: 44px; display: block; }
 .hd-so .hd-logo { width: clamp(80px, 16vw, 150px); }
 .hd-tpc .hd-logo { width: clamp(56px, 9vw, 96px); }
 .hd-lbug { position: absolute; right: 3%; bottom: 5%; z-index: 4; width: clamp(48px, 10%, 96px); opacity: 0; transition: opacity .8s; pointer-events: none; }
@@ -2932,6 +2932,7 @@ body:has(.hd-tv.big) { overflow: hidden; }
 .hd-chans { display: grid; gap: 8px; }
 .hd-chan, .hd-ads { display: grid; gap: 8px; background: var(--panel-2); border-radius: 12px; padding: 8px 8px 8px 10px; }
 .hd-chrow { display: grid; grid-template-columns: 40px minmax(0, 1fr) 44px; gap: 10px; align-items: center; }
+.hd-chan > .hd-chrow { grid-template-columns: 40px 44px minmax(0, 1fr) 44px; }   /* 2.95.1: a channel's row has its logo (2.94 added it as a fourth piece in three columns) */
 .hd-nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .hd-nm b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hd-here { flex: none; font-style: normal; font-family: var(--display); font-size: 11px; letter-spacing: .16em; color: var(--ink); background: var(--chrome-b); border-radius: 8px; padding: 2px 7px; }

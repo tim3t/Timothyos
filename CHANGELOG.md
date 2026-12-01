@@ -2,6 +2,12 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.95.1 · 2026-12-01
+- **HOLODECK's channel list is back on one line per channel** (Timothy, 1 Dec): 2.94's logos had pushed each row's name and summary into a narrow column on the right.
+- **More variety between channel logos:** twelve shapes now (hexagon, starburst, TV screen and ribbon join the eight), and a channel's shape and colour always differ from the two channels before it, so no run of look-alike boxes. Logos stay the same on both iPads.
+- With the TV off on the guide, TUNE IN says CHANNEL 0 · GUIDE (it named the channel the guide was reached from).
+- No bridge update needed.
+
 ## 2.95.0 · 2026-11-28
 - **The guide is now channel 0, on the TV** (Timothy's mockup, 28 Nov), in place of the guide panel under the TV. Press **0** on the keypad, or **CH ▲ / ▼** past the last channel: the time, a promo box cycling through what's on now, and a row per channel with its logo, what's on now and what's next, rolling up when they don't fit (a touch holds it). Tap a row to watch that channel.
 - **Guide music:** choose a folder of music on the NAS under the channels, and it plays in shuffle while the guide is on.
