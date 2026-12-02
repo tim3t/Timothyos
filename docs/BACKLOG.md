@@ -86,6 +86,7 @@ What the sweep found healthy: every station opens with no page error, no request
 
 
 - **yt-fetch: fetch only what's new.** Timothy asked (2026-11-10) whether re-enabling a channel's line downloads only new videos. It depends on whether yt-fetch keeps a download archive (`--download-archive`, with `--break-on-existing` to stop at the first video it has). Needs its compose file (keys blanked) to confirm and to write the one-time step that records what is already downloaded. Until then, a single video's own link is the safe way to fetch one.
+- **OBSERVATION LOUNGE: OBSERVE mode and sights in the window** (Timothy, 2 Dec; mockup https://claude.ai/artifact/A34yqc6Fui5xngDRVKkzas): O1 to O4 (the window alone with sound, controls that hide, awake, not a session) and P1 to P7 (nebula, planet, galaxy, comet, rare and drawn fresh each time, a STARS ONLY setting, an optional name in the corner). Waiting on his pick.
 - **OBSERVATION LOUNGE: a NAS music folder as a sound** (the mockup's "optional later", 2.96): a fifth SOUND choice playing a NAS folder in shuffle, as the HOLODECK guide does. Offered, not started.
 - **Weekly export:** include the synced settings (no keys). Offered, not started.
 - **fix-videos:** show progress while it scans. Offered, not started.
