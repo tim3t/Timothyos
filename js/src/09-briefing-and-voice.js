@@ -152,7 +152,7 @@
     if (!b) return "";
     if (briefFolded(b, now)) return '<button type="button" class="br-fold" data-brief="open" aria-label="Open the morning briefing"><b>' + (today ? "" : "YESTERDAY'S ") + "MORNING BRIEFING · " + hm(new Date(b.at)) +
       "</b><span>" + esc(b.headline || b.paras[0].text) + '</span><span class="ov-more" aria-hidden="true"></span></button>';
-    if (today && canVoice() && !vaReady(b)) vaKept(b);   /* Nova's audio, if this iPad already has it; the bridge is asked only on READ IT TO ME (2.91) */
+    if (today && canVoice() && !vaReady(b)) vaKept(b);   /* the AI voice's audio, if this iPad already has it; the bridge is asked only on READ IT TO ME (2.91) */
     if (today && !b.typed && !sb.on && !document.hidden) { b.typed = true; briefSave(); br.typeT0 = calm() ? 0 : performance.now(); }   /* prints once, the first time it's seen */
     var segs = briefSegs(b), n = br.typeT0 ? Math.floor((performance.now() - br.typeT0) / BRIEF_TYPE_MS * briefLen(segs)) : today && !b.typed ? 0 : null;
     return '<section class="br">' + briefHead("COMPILED " + hm(new Date(b.at)) + " · " + modelName(b.model) + " · " + money(b.cost),
@@ -236,7 +236,10 @@
     try { speechSynthesis.cancel(); } catch (e) { /* already quiet */ }
   }
 
-  /* ---------- AI voice (2.37, bridge 1.30): the briefing read by OpenAI's Nova ---------- */
+  /* ---------- AI voice (2.37, bridge 1.30): the briefing read aloud; ElevenLabs' Matilda since 2.98 (bridge 1.56) ---------- */
+  /* 2.98: OpenAI shuts its voice model down on 6 January 2027, so the bridge reads with ElevenLabs once
+     ELEVENLABS_API_KEY is set (capability "voiceel"; OpenAI's Nova until then, up to that day). The bridge's answer
+     names the voice and service, and for ElevenLabs the plan's characters used; kept with the month's figures. */
   /* When a briefing compiles, the bridge asks OpenAI for one MP3 per paragraph (Nova, Timothy's style line); they're
      kept on this iPad (IndexedDB, today's only), so a replay starts at once and costs nothing. Since 2.91 (Timothy's
      choice D, 24 Nov) the clips are asked for only when READ IT TO ME is tapped on this iPad, never when the briefing
@@ -248,7 +251,13 @@
   var VA_TIMEOUT_MS = 300000, VA_RETRY_MS = 10 * 60000;   /* OpenAI took 130 s for a whole briefing (2026-10-23); Apps Script stops at 6 min */
   var va = { log: [], errAt: 0, at: "", urls: null, busy: "", err: "", el: null, i: -1, prep: false, p: null, looked: "" };
   function canVoice() { return state.caps.indexOf("voice") > -1 && !lsGet(LS_VOICEOFF); }
-  /* Voice log (2.37.1): each step of asking for and playing Nova, shown in Systems, so a silent failure on the iPad can be read. */
+  function vaEleven() { return state.caps.indexOf("voiceel") > -1; }
+  function vaWho() {   /* the voice and the service reading now */
+    var sp = lsGet(LS_VOICESPEND) || {}, el = vaEleven();
+    return { name: sp.voice && sp.provider === (el ? "elevenlabs" : "openai") ? sp.voice : el ? "Matilda" : "Nova", svc: el ? "ElevenLabs" : "OpenAI" };
+  }
+  function vaKeep(j) { if (j && j.spend) lsSet(LS_VOICESPEND, Object.assign({}, j.spend, { voice: j.voice || "", provider: j.provider || "", quota: j.quota || null })); }
+  /* Voice log (2.37.1): each step of asking for and playing the AI voice, shown in Systems, so a silent failure on the iPad can be read. */
   function vaLog(m) {
     var d = new Date();
     va.log.push(hm(d) + ":" + p2(d.getSeconds()) + " " + m);
@@ -309,9 +318,11 @@
   function vaReady(b) { return !!(b && va.urls && va.at === vaKey(b)); }
   function b64Blob(s) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: "audio/mpeg" }); }
   function describeVoice(err) {
-    var c = err && err.code;
-    return c === "voice_unauthorized" ? "OpenAI didn't accept the key (OPENAI_API_KEY in the bridge's Script Properties)" : c === "voice_no_credit" ? "the OpenAI credit is used up" :
-      c === "voice_busy" ? "OpenAI is busy right now" : c === "voice_daily_cap" ? "today's 30 voice requests are used" : c === "voice_not_configured" ? "the bridge has no OPENAI_API_KEY" : describe(err);
+    var c = err && err.code, el = vaEleven(), svc = el ? "ElevenLabs" : "OpenAI";
+    return c === "voice_unauthorized" ? svc + " didn't accept the key (" + (el ? "ELEVENLABS_API_KEY" : "OPENAI_API_KEY") + " in the bridge's Script Properties)" :
+      c === "voice_no_credit" ? (el ? "the ElevenLabs plan's characters are used up" : "the OpenAI credit is used up") :
+      c === "voice_busy" ? svc + " is busy right now" : c === "voice_daily_cap" ? "today's 30 voice requests are used" :
+      c === "voice_not_configured" ? "the bridge has no ELEVENLABS_API_KEY" : c === "voice_retired" ? "OpenAI's voice has shut down; the bridge needs ELEVENLABS_API_KEY" : describe(err);
   }
   /* This briefing's audio: from this iPad if it's here, else from the bridge. Resolves true when ready. */
   function vaLoad(b) {
@@ -323,11 +334,11 @@
     va.p = vaGet().then(function (rec) {
       if (rec && rec.at === k && rec.clips && rec.clips.length) { vaUse(k, rec.clips); vaLog("Briefing audio from this iPad: " + rec.clips.length + " clips"); return true; }
       var texts = vaTexts(b), t0 = Date.now();
-      vaLog("Asking the bridge for the briefing in Nova: " + texts.length + " clips");
+      vaLog("Asking the bridge for the briefing in " + vaWho().name + " (" + vaWho().svc + "): " + texts.length + " clips");
       return apiPost({ action: "speak", texts: texts }, VA_TIMEOUT_MS, true).then(function (j) {
         var cl = j.clips || [], kb = Math.round(cl.reduce(function (n, c) { return n + c.length * 0.75; }, 0) / 1024);
         vaLog("Bridge answered in " + Math.round((Date.now() - t0) / 100) / 10 + " s: " + cl.length + " clips, " + kb + " KB, " + (cl.length ? vaSig(cl[0]) : "no audio"));
-        if (j.spend) lsSet(LS_VOICESPEND, j.spend);
+        vaKeep(j);
         if (!br.b || vaKey(br.b) !== k) return false;   /* a newer briefing came in meanwhile */
         var blobs = (j.clips || []).map(b64Blob);
         vaUse(k, blobs); vaPut({ at: k, clips: blobs });
@@ -356,7 +367,7 @@
     va.i = i; br.say = i;
     el.src = va.urls[i];
     var pr = el.play();
-    if (pr && pr.then) pr.then(function () { if (i === 0) vaLog("Playing the briefing in Nova"); });
+    if (pr && pr.then) pr.then(function () { if (i === 0) vaLog("Playing the briefing in " + vaWho().name); });
     if (pr && pr.catch) pr.catch(function (e) { vaLog("Player refused clip " + (i + 1) + ": " + (e && e.name) + " " + (e && e.message || "")); if (br.speaking && va.i === i) { briefQuiet(); va.err = "the iPad didn't let it play"; toast("The AI voice couldn't start. Tap READ IT TO ME again for Moira."); render(true); } });
     if (state.screen === "bridge") render(true);
   }
@@ -386,9 +397,9 @@
     el.src = VA_SILENT; var pr = el.play();
     if (pr && pr.then) pr.then(function () { vaLog("Player unlocked by the tap"); }, function (e) { vaLog("Unlock refused: " + (e && e.name) + " " + (e && e.message || "")); });
     vaLog("TEST AI VOICE: asking the bridge for one line");
-    toast("Asking OpenAI for a test line…");
-    apiPost({ action: "speak", texts: ["Good morning, Captain. This is Nova, reading your briefing."] }, 60000).then(function (j) {
-      if (j.spend) lsSet(LS_VOICESPEND, j.spend);
+    toast("Asking " + vaWho().svc + " for a test line…");
+    apiPost({ action: "speak", texts: ["Good morning, Captain. This is " + vaWho().name + ", reading your briefing."] }, 60000).then(function (j) {
+      vaKeep(j);
       var c = (j.clips || [])[0];
       vaLog("Bridge answered in " + Math.round((Date.now() - t0) / 100) / 10 + " s: " + (c ? Math.round(c.length * 0.75 / 1024) + " KB, " + vaSig(c) : "no audio"));
       if (!c) return;
@@ -398,10 +409,12 @@
     }).catch(function (err) { vaLog("Test failed: " + vaErrText(err)); toast("Test failed: " + describeVoice(err)); });
   }
   function vaLine() {
-    if (state.caps.indexOf("voice") < 0) return '<div class="br-voice"><small class="muted">AI voice: off. Add OPENAI_API_KEY to the Google bridge\'s Script Properties and update it to 1.30 to read the briefing in Nova.</small></div>';
-    var off = !!lsGet(LS_VOICEOFF), sp = lsGet(LS_VOICESPEND), mo = ymd(new Date()).slice(0, 7);
-    return '<div class="br-voice"><small class="muted">AI voice: ' + (off ? "off; Moira reads it." : "Nova (OpenAI), made on this iPad's first READ IT TO ME of each briefing, under 1¢ a day." +
-      (sp && sp.month === mo ? " About " + money(sp.usd) + " this month (estimated; the OpenAI dashboard has the exact figure)." : "")) +
+    if (state.caps.indexOf("voice") < 0) return '<div class="br-voice"><small class="muted">AI voice: off. Add ELEVENLABS_API_KEY to the Google bridge\'s Script Properties to read the briefing aloud. Steps are in the README under <b>AI voice for the Morning Briefing</b>.</small></div>';
+    var off = !!lsGet(LS_VOICEOFF), sp = lsGet(LS_VOICESPEND), mo = ymd(new Date()).slice(0, 7), who = vaWho(), q = sp && sp.provider === "elevenlabs" && sp.quota, rs = q && q.reset ? new Date(q.reset) : null;
+    var said = vaEleven() ? who.name + " (ElevenLabs), made on this iPad's first READ IT TO ME of each briefing." + (q ? " " + q.used.toLocaleString("en-US") + " of " + q.limit.toLocaleString("en-US") + " plan characters used" + (rs ? " (renews " + rs.getDate() + " " + MON[rs.getMonth()] + ")" : "") + "." : "") :
+      who.name + " (OpenAI), made on this iPad's first READ IT TO ME of each briefing, under 1¢ a day." + (sp && sp.month === mo && sp.provider !== "elevenlabs" ? " About " + money(sp.usd) + " this month (estimated)." : "") +
+        " OpenAI retires this voice on 6 January 2027: add ELEVENLABS_API_KEY to the bridge to move to ElevenLabs (README: <b>AI voice for the Morning Briefing</b>).";
+    return '<div class="br-voice"><small class="muted">AI voice: ' + (off ? "off; Moira reads it." : said) +
       '</small> <button type="button" class="chip sm" data-brief="' + (off ? "von" : "voff") + '">' + (off ? "TURN ON" : "TURN OFF") + "</button>" +
       (off ? "" : ' <button type="button" class="chip sm" data-brief="aitest">TEST AI VOICE</button>') + "</div>" +
       (va.log.length ? '<div class="br-diag" aria-label="Voice log"><b>VOICE LOG · THIS SESSION</b>' + va.log.map(esc).join("<br>") + "</div>" : "");

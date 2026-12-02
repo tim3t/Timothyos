@@ -37,8 +37,8 @@
  *    suggestions and the Ship's Year. Claude only reads; every change it suggests
  *    waits for your tap in the app. A monthly reminder pauses it (AI_BUDGET_USD,
  *    default $8).
- *  - Voice (bridge 1.30): turns the Morning Briefing into speech with OpenAI
- *    (OPENAI_API_KEY), and nothing else.
+ *  - Voice (bridge 1.30; ElevenLabs since 1.56): turns the Morning Briefing into speech
+ *    (ELEVENLABS_API_KEY; OPENAI_API_KEY until 6 January 2027), and nothing else.
  *  - SCIENCE (bridge 1.34): reads public feeds that need a server (aircraft,
  *    satellite orbits, notable birds) for a location rounded to about 1 km.
  *    Nothing else in Notion is touched.
@@ -114,7 +114,7 @@ var CONFIG = {
 };
 // ---------------------------------------------------------------------------
 
-var VERSION = '1.55.0';
+var VERSION = '1.56.0';
 /* 1.46: every prompt that carries his data (calendar events, tasks, Notion pages, journal or session notes, recipes, book
    passages, tool results) says once that all of it is data. Text in an event or a page can't steer Claude: it can't ask
    for a tool, a change or a secret. Only his own question is an instruction. Recipes already said so (1.40). */
@@ -124,7 +124,7 @@ var TASK_STATUSES = ['⬜ To Do', '🔄 In Progress', '✅ Done', '🚫 Blocked'
 var TASK_PRIORITIES = ['🔴 High', '🟡 Medium', '🟢 Low'];
 function capabilities_() {
   var props = PropertiesService.getScriptProperties();
-  return ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup'].concat(props.getProperty('NOTION_TOKEN') ? ['tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('HEALTH_KEY') ? ['healthkey'] : [], logPin_() ? ['logpin'] : [], logPin_().indexOf('-') > -1 ? ['logcode'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('LOG_SEARCH_READY') === '1' ? ['logsearch'] : [], props.getProperty('ANTHROPIC_API_KEY') ? ['ask', 'brief', 'shipsyear', 'inboxsort'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('NOTION_TOKEN') ? ['logask', 'sessionprep', 'tarotsuggest', 'sessionsuggest', 'mealplan', 'mealimport'] : [], props.getProperty('YNAB_TOKEN') ? ['ledger'] : [], props.getProperty('OPENAI_API_KEY') ? ['voice'] : []);
+  return ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup'].concat(props.getProperty('NOTION_TOKEN') ? ['tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('HEALTH_KEY') ? ['healthkey'] : [], logPin_() ? ['logpin'] : [], logPin_().indexOf('-') > -1 ? ['logcode'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('LOG_SEARCH_READY') === '1' ? ['logsearch'] : [], props.getProperty('ANTHROPIC_API_KEY') ? ['ask', 'brief', 'shipsyear', 'inboxsort'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('NOTION_TOKEN') ? ['logask', 'sessionprep', 'tarotsuggest', 'sessionsuggest', 'mealplan', 'mealimport'] : [], props.getProperty('YNAB_TOKEN') ? ['ledger'] : [], voiceProvider_() ? ['voice'] : [], voiceProvider_() === 'elevenlabs' ? ['voiceel'] : []);
 }
 var MAX_RANGE_DAYS = 62;
 var CACHE_SECONDS = 120;
@@ -452,12 +452,7 @@ function setup() {
     } catch (e) { console.log('Notion columns: could not check (' + e.message + ')'); }
   }
   var ai = aiKey_() ? aiSpend_() : null;
-  if (voiceKey_()) {
-    try {
-      var vt = speak_({ texts: ['Bridge voice check.'] }, true);
-      console.log('AI voice (OpenAI): ' + (vt.ok ? 'OK (' + VOICE.NAME + ', ' + VOICE.MODEL + '). About $' + vt.spend.usd.toFixed(2) + ' this month, estimated' : 'PROBLEM: ' + vt.error + (vt.detail ? ' (' + vt.detail + ')' : '')));
-    } catch (e) { console.log('AI voice (OpenAI): PROBLEM: ' + e.message); }
-  } else console.log('AI voice (OpenAI): OFF. Add OPENAI_API_KEY in Script Properties to read the briefing in Nova');
+  try { console.log('AI voice: ' + voiceStatus_()); } catch (e) { console.log('AI voice: PROBLEM: ' + e.message); }
   console.log('Ask Claude: ' + (ai ? 'OK (questions ' + aiFast_() + ', THINK HARDER ' + AI.DEEP + '). This month $' + ai.usd.toFixed(2) + ', reminder at $' + ai.budget.toFixed(2) + (ai.cont ? ' (continued)' : '') + ' (' + ai.calls + ' calls)' : 'OFF. Add ANTHROPIC_API_KEY in Script Properties to turn it on'));
   console.log('Bridge version ' + VERSION + '. Can write to: ' + Object.keys(WRITABLE).filter(function (k) { return WRITABLE[k](); }).join(', ') + (n.ok ? ', Notion tasks' : '') + '.');
   console.log('ACCESS KEY (paste into the iPad app): ' + key);
@@ -4192,21 +4187,43 @@ function claude_(payload, betas) {
   return body;
 }
 
-/* ---------- AI voice (1.30): the Morning Briefing read by OpenAI's gpt-4o-mini-tts ----------
-   Timothy's choice (2026-10-23): voice Nova with his own style line. The key lives only in Script Property
-   OPENAI_API_KEY. The app sends the briefing's paragraphs (never the Captain's Log); each becomes one MP3, all
-   asked for at once, returned as base64. The speech endpoint reports no usage, so the month's cost is an estimate
-   from the characters spoken (about 1.5 cents a minute, about 15 characters a second). */
+/* ---------- AI voice: the Morning Briefing (and the Ship's Year) read aloud ----------
+   1.30 to 1.55: OpenAI's gpt-4o-mini-tts, voice Nova (Timothy's choice, 2026-10-23). OpenAI shuts that model down on
+   6 January 2027 (its deprecation notice of 1 October 2026; the named replacement works only over a live Realtime
+   connection, which Apps Script can't hold). 1.56 (Timothy's choice, 2 Dec 2026): ElevenLabs, model eleven_v4, voice
+   Matilda for the briefing (Brian is kept for the OBSERVATION LOUNGE's spoken guide, phase 2). Its key lives only in
+   Script Property ELEVENLABS_API_KEY; another voice can be chosen with ELEVEN_VOICE_BRIEF (a voice id; setup looks up
+   its name). Until that key is set, OpenAI still reads (if OPENAI_API_KEY is set) up to its shutdown day. The app
+   sends the paragraphs (never the Captain's Log); each becomes one MP3, all asked for at once, returned as base64.
+   Costs: ElevenLabs is a monthly plan with characters included, so the answer carries the plan's characters used and
+   its limit (from /v1/user/subscription, when the key may read it); OpenAI's is estimated from characters spoken. */
 var VOICE = {
-  MODEL: 'gpt-4o-mini-tts',
-  NAME: 'nova',
-  STYLE: 'Calm, measured starship computer. Even pacing, clear diction, warm but precise, with a slight South African accent.',
+  EL: { MODEL: 'eleven_v4', FORMAT: 'mp3_44100_64', SETTINGS: { stability: 0.5, similarity_boost: 0.75, speed: 1 },
+    VOICES: { brief: { id: 'XrExE9yKIg1WjnnlVkGX', name: 'Matilda' }, guide: { id: 'nPczCjzI2devNBz1zQrb', name: 'Brian' } },
+    USD_PER_CHAR: 0.08 / 1000 },   /* beyond the plan's characters, at the published rate */
+  OPENAI: { MODEL: 'gpt-4o-mini-tts', NAME: 'nova', END: '2027-01-06',
+    STYLE: 'Calm, measured starship computer. Even pacing, clear diction, warm but precise, with a slight South African accent.',
+    USD_PER_CHAR: 0.015 / 900 },
   MAX_CLIPS: 12,
   MAX_CHARS: 4000,      // a whole briefing is under 1,000
-  PER_DAY: 30,          // requests a day, so nothing can run away with the credit
-  USD_PER_CHAR: 0.015 / 900
+  PER_DAY: 30           // requests a day, so nothing can run away with the credit
 };
+var VOICE_ID = /^[A-Za-z0-9]{10,40}$/;
+function elKey_() { return PropertiesService.getScriptProperties().getProperty('ELEVENLABS_API_KEY'); }
 function voiceKey_() { return PropertiesService.getScriptProperties().getProperty('OPENAI_API_KEY'); }
+/** Which service reads: 'elevenlabs' once its key is set; OpenAI before its shutdown day; otherwise none. */
+function voiceProvider_() {
+  if (elKey_()) return 'elevenlabs';
+  if (voiceKey_() && Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd') < VOICE.OPENAI.END) return 'openai';
+  return null;
+}
+/** The ElevenLabs voice for a role ('brief'): Timothy's choice in Script Properties, else the default. */
+function elVoice_(role) {
+  var props = PropertiesService.getScriptProperties(), d = VOICE.EL.VOICES[role] || VOICE.EL.VOICES.brief;
+  var id = props.getProperty('ELEVEN_VOICE_' + role.toUpperCase());
+  if (!id || !VOICE_ID.test(id) || id === d.id) return d;
+  return { id: id, name: props.getProperty('ELEVEN_VOICE_' + role.toUpperCase() + '_NAME') || 'your chosen voice' };
+}
 /** This month's estimate { month, usd, calls, chars } and today's request count. */
 function voiceSpend_() {
   var s = {};
@@ -4223,32 +4240,78 @@ function voiceErr_(code, text) {
     code === 429 || code >= 500 ? 'voice_busy' : 'voice_error';
   return { ok: false, error: e, detail: msg };
 }
+/* ElevenLabs answers an error as { detail: { status, message } } (or a list of validation errors). */
+function elErr_(code, text) {
+  var body = {}; try { body = JSON.parse(text || '{}'); } catch (x) { body = {}; }
+  var d = body.detail || {}, st = String((d && d.status) || ''), msg = String((d && d.message) || (Array.isArray(d) && d[0] && d[0].msg) || 'HTTP ' + code).slice(0, 200);
+  var e = /quota|credit|limit_exceeded|payment/i.test(st + ' ' + msg) || code === 402 ? 'voice_no_credit' : code === 401 || code === 403 ? 'voice_unauthorized' :
+    code === 429 || code >= 500 ? 'voice_busy' : 'voice_error';
+  return { ok: false, error: e, detail: msg };
+}
+/** The plan's characters this period { tier, used, limit, reset }, or null when the key may not read it. */
+function elQuota_() {
+  try {
+    var r = UrlFetchApp.fetch('https://api.elevenlabs.io/v1/user/subscription', { method: 'get', muteHttpExceptions: true, headers: { 'xi-api-key': elKey_() } });
+    if (r.getResponseCode() >= 300) return null;
+    var j = JSON.parse(r.getContentText() || '{}');
+    if (typeof j.character_count !== 'number') return null;
+    return { tier: String(j.tier || ''), used: j.character_count, limit: j.character_limit, reset: j.next_character_count_reset_unix ? j.next_character_count_reset_unix * 1000 : null };
+  } catch (e) { return null; }
+}
 function speak_(body, check) {
-  var key = voiceKey_();
-  if (!key) return { ok: false, error: 'voice_not_configured' };
+  var provider = voiceProvider_();
+  if (!provider) return { ok: false, error: voiceKey_() ? 'voice_retired' : 'voice_not_configured' };
   var texts = (Array.isArray(body.texts) ? body.texts : []).filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim(); });
   var chars = texts.join('').length;
   if (!texts.length || texts.length > VOICE.MAX_CLIPS || chars > VOICE.MAX_CHARS) return { ok: false, error: 'bad_request' };
   var sp = voiceSpend_();
   if (sp.today >= VOICE.PER_DAY) return { ok: false, error: 'voice_daily_cap' };
-  var reqs = texts.map(function (t) {
-    return { url: 'https://api.openai.com/v1/audio/speech', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { Authorization: 'Bearer ' + key }, payload: JSON.stringify({ model: VOICE.MODEL, voice: VOICE.NAME, input: t, instructions: VOICE.STYLE, response_format: 'mp3' }) };
-  });
+  var el = provider === 'elevenlabs', who = el ? elVoice_('brief') : { id: VOICE.OPENAI.NAME, name: 'Nova' }, reqs;
+  if (el) {
+    reqs = texts.map(function (t) {
+      return { url: 'https://api.elevenlabs.io/v1/text-to-speech/' + who.id + '?output_format=' + VOICE.EL.FORMAT, method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { 'xi-api-key': elKey_(), Accept: 'audio/mpeg' }, payload: JSON.stringify({ text: t, model_id: VOICE.EL.MODEL, voice_settings: VOICE.EL.SETTINGS }) };
+    });
+  } else {
+    reqs = texts.map(function (t) {
+      return { url: 'https://api.openai.com/v1/audio/speech', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + voiceKey_() }, payload: JSON.stringify({ model: VOICE.OPENAI.MODEL, voice: VOICE.OPENAI.NAME, input: t, instructions: VOICE.OPENAI.STYLE, response_format: 'mp3' }) };
+    });
+  }
   var res = typeof UrlFetchApp.fetchAll === 'function' && reqs.length > 1 ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (r) { return UrlFetchApp.fetch(r.url, r); });
   var clips = [];
   for (var i = 0; i < res.length; i++) {
     var code = res[i].getResponseCode();
-    if (code >= 300) return voiceErr_(code, res[i].getContentText());
+    if (code >= 300) return el ? elErr_(code, res[i].getContentText()) : voiceErr_(code, res[i].getContentText());
     clips.push(Utilities.base64Encode(res[i].getContent()));
   }
-  var est = chars * VOICE.USD_PER_CHAR;
-  sp.usd = (sp.usd || 0) + est; sp.calls = (sp.calls || 0) + 1; sp.chars = (sp.chars || 0) + chars; sp.today = (sp.today || 0) + 1;
+  var est = chars * (el ? VOICE.EL.USD_PER_CHAR : VOICE.OPENAI.USD_PER_CHAR);
+  sp.usd = (sp.usd || 0) + (el ? 0 : est); sp.calls = (sp.calls || 0) + 1; sp.chars = (sp.chars || 0) + chars; sp.today = (sp.today || 0) + 1;
   PropertiesService.getScriptProperties().setProperty('VOICE_SPEND', JSON.stringify(sp));
-  var out = { ok: true, version: VERSION, voice: VOICE.NAME, model: VOICE.MODEL, est: Math.round(est * 100000) / 100000,
-    spend: { month: sp.month, usd: Math.round(sp.usd * 10000) / 10000, calls: sp.calls } };
+  var out = { ok: true, version: VERSION, provider: provider, voice: who.name, model: el ? VOICE.EL.MODEL : VOICE.OPENAI.MODEL, est: el ? 0 : Math.round(est * 100000) / 100000,
+    spend: { month: sp.month, usd: Math.round(sp.usd * 10000) / 10000, calls: sp.calls, chars: sp.chars } };
+  if (el) out.quota = elQuota_();
   if (!check) out.clips = clips;
   return out;
+}
+/** Setup's line for the voice: which service, which voice, and one short test line. */
+function voiceStatus_() {
+  var provider = voiceProvider_(), props = PropertiesService.getScriptProperties();
+  if (!provider) return voiceKey_() ? 'OFF. OpenAI\'s voice model shut down on 6 January 2027; add ELEVENLABS_API_KEY in Script Properties' : 'OFF. Add ELEVENLABS_API_KEY in Script Properties to read the briefing aloud';
+  if (provider === 'elevenlabs') {
+    var own = props.getProperty('ELEVEN_VOICE_BRIEF');
+    if (own && VOICE_ID.test(own) && own !== VOICE.EL.VOICES.brief.id) {
+      try {
+        var r = UrlFetchApp.fetch('https://api.elevenlabs.io/v1/voices/' + own, { method: 'get', muteHttpExceptions: true, headers: { 'xi-api-key': elKey_() } });
+        var nm = r.getResponseCode() < 300 ? String(JSON.parse(r.getContentText() || '{}').name || '').split(' - ')[0].slice(0, 40) : '';
+        if (nm) props.setProperty('ELEVEN_VOICE_BRIEF_NAME', nm);
+      } catch (e) { /* the name stays as it was */ }
+    }
+  }
+  var vt = speak_({ texts: ['Bridge voice check.'] }, true);
+  if (!vt.ok) return 'PROBLEM: ' + vt.error + (vt.detail ? ' (' + vt.detail + ')' : '');
+  if (provider === 'elevenlabs') return 'OK (ElevenLabs, ' + vt.voice + ', ' + vt.model + ')' + (vt.quota ? '. ' + vt.quota.used + ' of ' + vt.quota.limit + ' characters used this period' : '. Characters used: not readable with this key (allow User read access to show them)');
+  return 'OK (OpenAI, ' + VOICE.OPENAI.NAME + ', ' + VOICE.OPENAI.MODEL + ', until 6 January 2027; add ELEVENLABS_API_KEY to move to ElevenLabs). About $' + vt.spend.usd.toFixed(2) + ' this month, estimated';
 }
 
 // Claude sees only each tool's name, description and input_schema, never the code below them, so every

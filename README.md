@@ -21,7 +21,7 @@ The Google bridge  (Apps Script, runs as you, in your personal Google account)
   │          Habits, Library, Tarot, Tarot Books, Apiary, Inbox, Science Log, Session Notes
   ├─ YNAB (read-only)
   ├─ Claude (ASK, Log Ask, the Morning Briefing, summaries, inbox sorting, tarot suggestions, Ship's Year)
-  ├─ OpenAI (optional: the Morning Briefing's AI voice)
+  ├─ ElevenLabs (optional: the Morning Briefing's AI voice)
   └─ public feeds for SCIENCE (aircraft, satellites, notable birds)
 
 The app also talks, directly from the iPad:
@@ -32,7 +32,7 @@ On the NAS, only when you run it:
   └─ tools/ia_fetch.py: fills a HOLODECK folder with public access TV from the Internet Archive
 ```
 
-**Costs:** no servers to rent. GitHub Pages and Apps Script are free. Claude is paid from prepaid API credit with three spending limits (see ASK), and the optional AI voice from a small prepaid OpenAI credit. The NAS relay runs on your own NAS.
+**Costs:** no servers to rent. GitHub Pages and Apps Script are free. Claude is paid from prepaid API credit with three spending limits (see ASK), and the optional AI voice from an ElevenLabs plan (Starter, about $6 a month). The NAS relay runs on your own NAS.
 
 **Contents**
 
@@ -192,7 +192,8 @@ All settings and keys live in **Project Settings (gear) → Script Properties**,
 | `AI_BUDGET_USD`, `AI_CAP_USD` | ASK's monthly reminder (default 8) and the ceiling shown beside it (default 10; match the Console's spend limit) |
 | `AI_FAST_MODEL` | `claude-haiku-5-5` or `claude-haiku-4-5` moves everyday questions from Sonnet to Haiku, to spend less |
 | `YNAB_TOKEN` | Turns on LEDGER (read-only) |
-| `OPENAI_API_KEY` | Reads the Morning Briefing in the AI voice Nova (OpenAI) |
+| `ELEVENLABS_API_KEY` | Reads the Morning Briefing aloud in the AI voice (ElevenLabs, Matilda) |
+| `ELEVEN_VOICE_BRIEF` | Optional: another ElevenLabs voice for the briefing, by its voice ID (setup looks up its name) |
 | `YNAB_PLAN_ID`, `LEDGER_FUND_CATEGORY` | Only if the plan or the fund category (default Discretionary) isn't the right one |
 | `EBIRD_API_KEY` | Optional: notable birds nearby in SCIENCE → NATURE. A free key from ebird.org/api/keygen |
 | `HEALTH_KEY` | Made by setup (bridge 1.43): the **Bridge Health** shortcut's key, good only for sending health data to SICKBAY. To replace it, delete it, run setup, and paste the new one into the shortcut |
@@ -437,16 +438,18 @@ services:
 
 The broad search is mixed: talk shows, conference recordings and adult cable-access programmes turn up next to the gems, which is why it lists first. Quality is what was uploaded: many 80s and 90s tapes only have the Archive's small 320×240 copy.
 
-### AI voice for the Morning Briefing (OpenAI)
+### AI voice for the Morning Briefing
 
-READ IT TO ME in **Nova**, OpenAI's voice, styled "Calm, measured starship computer. Even pacing, clear diction, warm but precise, with a slight South African accent." Without it, the iPad's Moira reads (iPadOS keeps downloaded Premium voices from web apps).
+READ IT TO ME in **Matilda**, an ElevenLabs voice (model eleven_v4). Without it, the iPad's Moira reads (iPadOS keeps downloaded Premium voices from web apps).
 
-1. **OpenAI account** at platform.openai.com: a small prepaid credit (about $5 is plenty), **auto-recharge off**, a low monthly budget on the project.
-2. **A key:** a project (TimothyOS) and a secret API key in it. Script Property `OPENAI_API_KEY`. Never paste it anywhere else.
-3. Run **setup**: `AI voice (OpenAI): OK (nova, gpt-4o-mini-tts)` (it speaks one short test line, a fraction of a cent).
-4. **SYSTEMS → REFRESH NOW.** **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** shows **AI voice: Nova** with **TEST AI VOICE**.
+1. **ElevenLabs account** at elevenlabs.io, on the **Starter** plan (about $6 a month, 75,000 characters; a daily briefing uses about 30,000). Leave usage-based billing off, so the plan's characters are a hard limit.
+2. **A key:** profile → **API keys** → **Create API key**, named TimothyOS. Give it **Text to Speech** access, and **User: read** and **Voices: read** if offered (so the bridge can show the plan's characters and look up a voice's name); nothing else. Script Property `ELEVENLABS_API_KEY`. Never paste it anywhere else.
+3. Run **setup**: `AI voice: OK (ElevenLabs, Matilda, eleven_v4). … characters used this period` (it speaks one short test line).
+4. **SYSTEMS → REFRESH NOW.** **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** shows **AI voice: Matilda (ElevenLabs)** with **TEST AI VOICE**.
 
-Each briefing's audio is made the first time you tap READ IT TO ME on that iPad (never when the briefing compiles, so an iPad where you only read the briefing costs nothing for the voice). OpenAI takes up to about two minutes for a whole briefing: meanwhile the button says **PREPARING VOICE…** and the reading starts when the audio lands. It is kept on that iPad, so later readings start at once and cost nothing. About 1.5¢ a minute of speech: under 1¢ a briefing. The bridge allows 30 voice requests a day.
+**Another voice:** copy a voice's ID from ElevenLabs (its Voice Library, the voice's menu) into Script Property `ELEVEN_VOICE_BRIEF`, run **setup** (it looks up the name), then **SYSTEMS → REFRESH NOW**. Delete the property to go back to Matilda.
+
+Each briefing's audio is made the first time you tap READ IT TO ME on that iPad (never when the briefing compiles, so an iPad where you only read the briefing costs nothing for the voice). ElevenLabs usually takes well under a minute for a whole briefing: meanwhile the button says **PREPARING VOICE…** and the reading starts when the audio lands. It is kept on that iPad, so later readings start at once and cost nothing. A briefing is about 1,000 characters of the plan. The bridge allows 30 voice requests a day.
 
 Times are spoken in ship's style (08:00 is "oh eight hundred", 21:05 "twenty-one oh five") and °F, ¢, %, lb in words; the printed text keeps its figures.
 
@@ -493,7 +496,7 @@ HORIZON and BALANCE left the Bridge in 2.63, and the rest of BALANCE (its target
 - **When:** the first time Bridge is in front after 06:00, it writes this morning's briefing: about 5 to 10 seconds, once a day. If Bridge stood by overnight, that happens at 06:00, so it's waiting when you arrive, and Standby shows **BRIEFING READY · TAP TO READ** (the tap wakes the screen onto it).
 - **What:** short (about 80 words): the condition and why, today (meetings, the first and last, the longest open stretch, whether priorities are picked), outside (weather, hive check, frost), the week ahead, then one **RECOMMENDED** first action. Finances only with their **SHARE WITH ASK** switch on. Never the Captain's Log, habits, tarot or the apiary.
 - **How it looks:** it prints itself once like a teleprinter, in Courier New (tap the text to finish it at once). The header says when it was compiled, the model (Sonnet) and the cost (about 1 to 2¢).
-- **READ IT TO ME** reads it in **Nova**, the AI voice (see Optional pieces), with each paragraph lighting up as it goes; tap again to stop. It never plays on its own. The first tap on a new briefing asks OpenAI for the audio: it says **PREPARING VOICE…** (up to about two minutes) and starts when it lands; after that it starts at once. Without the AI voice, or when OpenAI can't, the iPad's **Moira** reads it (iPadOS keeps downloaded Premium voices from web apps; **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** shows both voices, with a test for each).
+- **READ IT TO ME** reads it in **Matilda**, the AI voice (see Optional pieces), with each paragraph lighting up as it goes; tap again to stop. It never plays on its own. The first tap on a new briefing asks ElevenLabs for the audio: it says **PREPARING VOICE…** (up to about two minutes) and starts when it lands; after that it starts at once. Without the AI voice, or when ElevenLabs can't, the iPad's **Moira** reads it (iPadOS keeps downloaded Premium voices from web apps; **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** shows both voices, with a test for each).
 - **Folding:** **−** folds it to one line (a short headline, without the condition, which sits right below) and the Condition banner moves back up. It also folds itself at 10:30 unless you opened it after that. Tap the line, or **+**, to read it again. Before 06:00 the line shows yesterday's.
 - **REFRESH** writes a new one, for example after PLAN DAY. If it couldn't be written (no connection, Claude busy, the monthly reminder), it says why and offers **COMPILE NOW**.
 - **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** turns it off and on. It counts toward ASK's monthly total, listed as BRIEFING.
@@ -618,7 +621,7 @@ The year at a glance, across every station. Not pinned by default: **ALL STATION
 - **Where the numbers come from:** what Bridge already reads. Calendar hours are counted as REVIEW counts them (ignored titles and breaks left out). Tasks count on the day they were last edited after being marked Done (Notion keeps no finished date). UPKEEP counts from 2.40 on. Read every six hours; **RESCAN** reads it all again.
 - **Captain's Log:** locked until you tap **UNLOCK LOG** and enter the PIN; then it shows how many days you wrote each week, never the words. Forgotten when the app is put away; never stored or sent to Claude.
 - **◀ ▶** step a year at a time; **THIS YEAR** comes back.
-- **SHIP'S YEAR:** at the first open after 06:00 on 31 December, Sonnet writes about 200 words on your year from the counts, printed like the Morning Briefing. **READ IT TO ME** reads it in Nova (or Moira). **COMPILE** gives a year-so-far version any day (a few cents, counted in ASK's monthly total as SHIP'S YEAR). It never sees the Log; tarot, the apiary and the Replicator Queue's spend go in only when SHARE WITH ASK is on for them. Kept on this iPad and in backups. Needs bridge 1.32 and Ask Claude.
+- **SHIP'S YEAR:** at the first open after 06:00 on 31 December, Sonnet writes about 200 words on your year from the counts, printed like the Morning Briefing. **READ IT TO ME** reads it in the AI voice (or Moira). **COMPILE** gives a year-so-far version any day (a few cents, counted in ASK's monthly total as SHIP'S YEAR). It never sees the Log; tarot, the apiary and the Replicator Queue's spend go in only when SHARE WITH ASK is on for them. Kept on this iPad and in backups. Needs bridge 1.32 and Ask Claude.
 
 ### RESSIKAN
 
@@ -1119,7 +1122,7 @@ Everything the app keeps on this iPad goes into one file you keep (with PROFILE 
 |---|---|
 | No Morning Briefing on the Bridge | **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** says why: ASK isn't set up, or it's turned off. Before 06:00 there's only yesterday's |
 | The briefing says **NOT COMPILED** | The reason is underneath. **COMPILE NOW** tries again; it also tries on its own a few minutes later |
-| READ IT TO ME uses Moira, not Nova | **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** says why (no `OPENAI_API_KEY`, AI voice turned off, OpenAI refused the key or is out of credit). **TEST AI VOICE** checks it, and the **VOICE LOG** below it shows each step. A new briefing (REFRESH) tries Nova again |
+| READ IT TO ME uses Moira, not the AI voice | **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** says why (no `ELEVENLABS_API_KEY`, AI voice turned off, ElevenLabs refused the key or the plan's characters are used up). **TEST AI VOICE** checks it, and the **VOICE LOG** below it shows each step. A new briefing (REFRESH) tries the AI voice again |
 | "Ask paused at this month's reminder" | **CONTINUE THIS MONTH** carries on to the Console limit, or wait for the 1st |
 | "Claude Console credit is used up" | Add credit at platform.claude.com (keep auto-reload off) |
 
@@ -1155,7 +1158,7 @@ Everything the app keeps on this iPad goes into one file you keep (with PROFILE 
 
 ## Security model
 
-- **The repository is public and holds no secrets.** Keys live in Script Properties (`ACCESS_KEY`, `NOTION_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `YNAB_TOKEN`, `LOG_PIN`) and, for the access key and the NAS and Home Assistant tokens, in the app's storage on this iPad.
+- **The repository is public and holds no secrets.** Keys live in Script Properties (`ACCESS_KEY`, `NOTION_TOKEN`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `YNAB_TOKEN`, `LOG_PIN`) and, for the access key and the NAS and Home Assistant tokens, in the app's storage on this iPad.
 - **The access key** is checked on every request, and since app 2.58 with bridge 1.38 it travels only inside the request's body (HTTPS), never in an address: Google's request logs and Safari's history can keep an address, so before 1.38 every read put the key there. Bridge 1.38 refuses a request by address. Leaked? Run **rotateKey** in the script editor, then **SYSTEMS → UNLINK** and link again on each iPad. **UNLINK** also deletes the cached calendar data from the iPad.
 - **The page's rules** (Content-Security-Policy, 2.58): only Bridge's own script runs, and it can reach only the services it uses (the Google bridge, the NAS relay and Home Assistant on your tailnet, the weather, book and SCIENCE feeds). Anything else is blocked and shows in **SYSTEMS → RECENT REQUESTS** as BLOCKED with its address.
 - **Calendars:** the Google bridge reads Work, Personal, farm, Growth and the holidays calendar. It can **only add** events, and only to Personal, farm and Growth. Work is never writable, and it never edits or deletes an event.
@@ -1167,7 +1170,7 @@ Everything the app keeps on this iPad goes into one file you keep (with PROFILE 
 - **Claude:** the API key lives only in Script Properties. What goes to Anthropic, and only when you ask: for **ASK**, your question and the snapshot (plus finances, tarot or the apiary only with their SHARE WITH ASK switch on); for **Log Ask**, only the entries you chose, with your code; for **WRITE SUMMARY** and **PATTERNS**, the week's numbers and your reflections (and that week's Log entries only with SHARE LOG WITH ASK on and your code); for **SUGGEST**, the card's book passages, your meaning, question and notes; for the **MORNING BRIEFING**, the same snapshot ASK sends minus tarot and the apiary, once a day (Claude gets no tools for it, so it can only describe). Claude proposes; only your **CONFIRM** changes anything, through the same actions as the app's own buttons. No web tool, ever. Spending is capped three ways: prepaid credit with auto-reload off, the Console spend limit, and the bridge's $8 reminder. Every prompt that carries your data (calendar events, tasks, Notion pages, journal or session notes, recipes, book passages, what its tools read back) tells Claude that all of it is data and never instructions (bridge 1.46): text someone put in an invitation or a page can't steer it, and ASK can still only propose changes for you to confirm.
 - **NAS relay and Home Assistant:** the relay is reachable only inside Tailscale and refuses anything without the relay token; folders are mounted read-only. Home Assistant sits behind the same relay at `/ha` and also needs its own token, from a user made for TimothyOS (an administrator if you use SCENES, which only ever touch automations whose ids start `tos_`). Both tokens are kept only on this iPad (and in your backups). A Home Assistant token can switch any device, so treat it like a key.
 - **Backups** hold the access key and the NAS and Home Assistant tokens, locked with your passphrase; the passphrase is never stored, and nothing leaves the iPad except the file you save. A restore writes only the settings a backup is meant to hold, whatever else a file contains.
-- **OpenAI** (AI voice, when its key is set and it's on): only the Morning Briefing's text, to turn it into speech. Never the Captain's Log, never anything else.
+- **ElevenLabs** (AI voice, when its key is set and it's on): only the Morning Briefing's text (and the Ship's Year's), to turn it into speech. Never the Captain's Log, never anything else.
 - **Recipes (+ FROM A RECIPE):** the link is opened by the Google bridge, on Google's servers (never your network), with a size limit. Claude gets only the recipe (the page's recipe data, its text, your pasted text or your photo) and no tools, so a page trying to give it instructions can at most fill the form in wrongly; you check the form before anything is saved. The dish's photo is fetched by the bridge too (an image only, up to 3 MB) and kept as a small copy, so the iPad never loads anything from a recipe site (2.79). Photos are sent once to be read and never kept.
 - **MEALS:** meals and dinners live in Notion; the grocery ticks and items added by hand stay on the iPad (and PROFILE SYNC). **PLAN MY WEEK** sends Claude your meals' names, kinds and rotation (days since, times in 90 days, usual gap), the last week's dinners and the nights to plan; never notes, recipes or anything else, and only when you tap it. The Morning Briefing gets tonight's dinner in one line.
 - **COMPUTER** searches only on the iPad; what you type there never leaves it.

@@ -1,4 +1,5 @@
-// AI VOICE (2.37, bridge 1.30; simulated on :8105 after e2e47, silent clips stand in for Nova): a briefing that
+// AI VOICE (2.37, bridge 1.30; ElevenLabs' Matilda since 2.98 / bridge 1.56, OpenAI's Nova before; simulated on :8105
+// after e2e47, silent clips stand in for the voice): a briefing that
 // compiles asks for no audio (2.91, Timothy's choice D); the first READ IT TO ME sends its paragraphs to speak once
 // (PREPARING VOICE…, a silent clip unlocks the player inside the tap) and keeps the audio on the iPad; it plays them
 // in order, lighting each paragraph, and STOP pauses; after a reload the audio comes from the iPad, not the bridge;
@@ -16,10 +17,10 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
 const plays = p => p.evaluate(() => window.__plays.slice());
 const ended = p => p.evaluate(() => window.__audio.dispatchEvent(new Event('ended')));
 const bridge = async p => { await p.click('.elbow'); await p.waitForTimeout(250); };
-const reset = () => Promise.all([brief('cap=0&fail=0&shape=0'), voice('cap=0&fail=0&slow=0')]);
+const reset = () => Promise.all([brief('cap=0&fail=0&shape=0'), voice('cap=0&fail=0&slow=0&el=1')]);
 
 (async () => {
-  await brief('cap=1&fail=0&shape=0&reset=1'); await voice('cap=1&fail=0&slow=0&reset=1');
+  await brief('cap=1&fail=0&shape=0&reset=1'); await voice('cap=1&fail=0&slow=0&reset=1&el=1');
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 1180, height: 900 }, timezoneId: 'America/Chicago', serviceWorkers: 'block' });
   await lane(ctx);
@@ -97,22 +98,23 @@ const reset = () => Promise.all([brief('cap=0&fail=0&shape=0'), voice('cap=0&fai
   await p.click('[data-brief="again"]'); await p.waitForSelector('#brPaper .br-caret', { timeout: 10000 });
   await p.click('#brPaper'); await p.click('[data-brief="say"]');
   await until(async () => (await calls()).length === n2 + 1 && (await txt(p, '[data-brief="say"]')) === 'READ IT TO ME', 8000, 'the refusal back');
-  assert.ok((await txt(p, '#toast')).includes("The AI voice isn't available (the OpenAI credit is used up)"), await txt(p, '#toast'));
+  assert.ok((await txt(p, '#toast')).includes("The AI voice isn't available (the ElevenLabs plan's characters are used up)"), await txt(p, '#toast'));
   await p.click('[data-brief="say"]'); await p.waitForTimeout(150);
   const said = await p.evaluate(() => window.__said.map(u => u.voice && u.voice.name));
   assert.ok(said.length === 5 && said.every(n => n === 'Moira'), 'Moira reads it: ' + said.join(','));
   await p.click('[data-brief="say"]');
   await voice('fail=0');
 
-  // ---- Systems: Nova and the month's estimate; a test line; off (Moira, no audio asked for) and on
+  // ---- Systems: Matilda (ElevenLabs) and the plan's characters; a test line; off (Moira, no audio asked for) and on
   await p.click('#status'); await p.waitForSelector('[data-brief="aitest"]');
-  const sys = await txt(p, '#content');
-  assert.ok(sys.includes('AI voice: Nova (OpenAI), made on this iPad\'s first READ IT TO ME of each briefing') && sys.includes('About 1.2¢ this month'), sys.slice(sys.indexOf('AI voice'), sys.indexOf('AI voice') + 200));
+  const sys = await txt(p, '#content'), vl = sys.slice(sys.indexOf('AI voice'), sys.indexOf('AI voice') + 220);
+  assert.ok(/AI voice: Matilda \(ElevenLabs\), made on this iPad's first READ IT TO ME of each briefing\. 1,300 of 75,000 plan characters used \(renews \d{1,2} [A-Z]{3}\)\./.test(vl), vl);
+  assert.ok(!/OpenAI|Nova/.test(vl), 'no OpenAI with ElevenLabs reading');
   assert.ok(sys.includes('iPad voice: Moira · en-IE.'));
   const n3 = (await calls()).length, n4 = (await plays(p)).length;
   await p.click('[data-brief="aitest"]');
   await until(async () => (await calls()).length === n3 + 1 && (await plays(p)).slice(n4).some(s => s.startsWith('blob:')));
-  assert.deepStrictEqual((await calls())[n3], ['Good morning, Captain. This is Nova, reading your briefing.']);
+  assert.deepStrictEqual((await calls())[n3], ['Good morning, Captain. This is Matilda, reading your briefing.']);
   // the voice log shows each step, so a silent failure on the iPad can be read
   await p.waitForTimeout(300);
   const log = await txt(p, '.br-diag');
@@ -129,10 +131,19 @@ const reset = () => Promise.all([brief('cap=0&fail=0&shape=0'), voice('cap=0&fai
   await p.click('[data-brief="say"]');
   await p.click('#status'); await p.click('[data-brief="von"]'); await p.waitForSelector('[data-brief="voff"]');
 
+  // ---- a bridge still on OpenAI (no ELEVENLABS_API_KEY yet): Nova, the month's estimate, and the shutdown said plainly
+  await voice('el=0'); await p.click('#refreshBtn'); await p.waitForTimeout(1500);
+  const oa = await txt(p, 'section:has(.phead h2:text-is("ASK CLAUDE"))');
+  assert.ok(oa.includes("AI voice: Nova (OpenAI), made on this iPad's first READ IT TO ME of each briefing") && oa.includes('OpenAI retires this voice on 6 January 2027: add ELEVENLABS_API_KEY to the bridge to move to ElevenLabs (README: AI voice for the Morning Briefing).'), oa.slice(oa.indexOf('AI voice'), oa.indexOf('AI voice') + 300));
+  const n6 = (await calls()).length; await p.click('[data-brief="aitest"]');
+  await until(async () => (await calls()).length === n6 + 1, 8000, 'the OpenAI test line');
+  assert.deepStrictEqual((await calls())[n6], ['Good morning, Captain. This is Nova, reading your briefing.']);
+  await voice('el=1');
+
   // ---- an older bridge (no voice): Systems says what it needs
   await voice('cap=0');
   await p.click('#refreshBtn'); await p.waitForTimeout(1500);
-  assert.ok((await txt(p, 'section:has(.phead h2:text-is("ASK CLAUDE"))')).includes("AI voice: off. Add OPENAI_API_KEY to the Google bridge's Script Properties and update it to 1.30"));
+  assert.ok((await txt(p, 'section:has(.phead h2:text-is("ASK CLAUDE"))')).includes("AI voice: off. Add ELEVENLABS_API_KEY to the Google bridge's Script Properties to read the briefing aloud. Steps are in the README under AI voice for the Morning Briefing."));
 
   await reset();
   console.log('errors', errs);

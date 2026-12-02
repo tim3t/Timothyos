@@ -4,7 +4,7 @@ Personal, LCARS-inspired life dashboard for Timothy, installed as a home-screen 
 
 **This file is the short version** (kept under 30 KB; a test fails if it grows past that). It holds what applies to every change: the architecture, the rules, code conventions, the release checklist and testing. Everything about one station or subsystem lives in its own file under `docs/notes/`: **before changing a station, read its notes file** (the index below), and `docs/notes/quirks.md` before "fixing" anything that looks odd. When a change teaches something worth keeping, write it in that station's notes file, not here.
 
-`docs/DESIGN.md` holds the decisions (D1 to D87; its sections 1 to 13 are the original plan, kept as history) and `CHANGELOG.md` every release. Both are long: search them (`grep "D57" docs/DESIGN.md`, `grep -n "^## 2.59" CHANGELOG.md`) instead of reading them whole. `README.md` is Timothy's setup and daily-use guide: keep it accurate whenever behavior or setup changes.
+`docs/DESIGN.md` holds the decisions (D1 to D88; its sections 1 to 13 are the original plan, kept as history) and `CHANGELOG.md` every release. Both are long: search them (`grep "D57" docs/DESIGN.md`, `grep -n "^## 2.59" CHANGELOG.md`) instead of reading them whole. `README.md` is Timothy's setup and daily-use guide: keep it accurate whenever behavior or setup changes.
 
 **`docs/BACKLOG.md` is where parked work lives**: what is waiting on Timothy, what is agreed and not started, what was put off, and the roadmap. Whenever something is postponed, offered or promised in conversation, add it there in the same change; take it out when it is done. A conversation is summarized when it grows long, and anything kept only in chat is lost then.
 
@@ -54,7 +54,7 @@ Google Apps Script "bridge" (apps-script/Code.gs, runs as Timothy's personal Goo
   │    (ids in CONFIG; data source ids looked up once and kept in Script Properties)
   ├─ UrlFetchApp → YNAB API (GET only, YNAB_TOKEN)
   ├─ UrlFetchApp → Claude Messages API (ANTHROPIC_API_KEY): ASK, Log Ask, briefing, summaries, sorting, tarot, Ship's Year
-  ├─ UrlFetchApp → OpenAI speech (OPENAI_API_KEY): the briefing's AI voice
+  ├─ UrlFetchApp → ElevenLabs speech (ELEVENLABS_API_KEY; 1.56): the briefing's AI voice (OpenAI's until 6 Jan 2027)
   └─ UrlFetchApp → SCIENCE feeds that need a server (adsb.lol, CelesTrak, eBird)
      All Notion databases live under one private hub page in Timothy's workspace (its id is not kept here).
 
@@ -65,11 +65,11 @@ iPad app, directly (no bridge): Open-Meteo (weather), Open Library (book search)
 On the NAS, run by hand: tools/ia_fetch.py (public access TV from archive.org into a HOLODECK folder).
 ```
 
-Current versions: **app 2.97.0**, **bridge 1.55.0** (release checklist step 2 keeps this line current).
+Current versions: **app 2.98.0**, **bridge 1.56.0** (release checklist step 2 keeps this line current).
 
 ## Rules
 
-- **Secrets never go in code, chat, commits or notes:** `ACCESS_KEY`, `NOTION_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `YNAB_TOKEN`, `LOG_PIN`, `HEALTH_KEY`. **Health values** (anything from 🩺 Sickbay) never go in the repo, tests, mocks or commits either; tests use invented numbers. They live only in the bridge's Script Properties (and the access key in the iPad app). The NAS relay token, the Home Assistant token and the Tailscale auth key live only on the iPad (and in backups) or the NAS; the tailnet name and real NAS paths stay out of the repo. The repo is public.
+- **Secrets never go in code, chat, commits or notes:** `ACCESS_KEY`, `NOTION_TOKEN`, `ANTHROPIC_API_KEY`, `ELEVENLABS_API_KEY`, `OPENAI_API_KEY`, `YNAB_TOKEN`, `LOG_PIN`, `HEALTH_KEY`. **Health values** (anything from 🩺 Sickbay) never go in the repo, tests, mocks or commits either; tests use invented numbers. They live only in the bridge's Script Properties (and the access key in the iPad app). The NAS relay token, the Home Assistant token and the Tailscale auth key live only on the iPad (and in backups) or the NAS; the tailnet name and real NAS paths stay out of the repo. The repo is public.
 - **Tarot books are copyrighted.** Passages from Timothy's two tarot books (Dean, Crispin) live only in his private 📖 Tarot Books database. Never put book text in this repo, tests, mocks, commits, published pages or artifacts; use placeholder text. The app keeps passages in memory only (never localStorage).
 - **Privacy:** the Life Hub holds private pages. Never open or read them without Timothy's explicit permission, and never put real personal data (task or date titles, Life Area names, people) in this public repo, including tests. The Notion integration is connected only to Master Task List, Key Dates, Weekly Reviews, Replicator Queue, Captain's Log, Habits, Library, 🔮 Tarot, 📖 Tarot Books, 🐝 Apiary, 📥 Inbox and the later ones listed above, 🩺 Sickbay (health data) and 🧘 Meditation included (Timothy connects each one himself); keep it that way. When reading the workspace to plan, read structure (schemas), not content.
 - **Work and Family calendars are read-only forever.** Don't add write paths for either (Family: bridge 1.42, `FAMILY_CALENDAR_ID`, area `family`, never in `WRITABLE`).

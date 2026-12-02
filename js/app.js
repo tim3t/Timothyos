@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.97.0";
+  var VERSION = "2.98.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -1565,8 +1565,8 @@
      new version (the step that's easy to miss). BRIDGE_WANT is the bridge this app was built with (a test keeps it
      equal to Code.gs's VERSION). An older bridge puts a YELLOW item in Condition, a NEEDS YOU card in Systems naming
      what's missing with the steps, and errors an old bridge causes say so. A newer bridge is fine. */
-  var BRIDGE_WANT = "1.55.0";
-  var BRIDGE_FEATURES = [["1.55.0", "OBSERVATION LOUNGE: your meditation sessions kept in Notion"], ["1.54.0", "the briefing's headlines from Politico instead of NPR"], ["1.53.0", "each backup also sent to Google Drive, and held answers listed before the first is saved"], ["1.52.0", "ASK THE LOG answers held for a session (SAVE FOR SESSION), dropped into a session from FROM THE LOG"], ["1.51.0", "a capture sent again days later is never made twice, and a finished task keeps the day it was finished"], ["1.50.0", "a read that reaches its row limit says so, in COPY DIAGNOSTICS and on the station"], ["1.49.0", "HABITS: Evening Walk is now Exercise (either Notion column name works)"], ["1.48.1", "ON THIS DAY reads your tasks and tarot (1.48.0's filters were refused by Notion)"], ["1.48.0", "ON THIS DAY on the Bridge"], ["1.47.1", "SICKBAY: the STAND ring counts the hours you stood in, as Apple does"], ["1.47.0", "SICKBAY: when each day arrived and caught up; LEDGER: take an item off the queue"], ["1.46.0", "MEALS: recipe photos kept small with the meal, and Claude told to treat your data as data"], ["1.45.0", "the Health shortcut can check what it sends, and says why a line was left out"], ["1.44.1", "SICKBAY: health days always land on the right date, and a partial day never overwrites a whole one"], ["1.44.0", "MEALS: a photo for a meal you typed in"], ["1.43.1", "the Health shortcut's notification always says what happened"], ["1.43.0", "SICKBAY: health from your watch, medicines, readings and notes"], ["1.42.0", "the Family calendar"], ["1.41.1", "clearer Drive setup messages for the export"], ["1.41.0", "the weekly Notion export, and ASK seeing your breaks"], ["1.40.0", "recipes from a link, text or photo, and COOK"], ["1.39.0", "MEALS"], ["1.38.0", "reads without the access key in the address"], ["1.37.0", "headlines, and hives mentioned only when a check is due"], ["1.36.1", "emoji kept whole in long text sent to Notion"], ["1.36.0", "profile sync between your iPads, and Upkeep in Notion"], ["1.35.0", "LOG session notes"], ["1.34.0", "SCIENCE and the Science Log"], ["1.33.0", "CAPTURE → NOTE and the INBOX"], ["1.32.0", "ASTROMETRICS tasks and queue, and the Ship's Year"], ["1.31.0", "the Notion column check"], ["1.30.0", "the AI voice (Nova)"], ["1.29.0", "the Morning Briefing"], ["1.28.0", "APIARY TRUE UP STACK"], ["1.27.0", "ASK's corrected tools"],
+  var BRIDGE_WANT = "1.56.0";
+  var BRIDGE_FEATURES = [["1.56.0", "the briefing read by ElevenLabs (Matilda): OpenAI retires its voice on 6 January 2027"], ["1.55.0", "OBSERVATION LOUNGE: your meditation sessions kept in Notion"], ["1.54.0", "the briefing's headlines from Politico instead of NPR"], ["1.53.0", "each backup also sent to Google Drive, and held answers listed before the first is saved"], ["1.52.0", "ASK THE LOG answers held for a session (SAVE FOR SESSION), dropped into a session from FROM THE LOG"], ["1.51.0", "a capture sent again days later is never made twice, and a finished task keeps the day it was finished"], ["1.50.0", "a read that reaches its row limit says so, in COPY DIAGNOSTICS and on the station"], ["1.49.0", "HABITS: Evening Walk is now Exercise (either Notion column name works)"], ["1.48.1", "ON THIS DAY reads your tasks and tarot (1.48.0's filters were refused by Notion)"], ["1.48.0", "ON THIS DAY on the Bridge"], ["1.47.1", "SICKBAY: the STAND ring counts the hours you stood in, as Apple does"], ["1.47.0", "SICKBAY: when each day arrived and caught up; LEDGER: take an item off the queue"], ["1.46.0", "MEALS: recipe photos kept small with the meal, and Claude told to treat your data as data"], ["1.45.0", "the Health shortcut can check what it sends, and says why a line was left out"], ["1.44.1", "SICKBAY: health days always land on the right date, and a partial day never overwrites a whole one"], ["1.44.0", "MEALS: a photo for a meal you typed in"], ["1.43.1", "the Health shortcut's notification always says what happened"], ["1.43.0", "SICKBAY: health from your watch, medicines, readings and notes"], ["1.42.0", "the Family calendar"], ["1.41.1", "clearer Drive setup messages for the export"], ["1.41.0", "the weekly Notion export, and ASK seeing your breaks"], ["1.40.0", "recipes from a link, text or photo, and COOK"], ["1.39.0", "MEALS"], ["1.38.0", "reads without the access key in the address"], ["1.37.0", "headlines, and hives mentioned only when a check is due"], ["1.36.1", "emoji kept whole in long text sent to Notion"], ["1.36.0", "profile sync between your iPads, and Upkeep in Notion"], ["1.35.0", "LOG session notes"], ["1.34.0", "SCIENCE and the Science Log"], ["1.33.0", "CAPTURE → NOTE and the INBOX"], ["1.32.0", "ASTROMETRICS tasks and queue, and the Ship's Year"], ["1.31.0", "the Notion column check"], ["1.30.0", "the AI voice (Nova)"], ["1.29.0", "the Morning Briefing"], ["1.28.0", "APIARY TRUE UP STACK"], ["1.27.0", "ASK's corrected tools"],
     ["1.26.0", "APIARY"], ["1.25.0", "the tarot books"], ["1.24.0", "TAROT"], ["1.23.0", "holidays"], ["1.22.0", "the Growth calendar"], ["1.20.0", "Log Ask"],
     ["1.17.0", "the authorization code"], ["1.16.0", "Log search"], ["1.14.0", "HABITS and LIBRARY"], ["1.10.0", "the Captain's Log"], ["1.9.0", "LEDGER"], ["1.8.0", "the farm calendar"]];
   var BRIDGE_CODE_URL = "https://raw.githubusercontent.com/tim3t/Timothyos/main/apps-script/Code.gs";
@@ -3390,7 +3390,7 @@
     if (!b) return "";
     if (briefFolded(b, now)) return '<button type="button" class="br-fold" data-brief="open" aria-label="Open the morning briefing"><b>' + (today ? "" : "YESTERDAY'S ") + "MORNING BRIEFING · " + hm(new Date(b.at)) +
       "</b><span>" + esc(b.headline || b.paras[0].text) + '</span><span class="ov-more" aria-hidden="true"></span></button>';
-    if (today && canVoice() && !vaReady(b)) vaKept(b);   /* Nova's audio, if this iPad already has it; the bridge is asked only on READ IT TO ME (2.91) */
+    if (today && canVoice() && !vaReady(b)) vaKept(b);   /* the AI voice's audio, if this iPad already has it; the bridge is asked only on READ IT TO ME (2.91) */
     if (today && !b.typed && !sb.on && !document.hidden) { b.typed = true; briefSave(); br.typeT0 = calm() ? 0 : performance.now(); }   /* prints once, the first time it's seen */
     var segs = briefSegs(b), n = br.typeT0 ? Math.floor((performance.now() - br.typeT0) / BRIEF_TYPE_MS * briefLen(segs)) : today && !b.typed ? 0 : null;
     return '<section class="br">' + briefHead("COMPILED " + hm(new Date(b.at)) + " · " + modelName(b.model) + " · " + money(b.cost),
@@ -3474,7 +3474,10 @@
     try { speechSynthesis.cancel(); } catch (e) { /* already quiet */ }
   }
 
-  /* ---------- AI voice (2.37, bridge 1.30): the briefing read by OpenAI's Nova ---------- */
+  /* ---------- AI voice (2.37, bridge 1.30): the briefing read aloud; ElevenLabs' Matilda since 2.98 (bridge 1.56) ---------- */
+  /* 2.98: OpenAI shuts its voice model down on 6 January 2027, so the bridge reads with ElevenLabs once
+     ELEVENLABS_API_KEY is set (capability "voiceel"; OpenAI's Nova until then, up to that day). The bridge's answer
+     names the voice and service, and for ElevenLabs the plan's characters used; kept with the month's figures. */
   /* When a briefing compiles, the bridge asks OpenAI for one MP3 per paragraph (Nova, Timothy's style line); they're
      kept on this iPad (IndexedDB, today's only), so a replay starts at once and costs nothing. Since 2.91 (Timothy's
      choice D, 24 Nov) the clips are asked for only when READ IT TO ME is tapped on this iPad, never when the briefing
@@ -3486,7 +3489,13 @@
   var VA_TIMEOUT_MS = 300000, VA_RETRY_MS = 10 * 60000;   /* OpenAI took 130 s for a whole briefing (2026-10-23); Apps Script stops at 6 min */
   var va = { log: [], errAt: 0, at: "", urls: null, busy: "", err: "", el: null, i: -1, prep: false, p: null, looked: "" };
   function canVoice() { return state.caps.indexOf("voice") > -1 && !lsGet(LS_VOICEOFF); }
-  /* Voice log (2.37.1): each step of asking for and playing Nova, shown in Systems, so a silent failure on the iPad can be read. */
+  function vaEleven() { return state.caps.indexOf("voiceel") > -1; }
+  function vaWho() {   /* the voice and the service reading now */
+    var sp = lsGet(LS_VOICESPEND) || {}, el = vaEleven();
+    return { name: sp.voice && sp.provider === (el ? "elevenlabs" : "openai") ? sp.voice : el ? "Matilda" : "Nova", svc: el ? "ElevenLabs" : "OpenAI" };
+  }
+  function vaKeep(j) { if (j && j.spend) lsSet(LS_VOICESPEND, Object.assign({}, j.spend, { voice: j.voice || "", provider: j.provider || "", quota: j.quota || null })); }
+  /* Voice log (2.37.1): each step of asking for and playing the AI voice, shown in Systems, so a silent failure on the iPad can be read. */
   function vaLog(m) {
     var d = new Date();
     va.log.push(hm(d) + ":" + p2(d.getSeconds()) + " " + m);
@@ -3547,9 +3556,11 @@
   function vaReady(b) { return !!(b && va.urls && va.at === vaKey(b)); }
   function b64Blob(s) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: "audio/mpeg" }); }
   function describeVoice(err) {
-    var c = err && err.code;
-    return c === "voice_unauthorized" ? "OpenAI didn't accept the key (OPENAI_API_KEY in the bridge's Script Properties)" : c === "voice_no_credit" ? "the OpenAI credit is used up" :
-      c === "voice_busy" ? "OpenAI is busy right now" : c === "voice_daily_cap" ? "today's 30 voice requests are used" : c === "voice_not_configured" ? "the bridge has no OPENAI_API_KEY" : describe(err);
+    var c = err && err.code, el = vaEleven(), svc = el ? "ElevenLabs" : "OpenAI";
+    return c === "voice_unauthorized" ? svc + " didn't accept the key (" + (el ? "ELEVENLABS_API_KEY" : "OPENAI_API_KEY") + " in the bridge's Script Properties)" :
+      c === "voice_no_credit" ? (el ? "the ElevenLabs plan's characters are used up" : "the OpenAI credit is used up") :
+      c === "voice_busy" ? svc + " is busy right now" : c === "voice_daily_cap" ? "today's 30 voice requests are used" :
+      c === "voice_not_configured" ? "the bridge has no ELEVENLABS_API_KEY" : c === "voice_retired" ? "OpenAI's voice has shut down; the bridge needs ELEVENLABS_API_KEY" : describe(err);
   }
   /* This briefing's audio: from this iPad if it's here, else from the bridge. Resolves true when ready. */
   function vaLoad(b) {
@@ -3561,11 +3572,11 @@
     va.p = vaGet().then(function (rec) {
       if (rec && rec.at === k && rec.clips && rec.clips.length) { vaUse(k, rec.clips); vaLog("Briefing audio from this iPad: " + rec.clips.length + " clips"); return true; }
       var texts = vaTexts(b), t0 = Date.now();
-      vaLog("Asking the bridge for the briefing in Nova: " + texts.length + " clips");
+      vaLog("Asking the bridge for the briefing in " + vaWho().name + " (" + vaWho().svc + "): " + texts.length + " clips");
       return apiPost({ action: "speak", texts: texts }, VA_TIMEOUT_MS, true).then(function (j) {
         var cl = j.clips || [], kb = Math.round(cl.reduce(function (n, c) { return n + c.length * 0.75; }, 0) / 1024);
         vaLog("Bridge answered in " + Math.round((Date.now() - t0) / 100) / 10 + " s: " + cl.length + " clips, " + kb + " KB, " + (cl.length ? vaSig(cl[0]) : "no audio"));
-        if (j.spend) lsSet(LS_VOICESPEND, j.spend);
+        vaKeep(j);
         if (!br.b || vaKey(br.b) !== k) return false;   /* a newer briefing came in meanwhile */
         var blobs = (j.clips || []).map(b64Blob);
         vaUse(k, blobs); vaPut({ at: k, clips: blobs });
@@ -3594,7 +3605,7 @@
     va.i = i; br.say = i;
     el.src = va.urls[i];
     var pr = el.play();
-    if (pr && pr.then) pr.then(function () { if (i === 0) vaLog("Playing the briefing in Nova"); });
+    if (pr && pr.then) pr.then(function () { if (i === 0) vaLog("Playing the briefing in " + vaWho().name); });
     if (pr && pr.catch) pr.catch(function (e) { vaLog("Player refused clip " + (i + 1) + ": " + (e && e.name) + " " + (e && e.message || "")); if (br.speaking && va.i === i) { briefQuiet(); va.err = "the iPad didn't let it play"; toast("The AI voice couldn't start. Tap READ IT TO ME again for Moira."); render(true); } });
     if (state.screen === "bridge") render(true);
   }
@@ -3624,9 +3635,9 @@
     el.src = VA_SILENT; var pr = el.play();
     if (pr && pr.then) pr.then(function () { vaLog("Player unlocked by the tap"); }, function (e) { vaLog("Unlock refused: " + (e && e.name) + " " + (e && e.message || "")); });
     vaLog("TEST AI VOICE: asking the bridge for one line");
-    toast("Asking OpenAI for a test line…");
-    apiPost({ action: "speak", texts: ["Good morning, Captain. This is Nova, reading your briefing."] }, 60000).then(function (j) {
-      if (j.spend) lsSet(LS_VOICESPEND, j.spend);
+    toast("Asking " + vaWho().svc + " for a test line…");
+    apiPost({ action: "speak", texts: ["Good morning, Captain. This is " + vaWho().name + ", reading your briefing."] }, 60000).then(function (j) {
+      vaKeep(j);
       var c = (j.clips || [])[0];
       vaLog("Bridge answered in " + Math.round((Date.now() - t0) / 100) / 10 + " s: " + (c ? Math.round(c.length * 0.75 / 1024) + " KB, " + vaSig(c) : "no audio"));
       if (!c) return;
@@ -3636,10 +3647,12 @@
     }).catch(function (err) { vaLog("Test failed: " + vaErrText(err)); toast("Test failed: " + describeVoice(err)); });
   }
   function vaLine() {
-    if (state.caps.indexOf("voice") < 0) return '<div class="br-voice"><small class="muted">AI voice: off. Add OPENAI_API_KEY to the Google bridge\'s Script Properties and update it to 1.30 to read the briefing in Nova.</small></div>';
-    var off = !!lsGet(LS_VOICEOFF), sp = lsGet(LS_VOICESPEND), mo = ymd(new Date()).slice(0, 7);
-    return '<div class="br-voice"><small class="muted">AI voice: ' + (off ? "off; Moira reads it." : "Nova (OpenAI), made on this iPad's first READ IT TO ME of each briefing, under 1¢ a day." +
-      (sp && sp.month === mo ? " About " + money(sp.usd) + " this month (estimated; the OpenAI dashboard has the exact figure)." : "")) +
+    if (state.caps.indexOf("voice") < 0) return '<div class="br-voice"><small class="muted">AI voice: off. Add ELEVENLABS_API_KEY to the Google bridge\'s Script Properties to read the briefing aloud. Steps are in the README under <b>AI voice for the Morning Briefing</b>.</small></div>';
+    var off = !!lsGet(LS_VOICEOFF), sp = lsGet(LS_VOICESPEND), mo = ymd(new Date()).slice(0, 7), who = vaWho(), q = sp && sp.provider === "elevenlabs" && sp.quota, rs = q && q.reset ? new Date(q.reset) : null;
+    var said = vaEleven() ? who.name + " (ElevenLabs), made on this iPad's first READ IT TO ME of each briefing." + (q ? " " + q.used.toLocaleString("en-US") + " of " + q.limit.toLocaleString("en-US") + " plan characters used" + (rs ? " (renews " + rs.getDate() + " " + MON[rs.getMonth()] + ")" : "") + "." : "") :
+      who.name + " (OpenAI), made on this iPad's first READ IT TO ME of each briefing, under 1¢ a day." + (sp && sp.month === mo && sp.provider !== "elevenlabs" ? " About " + money(sp.usd) + " this month (estimated)." : "") +
+        " OpenAI retires this voice on 6 January 2027: add ELEVENLABS_API_KEY to the bridge to move to ElevenLabs (README: <b>AI voice for the Morning Briefing</b>).";
+    return '<div class="br-voice"><small class="muted">AI voice: ' + (off ? "off; Moira reads it." : said) +
       '</small> <button type="button" class="chip sm" data-brief="' + (off ? "von" : "voff") + '">' + (off ? "TURN ON" : "TURN OFF") + "</button>" +
       (off ? "" : ' <button type="button" class="chip sm" data-brief="aitest">TEST AI VOICE</button>') + "</div>" +
       (va.log.length ? '<div class="br-diag" aria-label="Voice log"><b>VOICE LOG · THIS SESSION</b>' + va.log.map(esc).join("<br>") + "</div>" : "");
@@ -15264,7 +15277,7 @@
      refreshed every six hours; RESCAN asks again. Past years are kept once read after the year ended.
      The Ship's Year: Sonnet writes about 200 words from the counts (ask mode "year"; never the Log; tarot, the
      apiary and the queue's spend only with their SHARE WITH ASK switches), at the first open after 06:00 on
-     31 December or whenever asked. Kept in tos.shipyear.v1 (in backups); Nova reads it, Moira when Nova can't. */
+     31 December or whenever asked. Kept in tos.shipyear.v1 (in backups); the AI voice reads it (Matilda since 2.98), Moira when it can't. */
   var LS_ASTRO = "tos.astro.v1", LS_SHIPYEAR = "tos.shipyear.v1", AS_FRESH_MS = 6 * 3600000, AS_CHUNK = 8, AS_TYPE_MS = 7000;
   var AS_ROWS = [
     { id: "cal", name: "CALENDAR", c: "work" },
@@ -15829,7 +15842,7 @@
     if (d === "say" && s) { shipSay(s); return true; }
     return true;
   }
-  /* Nova, as for the briefing: asked for when it's written, kept on this iPad (IndexedDB "year"); Moira otherwise. */
+  /* The AI voice, as for the briefing: asked for when it's written, kept on this iPad (IndexedDB "year"); Moira otherwise. */
   function shipTexts(b) { return vaTexts(b); }
   function shipKey(b) { return b.id + ":" + VA_SPEECH; }
   function shipIdb(rec) {
@@ -15850,7 +15863,7 @@
     as.vp = shipIdb(null).then(function (rec) {
       if (rec && rec.at === k && rec.clips && rec.clips.length) return rec.clips;
       return apiPost({ action: "speak", texts: shipTexts(b) }, VA_TIMEOUT_MS, true).then(function (j) {
-        if (j.spend) lsSet(LS_VOICESPEND, j.spend);
+        vaKeep(j);
         var blobs = (j.clips || []).map(b64Blob);
         if (blobs.length) shipIdb({ at: k, clips: blobs });
         return blobs;

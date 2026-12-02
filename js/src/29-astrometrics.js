@@ -8,7 +8,7 @@
      refreshed every six hours; RESCAN asks again. Past years are kept once read after the year ended.
      The Ship's Year: Sonnet writes about 200 words from the counts (ask mode "year"; never the Log; tarot, the
      apiary and the queue's spend only with their SHARE WITH ASK switches), at the first open after 06:00 on
-     31 December or whenever asked. Kept in tos.shipyear.v1 (in backups); Nova reads it, Moira when Nova can't. */
+     31 December or whenever asked. Kept in tos.shipyear.v1 (in backups); the AI voice reads it (Matilda since 2.98), Moira when it can't. */
   var LS_ASTRO = "tos.astro.v1", LS_SHIPYEAR = "tos.shipyear.v1", AS_FRESH_MS = 6 * 3600000, AS_CHUNK = 8, AS_TYPE_MS = 7000;
   var AS_ROWS = [
     { id: "cal", name: "CALENDAR", c: "work" },
@@ -573,7 +573,7 @@
     if (d === "say" && s) { shipSay(s); return true; }
     return true;
   }
-  /* Nova, as for the briefing: asked for when it's written, kept on this iPad (IndexedDB "year"); Moira otherwise. */
+  /* The AI voice, as for the briefing: asked for when it's written, kept on this iPad (IndexedDB "year"); Moira otherwise. */
   function shipTexts(b) { return vaTexts(b); }
   function shipKey(b) { return b.id + ":" + VA_SPEECH; }
   function shipIdb(rec) {
@@ -594,7 +594,7 @@
     as.vp = shipIdb(null).then(function (rec) {
       if (rec && rec.at === k && rec.clips && rec.clips.length) return rec.clips;
       return apiPost({ action: "speak", texts: shipTexts(b) }, VA_TIMEOUT_MS, true).then(function (j) {
-        if (j.spend) lsSet(LS_VOICESPEND, j.spend);
+        vaKeep(j);
         var blobs = (j.clips || []).map(b64Blob);
         if (blobs.length) shipIdb({ at: k, clips: blobs });
         return blobs;
