@@ -1018,7 +1018,7 @@ class H(BaseHTTPRequestHandler):
                 MED["gasks"].append({k: b.get(k) for k in ("len", "br", "snd", "ctx")})
                 if MED["gslow"]: import time; time.sleep(MED["gslow"] / 1000)
                 n = {5: 6, 10: 8, 15: 11, 20: 12, 30: 15}.get(b.get("len"))
-                if MED["gfail"]: body = {"ok": False, "error": MED["gfail"]}
+                if MED["gfail"]: body = {"ok": False, "error": MED["gfail"], "detail": "Sample words from the service."}
                 elif not n: body = {"ok": False, "error": "bad_request"}
                 else: body = {"ok": True, "mantra": "Sample mantra, steady", "theme": "a sample theme", "voice": "Brian", "lines": [{"at": round(i / (n + 1), 3), "text": "Sample guide line %d." % (i + 1), "clip": SILENT_MP3} for i in range(n)], "closing": {"text": "Let the phrase go. Open your eyes, and take in your surroundings anew. Namaste.", "clip": SILENT_MP3}, "cost": 0.02}
             elif act == "meditationremove" and MED["cap"]:

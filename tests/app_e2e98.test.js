@@ -13,7 +13,16 @@ const K = 'k'.repeat(64), R = 'http://127.0.0.1:' + (process.env.RELAY_PORT || '
 const vac = q => fetch(R + '/__havac?' + q).then(r => r.json());
 const calls = () => fetch(R + '/__stats').then(r => r.json()).then(j => (j.calls || []).filter(c => /^vacuum\./.test(c.svc)));
 const txt = async (p, sel) => (await p.innerText(sel)).replace(/\s+/g, ' ').trim();
-const tick = async (p, ms) => { for (let t = 0; t < ms; t += 1000) { await p.clock.runFor(1000); await new Promise(res => setTimeout(res, 30)); } };
+/* 2.99.1: the page's Home Assistant reads give up after 15 s of the page clock, which this moves about 30 times faster
+   than real time; a relay answer slower than half a second then counted as a timeout and the app, rightly, waited two
+   minutes to read again (e98 failed so, once, on 2 Dec). So the clock waits for reads in flight (at most 5 s). */
+let haOut = 0;
+const tick = async (p, ms) => {
+  for (let t = 0; t < ms; t += 1000) {
+    for (let w = 0; haOut > 0 && w < 50; w++) await new Promise(res => setTimeout(res, 100));
+    await p.clock.runFor(1000); await new Promise(res => setTimeout(res, 30));
+  }
+};
 
 (async () => {
   await fetch(R + '/__hareset'); await vac('on=1&state=docked&err=none&batt=84');
@@ -22,6 +31,8 @@ const tick = async (p, ms) => { for (let t = 0; t < ms; t += 1000) { await p.clo
   const ctx = await b.newContext({ viewport: { width: 1180, height: 900 }, timezoneId: 'America/Chicago', serviceWorkers: 'block' });
   await lane(ctx);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+  const ha = r => /\/ha\//.test(r.url());
+  p.on('request', r => { if (ha(r)) haOut++; }); p.on('requestfinished', r => { if (ha(r)) haOut--; }); p.on('requestfailed', r => { if (ha(r)) haOut--; });
   await p.clock.install({ time: new Date('2026-11-26T09:00:00-06:00') });
   await p.goto('http://localhost:8080/');
   await p.evaluate(([k, r, port]) => {

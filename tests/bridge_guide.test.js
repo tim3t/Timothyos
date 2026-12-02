@@ -6,7 +6,7 @@
 // OPEN or a bad length, the monthly AI reminder, the daily voice cap, Claude's and ElevenLabs' errors. Invented text.
 const assert = require('assert');
 const { bridge } = require('./lib/gas');
-let claudeSaw = null, claudeReply = null, claudeFail = null, el = [], elFail = null;
+let claudeSaw = null, claudeReply = null, claudeFail = null, el = [], elFail = null, elBusy = 0;
 const ymdAgo = d => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10);
 const LINES = n => Array.from({ length: n }, (_, i) => ({ at: i / (n + 1), text: 'Sample line ' + (i + 1) + ' — breathe.' }));
 const br = bridge({ props: { NOTION_TOKEN: 'ntn_test', ANTHROPIC_API_KEY: 'sk-ant-test', ELEVENLABS_API_KEY: 'el-test' }, notion: {}, fetch: (url, opts, r) => {
@@ -18,12 +18,15 @@ const br = bridge({ props: { NOTION_TOKEN: 'ntn_test', ANTHROPIC_API_KEY: 'sk-an
   if (url.startsWith('https://api.elevenlabs.io/v1/text-to-speech/')) {
     const b = JSON.parse(opts.payload); el.push({ url, b, key: opts.headers['xi-api-key'] });
     if (elFail) return r(elFail[0], { detail: elFail[1] });
+    if (elBusy > 0) { elBusy--; return r(429, { detail: { status: 'too_many_concurrent_requests', message: 'Too many concurrent requests for your plan.' } }); }
     return r(200, 'EL:' + b.text);
   }
   if (url === 'https://api.elevenlabs.io/v1/user/subscription') return r(200, { tier: 'starter', character_count: 4000, character_limit: 75000 });
   return undefined;
 } }), { ctx, nx, props } = br;
 const post = br.post;
+const batches = [], fa = ctx.UrlFetchApp.fetchAll;
+ctx.UrlFetchApp.fetchAll = reqs => { batches.push(reqs.filter(q => q.url.includes('elevenlabs')).length); return fa(reqs); };   // how many at once
 
 // ---- the column: setup adds Guide once
 nx.drop('meditation', 'Guide');
@@ -60,6 +63,18 @@ assert.strictEqual(Buffer.from(g.closing.clip, 'base64').toString(), 'EL:' + g.c
 assert.ok(g.lines.every((l, i) => i === 0 || l.at >= g.lines[i - 1].at) && g.lines.every(l => l.at >= 0 && l.at <= 0.9), 'in order, 0 to 0.9');
 assert.ok(g.cost > 0 && g.spend.calls >= 1 && g.quota.used === 4000, 'spend counted, plan shown');
 assert.ok(JSON.parse(props.VOICE_SPEND).today >= 1, 'counts toward the daily voice cap');
+
+// ---- 1.57.1: two at a time (Starter runs three at once; 1.57 sent all seven and was turned away), and busy ones retried
+assert.ok(batches.length >= 3 && batches.every(n => n <= 2), 'never more than two at once: ' + batches.join(','));
+el = []; elBusy = 3;
+g = ask();
+assert.ok(g.ok && g.lines.length === 6 && g.lines.every(l => l.clip) && g.closing.clip, 'busy clips asked for again: ' + JSON.stringify(g).slice(0, 200));
+assert.strictEqual(el.length, 10, 'seven clips and three asked again');
+assert.strictEqual(Buffer.from(g.lines[0].clip, 'base64').toString(), 'EL:' + g.lines[0].text, 'each in its place after the retry');
+elFail = [429, { status: 'too_many_concurrent_requests', message: 'Too many concurrent requests for your plan.' }];
+const busy = ask();
+assert.deepStrictEqual([busy.error, busy.detail], ['voice_busy', 'Too many concurrent requests for your plan.'], 'still busy after three rounds: said, with its words');
+elFail = null;
 
 // ---- the closing is always his line; lengths map to line counts; a long answer is trimmed to fit
 claudeReply = Object.assign({}, claudeReply, { closing: 'Return when you are ready.' });

@@ -83,7 +83,7 @@
       if (pageGone) throw err;
       var r = err && err.name === "AbortError" ? "timeout" : err && err.name === "TypeError" ? "dropped" : (err && err.code) || "error", fz = frozen(started, limit);
       var bg = document.hidden || lastHidden >= started ? " · in background" : fz ? " · app paused" : "";
-      if (err && typeof err === "object") { err.netEntry = note(action, started, r + bg); err.errEntry = errLog("bridge", action || "?", r + bg, (err.message && err.message !== r ? err.message + " · " : "") + (err.ncode ? "Notion " + err.ncode + " · " : "") + ((Date.now() - started) / 1000).toFixed(1) + " s"); }
+      if (err && typeof err === "object") { err.netEntry = note(action, started, r + bg); err.errEntry = errLog("bridge", action || "?", r + bg, (err.message && err.message !== r ? err.message + " · " : "") + (err.ncode ? "Notion " + err.ncode + " · " : "") + (typeof err.detail === "string" && /^(voice|ai)_/.test(r) ? err.detail.slice(0, 160) + " · " : "") + ((Date.now() - started) / 1000).toFixed(1) + " s"); }   /* 2.99.1: the service's own words for a voice or Claude refusal */
       netDay(started, true, fz);
       throw err;
     });

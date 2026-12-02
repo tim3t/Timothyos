@@ -99,6 +99,8 @@ const med = q => fetch(B + '&action=medmode&' + q).then(r => r.json());
   await until(async () => (await hud()).includes('SOUND ONLY TODAY'), 8000, 'sound only');
   assert.ok((await txt(p, '#toast')).includes("The spoken guide isn't available (the ElevenLabs plan's characters are used up). Sound only today."), await txt(p, '#toast'));
   assert.ok(await p.$eval('#obWin', e => e.classList.contains('ob-on')), 'the session carries on');
+  const elog = await p.evaluate(() => localStorage.getItem('tos.errlog.v1') || '');
+  assert.ok(/meditationguide/.test(elog) && /voice_no_credit/.test(elog) && /Sample words from the service\./.test(elog), 'the error log keeps the service\'s own words (2.99.1): ' + elog.slice(0, 300));
   await p.click('#obEnd'); await med('gfail=');
 
   // ---- an older bridge: SPOKEN GUIDE greyed, with what it needs

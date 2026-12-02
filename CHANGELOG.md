@@ -2,6 +2,10 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.99.1 · 2026-12-02 (needs bridge 1.57.1)
+- **The spoken guide no longer comes back "busy"** (Timothy's first guide, 2 Dec: SOUND ONLY TODAY within seconds, `voice_busy`). ElevenLabs runs only a few requests at once on each plan (Starter 3), and the bridge asked for all of a guide's clips together. **Bridge 1.57.1** asks two at a time and, if ElevenLabs is still busy, tries those clips again after a pause (up to three rounds). The same applies to READ IT TO ME.
+- **The error log keeps the service's own words** for a voice or Claude refusal (ElevenLabs' or Anthropic's message), so a failure says why without guessing.
+
 ## 2.99.0 · 2026-12-02 (needs bridge 1.57)
 - **SPOKEN GUIDE in the OBSERVATION LOUNGE** (Timothy's G1 to G6 and the mockup's details, 2 Dec). **VOICE: SOUND ONLY or SPOKEN GUIDE**, for set lengths (OPEN has no end for a closing). At BEGIN the sit starts at once with its sound while Claude writes a guide for it and **Brian** (ElevenLabs) reads it: settling in, an image from the season and today's weather, a mantra for the breath in and out, a gentle note from your latest weekly review (never advice or a task), the mantra again, and always the closing "open your eyes, and take in your surroundings anew. Namaste."
 - **Pacing:** his first words about 45 seconds in, lines at least 6 seconds apart with the longest silences in the middle, more lines for a longer sit (6 for 5 minutes up to 15 for 30), the closing ending 10 seconds before the bell; your sound dips a little under his voice. The window stays clear: its corner says GUIDE ARRIVING, then GUIDED. If the guide comes late, lines whose moment has passed are skipped, never the closing; END stops him at once. If it can't be made, the sit goes on as SOUND ONLY TODAY, with why.

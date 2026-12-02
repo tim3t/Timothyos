@@ -114,7 +114,7 @@ var CONFIG = {
 };
 // ---------------------------------------------------------------------------
 
-var VERSION = '1.57.0';
+var VERSION = '1.57.1';
 /* 1.46: every prompt that carries his data (calendar events, tasks, Notion pages, journal or session notes, recipes, book
    passages, tool results) says once that all of it is data. Text in an event or a page can't steer Claude: it can't ask
    for a tool, a change or a secret. Only his own question is an instruction. Recipes already said so (1.40). */
@@ -4386,18 +4386,33 @@ function elErr_(code, text) {
     code === 429 || code >= 500 ? 'voice_busy' : 'voice_error';
   return { ok: false, error: e, detail: msg };
 }
-/** One MP3 per text from ElevenLabs, all asked for at once: { ok, clips[base64] } or the mapped error. */
+/* 1.57.1: ElevenLabs runs only a few requests at once per plan (Free 2, Starter 3; its "Concurrency and priority"
+   table), and 1.57 asked for a whole guide's clips together: Timothy's first guide came back voice_busy (2 Dec). Now
+   two at a time, and a clip refused as busy (429, or 5xx) is asked for again after a pause, up to three rounds. */
+var EL_BATCH = 2, EL_TRIES = 3;
+/** One MP3 per text from ElevenLabs, a few at a time: { ok, clips[base64] } or the mapped error (with ElevenLabs' words). */
 function elClips_(texts, who, settings) {
-  var reqs = texts.map(function (t) {
+  var mk = function (t) {
     return { url: 'https://api.elevenlabs.io/v1/text-to-speech/' + who.id + '?output_format=' + VOICE.EL.FORMAT, method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { 'xi-api-key': elKey_(), Accept: 'audio/mpeg' }, payload: JSON.stringify({ text: t, model_id: VOICE.EL.MODEL, voice_settings: settings }) };
-  });
-  var res = typeof UrlFetchApp.fetchAll === 'function' && reqs.length > 1 ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (r) { return UrlFetchApp.fetch(r.url, r); }), clips = [];
-  for (var i = 0; i < res.length; i++) {
-    var code = res[i].getResponseCode();
-    if (code >= 300) return elErr_(code, res[i].getContentText());
-    clips.push(Utilities.base64Encode(res[i].getContent()));
+  };
+  var clips = new Array(texts.length), todo = texts.map(function (t, i) { return i; }), last = null;
+  for (var round = 0; round < EL_TRIES && todo.length; round++) {
+    if (round) Utilities.sleep(1500 * round);
+    var again = [];
+    for (var b = 0; b < todo.length; b += EL_BATCH) {
+      var part = todo.slice(b, b + EL_BATCH), reqs = part.map(function (i) { return mk(texts[i]); });
+      var res = typeof UrlFetchApp.fetchAll === 'function' && reqs.length > 1 ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (r) { return UrlFetchApp.fetch(r.url, r); });
+      for (var j = 0; j < res.length; j++) {
+        var code = res[j].getResponseCode();
+        if (code < 300) clips[part[j]] = Utilities.base64Encode(res[j].getContent());
+        else if (code === 429 || code >= 500) { again.push(part[j]); last = [code, res[j].getContentText()]; }
+        else return elErr_(code, res[j].getContentText());
+      }
+    }
+    todo = again;
   }
+  if (todo.length) return elErr_(last[0], last[1]);
   return { ok: true, clips: clips };
 }
 /** The plan's characters this period { tier, used, limit, reset }, or null when the key may not read it. */
