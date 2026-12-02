@@ -49,7 +49,7 @@ assert.strictEqual(get({ action: 'year', key, from: '2026-01-01T06:00:00.000Z', 
 
 // the queue not connected: the tasks still come, the queue says why
 nx.unshare('queue'); cache.tgen = 'x2';
-delete props.NOTION_QUEUE_SOURCE;
+{ const m = JSON.parse(props.NOTION_SOURCES || '{}'); delete m.NOTION_QUEUE_SOURCE; props.NOTION_SOURCES = JSON.stringify(m); }   // 1.56.1: the memos live together
 const y2 = get({ action: 'year', key, from: F, to: T });
 assert.ok(y2.ok && y2.done.length === 2 && y2.boughtError === 'notion_not_shared', JSON.stringify(y2));
 assert.deepStrictEqual(nx.refused().map(c => c.method + ' ' + c.path + ' ' + c.refused.slice(0, 20)), ['get /databases/' + nx.dbId('queue') + ' 404 object_not_found'],

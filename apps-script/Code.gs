@@ -114,7 +114,7 @@ var CONFIG = {
 };
 // ---------------------------------------------------------------------------
 
-var VERSION = '1.56.0';
+var VERSION = '1.56.1';
 /* 1.46: every prompt that carries his data (calendar events, tasks, Notion pages, journal or session notes, recipes, book
    passages, tool results) says once that all of it is data. Text in an event or a page can't steer Claude: it can't ask
    for a tool, a change or a secret. Only his own question is an instruction. Recipes already said so (1.40). */
@@ -396,6 +396,7 @@ function doPost(e) {
  */
 function setup() {
   var props = PropertiesService.getScriptProperties();
+  var tidied = 0; try { tidied = propsTidy_(); } catch (e) { /* reported below */ }   /* 1.56.1: first, so every check below finds the folded records */
   var key = props.getProperty('ACCESS_KEY');
   if (!key) {
     key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
@@ -452,6 +453,10 @@ function setup() {
     } catch (e) { console.log('Notion columns: could not check (' + e.message + ')'); }
   }
   var ai = aiKey_() ? aiSpend_() : null;
+  try {
+    var pc = Object.keys(props.getProperties() || {}).length;
+    console.log('Script Properties: ' + pc + (pc <= 50 ? ' (editable in Project Settings)' : ' (over 50: Project Settings shows them read-only)') + (tidied ? '; ' + tidied + ' old bridge records folded together' : ''));
+  } catch (e) { console.log('Script Properties: could not count (' + e.message + ')'); }
   try { console.log('AI voice: ' + voiceStatus_()); } catch (e) { console.log('AI voice: PROBLEM: ' + e.message); }
   console.log('Ask Claude: ' + (ai ? 'OK (questions ' + aiFast_() + ', THINK HARDER ' + AI.DEEP + '). This month $' + ai.usd.toFixed(2) + ', reminder at $' + ai.budget.toFixed(2) + (ai.cont ? ' (continued)' : '') + ' (' + ai.calls + ' calls)' : 'OFF. Add ANTHROPIC_API_KEY in Script Properties to turn it on'));
   console.log('Bridge version ' + VERSION + '. Can write to: ' + Object.keys(WRITABLE).filter(function (k) { return WRITABLE[k](); }).join(', ') + (n.ok ? ', Notion tasks' : '') + '.');
@@ -717,16 +722,31 @@ function notion_(method, path, payload) {
 }
 
 /** A database's data source ID, looked up once and remembered. */
+/* 1.56.1: every database's data source id is kept in one Script Property, NOTION_SOURCES ({memo: 'dbId:ds'}), not
+   one property each. Past 50 Script Properties, Apps Script's Project Settings turns read-only (Timothy, 2 Dec 2026:
+   he couldn't add a key). A memo still kept on its own (1.0 to 1.56) is folded in and removed when it's met. */
+function sourcesGet_(props) { try { var m = JSON.parse(props.getProperty('NOTION_SOURCES') || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
 function sourceFor_(dbIdRaw, memo) {
   var props = PropertiesService.getScriptProperties();
   var dbId = String(dbIdRaw || '').replace(/-/g, '');
-  var known = props.getProperty(memo);
+  var map = sourcesGet_(props), old = props.getProperty(memo);
+  if (old) { if (!map[memo]) map[memo] = old; props.setProperty('NOTION_SOURCES', JSON.stringify(map)); props.deleteProperty(memo); }
+  var known = map[memo];
   if (known && known.indexOf(dbId + ':') === 0) return known.split(':')[1];
   var db = notion_('get', '/databases/' + dbId);
   var ds = db.data_sources && db.data_sources[0] && db.data_sources[0].id;
   if (!ds) { var e = new Error('That database has no data source'); e.notion = 'notion_error'; throw e; }
-  props.setProperty(memo, dbId + ':' + ds);
+  map = sourcesGet_(props); map[memo] = dbId + ':' + ds;
+  props.setProperty('NOTION_SOURCES', JSON.stringify(map));
   return ds;
+}
+/** Setup's tidy (1.56.1): the old one-per-database memos and one-per-day cid records folded together, so the Script
+    Properties list stays well under the 50 Apps Script's settings page can edit. Returns how many it folded away. */
+function propsTidy_() {
+  var props = PropertiesService.getScriptProperties(), all = props.getProperties() || {}, map = sourcesGet_(props), n = 0;
+  Object.keys(all).forEach(function (k) { if (/^NOTION_[A-Z_]+_SOURCE$/.test(k)) { if (!map[k]) map[k] = all[k]; props.deleteProperty(k); n++; } });
+  if (n) props.setProperty('NOTION_SOURCES', JSON.stringify(map));
+  return n + cidTidy_();
 }
 function tasksSource_() { return sourceFor_(CONFIG.NOTION_TASKS_DATABASE, 'NOTION_TASKS_SOURCE'); }
 function datesSource_() { return sourceFor_(CONFIG.NOTION_DATES_DATABASE, 'NOTION_DATES_SOURCE'); }
@@ -783,12 +803,42 @@ function toTask_(pg) {
    Every new event, task, key date, queue item, inbox note, session, book, tarot reading and APIARY record carries
    the capture id (cid) the app gave it. Google's cache remembers each for 6 hours, so a retry soon after is answered
    with the first result; a reply lost as the iPad slept and sent again next morning used to be made a second time.
-   Now the bridge also keeps cid -> page (or event) id for 30 days in its own Script Properties, one entry per day
-   ('cids:YYYY-MM-DD', a second ':1' when a day passes 8,500 characters), and older days are dropped as new ones are
-   written. Nothing about the item itself is kept: only the two ids. A record the bridge can't read or write is no
+   Now the bridge also keeps cid -> page (or event) id for 30 days in its own Script Properties. 1.51 kept one entry
+   per day, which with the other properties passed the 50 Apps Script's settings page can edit (Timothy, 2 Dec 2026),
+   so 1.56.1 keeps one per month ('cids:YYYY-MM', a second ':1' when a month passes 8,500 characters): this month and
+   last, older months dropped as new ones are written. The old daily entries are folded in by cidTidy_. Nothing about the item itself is kept: only the two ids. A record the bridge can't read or write is no
    reason to fail the write: it falls back to the 6-hour cache as before. */
 var CID_DAYS = 30;
 function cidDay_(d) { return Utilities.formatDate(d || new Date(), 'UTC', 'yyyy-MM-dd'); }
+function cidMonth_(d) { return cidDay_(d).slice(0, 7); }
+/** Puts { kind:cid: id } entries into this month's record (and its overflow); returns nothing. */
+function cidPut_(props, all, month, entries) {
+  var keys = Object.keys(entries);
+  for (var i = 0; i < 20 && keys.length; i++) {
+    var name = 'cids:' + month + (i ? ':' + i : ''), m = {}, added = 0;
+    try { m = JSON.parse(all[name] || '{}'); } catch (x) { m = {}; }
+    while (keys.length) {
+      var k = keys[0]; m[k] = entries[k];
+      if (JSON.stringify(m).length > 8500 && Object.keys(m).length > 1) { delete m[k]; break; }
+      keys.shift(); added++;
+    }
+    if (added) { all[name] = JSON.stringify(m); props.setProperty(name, all[name]); }   /* a full one is left as it is */
+  }
+}
+/** The daily records of 1.51 to 1.56 folded into monthly ones, and dropped; returns how many were folded. */
+function cidTidy_() {
+  try {
+    var props = PropertiesService.getScriptProperties(), all = props.getProperties() || {}, cut = cidDay_(new Date(Date.now() - CID_DAYS * 86400000)), n = 0, by = {};
+    Object.keys(all).forEach(function (k) {
+      var d = /^cids:(\d{4}-\d\d-\d\d)(:\d+)?$/.exec(k);
+      if (!d) return;
+      if (d[1] >= cut) { var m = {}; try { m = JSON.parse(all[k] || '{}'); } catch (x) { m = {}; } by[d[1].slice(0, 7)] = Object.assign(by[d[1].slice(0, 7)] || {}, m); }
+      props.deleteProperty(k); delete all[k]; n++;
+    });
+    Object.keys(by).forEach(function (mo) { cidPut_(props, all, mo, by[mo]); });
+    return n;
+  } catch (x) { return 0; }
+}
 function cidFind_(kind, cid) {
   try {
     var all = PropertiesService.getScriptProperties().getProperties() || {}, k = kind + ':' + cid;
@@ -798,14 +848,11 @@ function cidFind_(kind, cid) {
 }
 function cidKeep_(kind, cid, id) {
   try {
-    var props = PropertiesService.getScriptProperties(), all = props.getProperties() || {}, cut = cidDay_(new Date(Date.now() - CID_DAYS * 86400000)), day = cidDay_();
-    Object.keys(all).forEach(function (n) { if (n.indexOf('cids:') === 0 && n.slice(5, 15) < cut) props.deleteProperty(n); });
-    for (var i = 0; i < 20; i++) {
-      var name = 'cids:' + day + (i ? ':' + i : ''), m = JSON.parse(all[name] || '{}');
-      m[kind + ':' + cid] = id;
-      var text = JSON.stringify(m);
-      if (text.length <= 8500 || !all[name]) { props.setProperty(name, text); return; }
-    }
+    var props = PropertiesService.getScriptProperties(), all = props.getProperties() || {}, cut = cidMonth_(new Date(Date.now() - CID_DAYS * 86400000)), e = {};
+    if (Object.keys(all).some(function (n) { return /^cids:\d{4}-\d\d-\d\d/.test(n); })) { cidTidy_(); all = props.getProperties() || {}; }
+    Object.keys(all).forEach(function (n) { if (n.indexOf('cids:') === 0 && n.slice(5, 12) < cut) { props.deleteProperty(n); delete all[n]; } });
+    e[kind + ':' + cid] = id;
+    cidPut_(props, all, cidMonth_(), e);
   } catch (x) { /* the 6-hour cache still covers a quick retry */ }
 }
 /** The page a cid already made, if the 30-day record has it and Notion still answers for it; null otherwise. */

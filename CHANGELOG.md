@@ -2,6 +2,10 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.98.1 · 2026-12-02 (needs bridge 1.56.1)
+- **Script Properties stay editable** (Timothy, 2 Dec: Project Settings had turned read-only, so the ElevenLabs key couldn't be added). Since 1.51 the bridge kept a record of capture IDs as one Script Property per day, beside one per Notion database; together they passed the 50 that Apps Script's settings page can edit.
+- **Bridge 1.56.1:** the capture-ID record is kept per month, and the database memos in one property (`NOTION_SOURCES`). **setup** folds the old entries together first and logs `Script Properties: N (editable in Project Settings)`; nothing is lost, and a retried capture is still recognised. Includes 1.56's ElevenLabs voice.
+
 ## 2.98.0 · 2026-12-02 (needs bridge 1.56)
 - **The Morning Briefing is read by ElevenLabs' Matilda** (Timothy's choice, 2 Dec). OpenAI is shutting down the voice model Bridge used (gpt-4o-mini-tts) on **6 January 2027**, and its replacement only works over a live connection the Google bridge can't hold. ElevenLabs takes the same kind of request, so READ IT TO ME works as before: made on this iPad's first tap, kept on the iPad, Moira when the AI voice can't. The Ship's Year is read the same way.
 - **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** shows **AI voice: Matilda (ElevenLabs)** and the plan's characters used this period (and when it renews). A bridge still on OpenAI says plainly that its voice retires on 6 January.

@@ -120,7 +120,7 @@ const list = get({ action: 'reviews', key });
 console.log('reviews list:', list.reviews.map(r => r.week + ' ' + r.title));
 assert.deepStrictEqual(list.reviews.map(r => r.week), ['2026-10-05', '2026-09-28'], 'newest first');
 assert.strictEqual(list.reviews[0].nextFocus, 'Hive winter prep, then rest');
-nx.unshare('reviews'); ctx.PropertiesService.getScriptProperties().deleteProperty('NOTION_REVIEWS_SOURCE'); cache['rgen'] = 'x';
+nx.unshare('reviews'); { const sp = ctx.PropertiesService.getScriptProperties(), m = JSON.parse(sp.getProperty('NOTION_SOURCES') || '{}'); delete m.NOTION_REVIEWS_SOURCE; sp.setProperty('NOTION_SOURCES', JSON.stringify(m)); } cache['rgen'] = 'x';
 const ns = get(W);
 console.log('reviews not connected -> week still works:', ns.ok, ns.reviewsError, '| save:', post({ key, action: 'savereview', review: R }).error);
 assert.ok(ns.ok && ns.reviewsError === 'notion_not_shared');

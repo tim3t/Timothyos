@@ -1122,6 +1122,7 @@ Everything the app keeps on this iPad goes into one file you keep (with PROFILE 
 |---|---|
 | No Morning Briefing on the Bridge | **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** says why: ASK isn't set up, or it's turned off. Before 06:00 there's only yesterday's |
 | The briefing says **NOT COMPILED** | The reason is underneath. **COMPILE NOW** tries again; it also tries on its own a few minutes later |
+| **Project Settings shows Script Properties read-only** ("more than 50 properties") | Paste the latest bridge code and run **setup**: it folds the bridge's own records together (the log says `Script Properties: N (editable in Project Settings)`). Reload Project Settings and add your key |
 | READ IT TO ME uses Moira, not the AI voice | **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** says why (no `ELEVENLABS_API_KEY`, AI voice turned off, ElevenLabs refused the key or the plan's characters are used up). **TEST AI VOICE** checks it, and the **VOICE LOG** below it shows each step. A new briefing (REFRESH) tries the AI voice again |
 | "Ask paused at this month's reminder" | **CONTINUE THIS MONTH** carries on to the Console limit, or wait for the 1st |
 | "Claude Console credit is used up" | Add credit at platform.claude.com (keep auto-reload off) |
