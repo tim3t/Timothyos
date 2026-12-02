@@ -114,7 +114,7 @@ var CONFIG = {
 };
 // ---------------------------------------------------------------------------
 
-var VERSION = '1.56.1';
+var VERSION = '1.57.0';
 /* 1.46: every prompt that carries his data (calendar events, tasks, Notion pages, journal or session notes, recipes, book
    passages, tool results) says once that all of it is data. Text in an event or a page can't steer Claude: it can't ask
    for a tool, a change or a secret. Only his own question is an instruction. Recipes already said so (1.40). */
@@ -124,7 +124,7 @@ var TASK_STATUSES = ['⬜ To Do', '🔄 In Progress', '✅ Done', '🚫 Blocked'
 var TASK_PRIORITIES = ['🔴 High', '🟡 Medium', '🟢 Low'];
 function capabilities_() {
   var props = PropertiesService.getScriptProperties();
-  return ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup'].concat(props.getProperty('NOTION_TOKEN') ? ['tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('HEALTH_KEY') ? ['healthkey'] : [], logPin_() ? ['logpin'] : [], logPin_().indexOf('-') > -1 ? ['logcode'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('LOG_SEARCH_READY') === '1' ? ['logsearch'] : [], props.getProperty('ANTHROPIC_API_KEY') ? ['ask', 'brief', 'shipsyear', 'inboxsort'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('NOTION_TOKEN') ? ['logask', 'sessionprep', 'tarotsuggest', 'sessionsuggest', 'mealplan', 'mealimport'] : [], props.getProperty('YNAB_TOKEN') ? ['ledger'] : [], voiceProvider_() ? ['voice'] : [], voiceProvider_() === 'elevenlabs' ? ['voiceel'] : []);
+  return ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup'].concat(props.getProperty('NOTION_TOKEN') ? ['tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('HEALTH_KEY') ? ['healthkey'] : [], logPin_() ? ['logpin'] : [], logPin_().indexOf('-') > -1 ? ['logcode'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('LOG_SEARCH_READY') === '1' ? ['logsearch'] : [], props.getProperty('ANTHROPIC_API_KEY') ? ['ask', 'brief', 'shipsyear', 'inboxsort'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('NOTION_TOKEN') ? ['logask', 'sessionprep', 'tarotsuggest', 'sessionsuggest', 'mealplan', 'mealimport'] : [], props.getProperty('YNAB_TOKEN') ? ['ledger'] : [], voiceProvider_() ? ['voice'] : [], voiceProvider_() === 'elevenlabs' ? ['voiceel'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('ELEVENLABS_API_KEY') ? ['meditationguide'] : []);
 }
 var MAX_RANGE_DAYS = 62;
 var CACHE_SECONDS = 120;
@@ -355,6 +355,7 @@ function doPost(e) {
     if (body.action === 'upkeepremove') return json_(upkeepRemove_(String(body.id || '')));
     if (body.action === 'meditationsave') return json_(meditationSave_(body.session));
     if (body.action === 'meditationremove') return json_(meditationRemove_(String(body.id || '')));
+    if (body.action === 'meditationguide') return json_(meditationGuide_(body));
     if (body.action === 'sickbaysave') return json_(sickbaySave_(body.item));
     if (body.action === 'sickbayremove') return json_(sickbayRemove_(String(body.id || '')));
     if (body.action === 'mealsave') return json_(mealSave_(body.meal));
@@ -441,6 +442,7 @@ function setup() {
   console.log('Notion upkeep: ' + upkeepStatus_());
   console.log('Notion sickbay: ' + sickbayStatus_());
   console.log('Notion meditation: ' + meditationStatus_());
+  if (props.getProperty('NOTION_TOKEN')) { try { console.log('Meditation Guide column: ' + guideColumn_()); } catch (e) { console.log('Meditation Guide column: not yet (' + (e.notion || e.message) + ')'); } }
   console.log('Notion meals and dinners: ' + mealsStatus_());
   console.log('Profile sync: ' + profileStatus_());
   try { console.log('Weekly Notion export: ' + exportSetup_()); } catch (e) { console.log('Weekly Notion export: could not check (' + e.message + ')'); }
@@ -986,7 +988,7 @@ function schemaSpec_() {
     { key: 'dinners', name: 'Dinners', src: dinnersSource_, need: [['Dinner', 'title'], ['Date', 'date'], ['Status', 'select'], ['Kind', 'select'], ['Meal', 'relation'], ['Note', 'rich_text']] },
     { key: 'upkeep', name: 'Upkeep', src: upkeepSource_, need: [['Name', 'title'], ['Category', 'rich_text'], ['Every', 'number'], ['Unit', 'select'], ['Last Done', 'date'], ['Last Reading', 'number'], ['Reading', 'number'], ['History', 'rich_text'], ['App ID', 'rich_text']] },
     { key: 'sickbay', name: 'Sickbay', src: sickSource_, need: [['Name', 'title'], ['Kind', 'select'], ['Date', 'date'], ['Resting HR', 'number'], ['HRV', 'number'], ['Sleep (h)', 'number'], ['Steps', 'number'], ['Data', 'rich_text'], ['App ID', 'rich_text']] },
-    { key: 'meditation', name: 'Meditation', src: medSource_, need: [['Session', 'title'], ['Date', 'date'], ['Minutes', 'number'], ['Planned', 'number'], ['Breathing', 'select'], ['Sound', 'select'], ['Calm', 'number'], ['Note', 'rich_text'], ['App ID', 'rich_text']] },
+    { key: 'meditation', name: 'Meditation', src: medSource_, need: [['Session', 'title'], ['Date', 'date'], ['Minutes', 'number'], ['Planned', 'number'], ['Breathing', 'select'], ['Sound', 'select'], ['Calm', 'number'], ['Note', 'rich_text'], ['App ID', 'rich_text'], ['Guide', 'rich_text']] },   // Guide: 1.57, added by setup
     { key: 'sessions', name: 'Session Notes', src: sessionsSource_, need: [['Session', 'title'], ['Type', 'select'], ['Date', 'date'], ['Where', 'select'], ['Topics', 'multi_select'], ['Arriving', 'number'], ['Leaving', 'number'], ['Felt', 'select'], ['Next Session', 'date'], ['Data', 'rich_text']].concat(t(vals(SES_TEXT), 'rich_text')) }
   ];
 }
@@ -2624,7 +2626,22 @@ function toMed_(pg) {
   var p = pg.properties || {}, num = function (x) { return x && typeof x.number === 'number' ? x.number : null; };
   return { id: plain_(p['App ID'] && p['App ID'].rich_text) || pg.id, page: pg.id, at: (p.Date && p.Date.date && p.Date.date.start) || null,
     min: num(p.Minutes), plan: num(p.Planned), br: medKey_(MED_BREATH, sel_(p.Breathing)), snd: medKey_(MED_SOUND, sel_(p.Sound)),
-    calm: num(p.Calm), note: plain_(p.Note && p.Note.rich_text) };
+    calm: num(p.Calm), note: plain_(p.Note && p.Note.rich_text), mantra: medMantra_(plain_(p.Guide && p.Guide.rich_text)) };
+}
+/* 1.57: a guided sit keeps its guide in the Guide column, "Mantra: ...\nTheme: ...\n\n" then the spoken lines. */
+function medMantra_(g) { var m = /^Mantra: (.+)$/m.exec(String(g || '')); return m ? m[1].slice(0, 120) : null; }
+function medGuideCol_(fresh) {
+  var c = CacheService.getScriptCache(), hit = !fresh && c.get('medguide'); if (hit) return hit === '1';
+  var have = !!(notion_('get', '/data_sources/' + medSource_()).properties || {}).Guide;
+  c.put('medguide', have ? '1' : '0', 600); return have;
+}
+/** Setup (1.57): the Guide column on Meditation, added once (Timothy agreed, G6, 2 Dec 2026). */
+function guideColumn_() {
+  var ds = medSource_(), c = (notion_('get', '/data_sources/' + ds).properties || {}).Guide;
+  if (c) return c.type === 'rich_text' ? 'OK (Guide is there)' : 'PROBLEM: a column named Guide is ' + c.type + ', not text. Rename it in Notion, then run setup again';
+  notion_('patch', '/data_sources/' + ds, { properties: { Guide: { rich_text: {} } } });
+  CacheService.getScriptCache().remove('medguide');
+  return 'ADDED Guide (a text column); each guided sit keeps its mantra and lines there';
 }
 function meditation_(from) {
   var tz = Session.getScriptTimeZone(), floor = Utilities.formatDate(new Date(Date.now() - 400 * 864e5), tz, 'yyyy-MM-dd');
@@ -2643,11 +2660,12 @@ function medFind_(key) { return queryAll_(medSource_(), { property: 'App ID', ri
 function meditationSave_(m) {
   m = m || {};
   var key = String(m.id || ''), at = new Date(String(m.at || '')), min = Number(m.min), plan = Number(m.plan), note = String(m.note || '').trim();
-  var calm = m.calm === null || m.calm === undefined || m.calm === '' ? null : Number(m.calm);
+  var calm = m.calm === null || m.calm === undefined || m.calm === '' ? null : Number(m.calm), guide = String(m.guide || '').trim();
   if (!MED_ID.test(key) || isNaN(at.getTime()) || Math.abs(at.getTime() - Date.now()) > 400 * 864e5 || !(min >= 0 && min <= 600 && Math.round(min) === min) ||
-    !(plan >= 0 && plan <= 600 && Math.round(plan) === plan) || !MED_BREATH[m.br] || !MED_SOUND[m.snd] || (calm !== null && [1, 2, 3, 4, 5].indexOf(calm) === -1) || note.length > 1000) return { ok: false, error: 'bad_request' };
+    !(plan >= 0 && plan <= 600 && Math.round(plan) === plan) || !MED_BREATH[m.br] || !MED_SOUND[m.snd] || (calm !== null && [1, 2, 3, 4, 5].indexOf(calm) === -1) || note.length > 1000 || guide.length > 6000) return { ok: false, error: 'bad_request' };
   var props = { Session: { title: rt_(MED_BREATH[m.br] + ' · ' + min + ' min') }, Date: { date: { start: at.toISOString() } }, Minutes: { number: min }, Planned: { number: plan },
     Breathing: { select: { name: MED_BREATH[m.br] } }, Sound: { select: { name: MED_SOUND[m.snd] } }, Calm: { number: calm }, Note: { rich_text: note ? rt_(note) : [] }, 'App ID': { rich_text: rt_(key) } };
+  if (guide) { try { if (medGuideCol_(false)) props.Guide = { rich_text: rtLong_(guide) }; } catch (x) { /* saved without it */ } }   /* 1.57: only once setup has added the column */
   var lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -2669,6 +2687,79 @@ function meditationRemove_(key) {
   } finally {
     lock.releaseLock();
   }
+}
+/* ---------- OBSERVATION LOUNGE: SPOKEN GUIDE (1.57, Timothy's G1 to G6 and the mockup's details, 2 Dec 2026) ----------
+   At BEGIN the app asks for a guide: Claude writes the lines (with where each falls in the sit, from 0 to 0.9), a
+   mantra and a closing, from what the app sends (time, season, weather, the day's load) and what the bridge reads (his
+   latest weekly review, and his recent sits: calm, and the mantras to steer away from). Never the Captain's Log, never
+   health data. Brian (ElevenLabs) voices every line in the same request, slower and steadier than the briefing. The
+   app places the clips by their real length; the closing always ends with his line. Needs ANTHROPIC_API_KEY and
+   ELEVENLABS_API_KEY (capability meditationguide). */
+var GUIDE = { LINES: { 5: 6, 10: 8, 15: 11, 20: 12, 30: 15 }, MAX_LINE: 260, MAX_CHARS: 3200,
+  END: 'open your eyes, and take in your surroundings anew. Namaste.',
+  CLOSE: 'And now, as we conclude, let the phrase go. Open your eyes, and take in your surroundings anew. Namaste.',
+  SETTINGS: { stability: 0.7, similarity_boost: 0.75, speed: 0.85, style: 0 } };
+var GUIDE_RULES = [
+  "You write a short guided meditation for Timothy, read aloud by a calm voice over soft ambient sound in the OBSERVATION LOUNGE of TimothyOS, his personal dashboard.",
+  "Answer with one JSON object and nothing else, shaped {\"mantra\": \"...\", \"theme\": \"...\", \"lines\": [{\"at\": 0, \"text\": \"...\"}], \"closing\": \"...\"}.",
+  "lines: exactly the number of lines asked for, in order. at is where each line falls in the sit, from 0 (the start) to 0.9; the first is 0; spread them so the silences are longest in the middle.",
+  "Each line is one to three short sentences, under 200 characters, in plain words a voice reads well: no lists, no figures, no symbols, no emoji, no em dashes, no stage directions, no pause markers. Speak to him as you; never name him.",
+  "Shape: settle in; one image from the season and today's weather; introduce the mantra (under eight words, one part for the breath in and one for the breath out); return to it later; one gentle note from his week, drawn from the review (never advice, never a task, never a deadline); the mantra once more; then begin to come back to the room.",
+  "The app shows the breathing pattern on screen: never count breaths or seconds aloud. For QUIET SIT, invite the breath to come and go on its own.",
+  "theme: three to six words naming today's thread. Choose a mantra and theme unlike the recent ones listed.",
+  "closing: one or two sentences that let the mantra go, ending exactly with: open your eyes, and take in your surroundings anew. Namaste.",
+  AI_DATA_RULE
+].join('\n');
+function guideText_(v, n) { return String(v || '').replace(/[\u2013\u2014]/g, ', ').replace(/\s+/g, ' ').trim().slice(0, n); }
+function meditationGuide_(body) {
+  if (!aiKey_() || !elKey_()) return { ok: false, error: 'guide_not_configured' };
+  var len = Number(body.len), n = GUIDE.LINES[len];
+  if (!n || !MED_BREATH[body.br] || !MED_SOUND[body.snd]) return { ok: false, error: 'bad_request' };
+  var spend = aiSpend_();
+  if (aiPaused_(spend)) return { ok: false, error: 'ai_budget', spend: spend };
+  var vs = voiceSpend_();
+  if (vs.today >= VOICE.PER_DAY) return { ok: false, error: 'voice_daily_cap' };
+  var c = body.ctx || {}, ctx = ['NOW: ' + (guideText_(c.when, 120) || 'unknown'), 'WEATHER: ' + (guideText_(c.weather, 160) || 'unknown'), 'TODAY: ' + (guideText_(c.day, 200) || 'unknown'),
+    'THE SIT: ' + len + ' minutes, ' + MED_BREATH[body.br] + (body.br === 'quiet' ? '' : ' breathing') + ', sound: ' + MED_SOUND[body.snd]];
+  try {
+    var rv = (reviews_(2).reviews || [])[0];
+    if (rv) ctx.push('HIS LATEST WEEKLY REVIEW (week of ' + rv.week + '): intent lines: ' + (guideText_(rv.intents, 400) || 'none') + '; went well: ' + (guideText_(rv.wentWell, 400) || 'none') + '; next focus: ' + (guideText_(rv.nextFocus, 300) || 'none'));
+  } catch (x) { /* no review to draw on */ }
+  try {
+    var recent = (meditation_(Utilities.formatDate(new Date(Date.now() - 30 * 864e5), Session.getScriptTimeZone(), 'yyyy-MM-dd')).sessions || []).slice(0, 6);
+    if (recent.length) ctx.push('RECENT SITS (newest first): ' + recent.map(function (s) { return String(s.at).slice(0, 10) + ' ' + s.min + ' min' + (s.calm ? ', calm ' + s.calm + ' of 5' : '') + (s.mantra ? ', mantra "' + s.mantra + '"' : ''); }).join('; '));
+  } catch (x) { /* none to draw on */ }
+  var model = AI.SUMMARY, payload = { model: model, max_tokens: 2000, system: GUIDE_RULES, output_config: { effort: AI.FAST_EFFORT },
+    messages: [{ role: 'user', content: ctx.join('\n') + '\n\nTASK\nWrite the guide: exactly ' + n + ' lines, then the closing.' }] };
+  var betas = [];
+  if (/^claude-(sonnet-5-5|opus-5-5)/.test(model)) { payload.fallbacks = 'default'; betas.push('server-side-fallback-2026-07-01'); }
+  var res;
+  try { res = claude_(payload, betas); } catch (e) {
+    if (!e.ai) throw e;
+    return { ok: false, error: e.ai, detail: String(e.message).slice(0, 300), spend: aiSpend_() };
+  }
+  var served = res.model || model, u = res.usage || {}, cost = aiCost_(served, u);
+  aiAddSpend_(cost);
+  aiLogAdd_({ t: new Date().toISOString(), mode: 'guide', model: served, steps: 1, in: u.input_tokens || 0, out: u.output_tokens || 0,
+    cw: u.cache_creation_input_tokens || 0, cr: u.cache_read_input_tokens || 0, usd: Math.round(cost * 100000) / 100000, unknown: aiPrice_(served) ? undefined : true });
+  var text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(), g = null;
+  try { g = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (x) { g = null; }
+  if (!g || !Array.isArray(g.lines)) return { ok: false, error: 'ai_error', detail: 'no_guide', spend: aiSpend_() };
+  var lines = g.lines.map(function (l) { return { at: Math.max(0, Math.min(0.9, Number(l && l.at) || 0)), text: guideText_(l && l.text, GUIDE.MAX_LINE) }; })
+    .filter(function (l) { return l.text; }).sort(function (a, b) { return a.at - b.at; }).slice(0, n + 2);
+  var closing = guideText_(g.closing, GUIDE.MAX_LINE);
+  if (!/open your eyes, and take in your surroundings anew\. Namaste\.$/i.test(closing)) closing = GUIDE.CLOSE;
+  if (!lines.length) return { ok: false, error: 'ai_error', detail: 'no_lines', spend: aiSpend_() };
+  var texts = lines.map(function (l) { return l.text; }).concat([closing]);
+  while (texts.join('').length > GUIDE.MAX_CHARS && lines.length > 1) { lines.splice(lines.length - 2, 1); texts = lines.map(function (l) { return l.text; }).concat([closing]); }
+  var who = elVoice_('guide'), v = elClips_(texts, who, GUIDE.SETTINGS);
+  if (!v.ok) return v;
+  var chars = texts.join('').length;
+  vs.calls = (vs.calls || 0) + 1; vs.chars = (vs.chars || 0) + chars; vs.today = (vs.today || 0) + 1;
+  PropertiesService.getScriptProperties().setProperty('VOICE_SPEND', JSON.stringify(vs));
+  return { ok: true, version: VERSION, mantra: guideText_(g.mantra, 120), theme: guideText_(g.theme, 80), voice: who.name, model: VOICE.EL.MODEL,
+    lines: lines.map(function (l, i) { return { at: l.at, text: l.text, clip: v.clips[i] }; }), closing: { text: closing, clip: v.clips[v.clips.length - 1] },
+    cost: Math.round(cost * 10000) / 10000, spend: aiSpend_(), quota: elQuota_() };
 }
 function meditationStatus_() {
   try { var n = queryAll_(medSource_(), null, 1).length; return 'OK (' + (n >= 100 ? '100+' : n) + (n === 1 ? ' session)' : ' sessions)'); }
@@ -4295,6 +4386,20 @@ function elErr_(code, text) {
     code === 429 || code >= 500 ? 'voice_busy' : 'voice_error';
   return { ok: false, error: e, detail: msg };
 }
+/** One MP3 per text from ElevenLabs, all asked for at once: { ok, clips[base64] } or the mapped error. */
+function elClips_(texts, who, settings) {
+  var reqs = texts.map(function (t) {
+    return { url: 'https://api.elevenlabs.io/v1/text-to-speech/' + who.id + '?output_format=' + VOICE.EL.FORMAT, method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'xi-api-key': elKey_(), Accept: 'audio/mpeg' }, payload: JSON.stringify({ text: t, model_id: VOICE.EL.MODEL, voice_settings: settings }) };
+  });
+  var res = typeof UrlFetchApp.fetchAll === 'function' && reqs.length > 1 ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (r) { return UrlFetchApp.fetch(r.url, r); }), clips = [];
+  for (var i = 0; i < res.length; i++) {
+    var code = res[i].getResponseCode();
+    if (code >= 300) return elErr_(code, res[i].getContentText());
+    clips.push(Utilities.base64Encode(res[i].getContent()));
+  }
+  return { ok: true, clips: clips };
+}
 /** The plan's characters this period { tier, used, limit, reset }, or null when the key may not read it. */
 function elQuota_() {
   try {
@@ -4313,24 +4418,23 @@ function speak_(body, check) {
   if (!texts.length || texts.length > VOICE.MAX_CLIPS || chars > VOICE.MAX_CHARS) return { ok: false, error: 'bad_request' };
   var sp = voiceSpend_();
   if (sp.today >= VOICE.PER_DAY) return { ok: false, error: 'voice_daily_cap' };
-  var el = provider === 'elevenlabs', who = el ? elVoice_('brief') : { id: VOICE.OPENAI.NAME, name: 'Nova' }, reqs;
+  var el = provider === 'elevenlabs', who = el ? elVoice_('brief') : { id: VOICE.OPENAI.NAME, name: 'Nova' }, clips;
   if (el) {
-    reqs = texts.map(function (t) {
-      return { url: 'https://api.elevenlabs.io/v1/text-to-speech/' + who.id + '?output_format=' + VOICE.EL.FORMAT, method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-        headers: { 'xi-api-key': elKey_(), Accept: 'audio/mpeg' }, payload: JSON.stringify({ text: t, model_id: VOICE.EL.MODEL, voice_settings: VOICE.EL.SETTINGS }) };
-    });
+    var v = elClips_(texts, who, VOICE.EL.SETTINGS);
+    if (!v.ok) return v;
+    clips = v.clips;
   } else {
-    reqs = texts.map(function (t) {
+    var reqs = texts.map(function (t) {
       return { url: 'https://api.openai.com/v1/audio/speech', method: 'post', contentType: 'application/json', muteHttpExceptions: true,
         headers: { Authorization: 'Bearer ' + voiceKey_() }, payload: JSON.stringify({ model: VOICE.OPENAI.MODEL, voice: VOICE.OPENAI.NAME, input: t, instructions: VOICE.OPENAI.STYLE, response_format: 'mp3' }) };
     });
-  }
-  var res = typeof UrlFetchApp.fetchAll === 'function' && reqs.length > 1 ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (r) { return UrlFetchApp.fetch(r.url, r); });
-  var clips = [];
-  for (var i = 0; i < res.length; i++) {
-    var code = res[i].getResponseCode();
-    if (code >= 300) return el ? elErr_(code, res[i].getContentText()) : voiceErr_(code, res[i].getContentText());
-    clips.push(Utilities.base64Encode(res[i].getContent()));
+    var res = typeof UrlFetchApp.fetchAll === 'function' && reqs.length > 1 ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (r) { return UrlFetchApp.fetch(r.url, r); });
+    clips = [];
+    for (var i = 0; i < res.length; i++) {
+      var code = res[i].getResponseCode();
+      if (code >= 300) return voiceErr_(code, res[i].getContentText());
+      clips.push(Utilities.base64Encode(res[i].getContent()));
+    }
   }
   var est = chars * (el ? VOICE.EL.USD_PER_CHAR : VOICE.OPENAI.USD_PER_CHAR);
   sp.usd = (sp.usd || 0) + (el ? 0 : est); sp.calls = (sp.calls || 0) + 1; sp.chars = (sp.chars || 0) + chars; sp.today = (sp.today || 0) + 1;
@@ -4346,18 +4450,19 @@ function voiceStatus_() {
   var provider = voiceProvider_(), props = PropertiesService.getScriptProperties();
   if (!provider) return voiceKey_() ? 'OFF. OpenAI\'s voice model shut down on 6 January 2027; add ELEVENLABS_API_KEY in Script Properties' : 'OFF. Add ELEVENLABS_API_KEY in Script Properties to read the briefing aloud';
   if (provider === 'elevenlabs') {
-    var own = props.getProperty('ELEVEN_VOICE_BRIEF');
-    if (own && VOICE_ID.test(own) && own !== VOICE.EL.VOICES.brief.id) {
+    ['brief', 'guide'].forEach(function (role) {   /* 1.57: the guide's voice too (ELEVEN_VOICE_GUIDE) */
+      var P = 'ELEVEN_VOICE_' + role.toUpperCase(), own = props.getProperty(P);
+      if (!own || !VOICE_ID.test(own) || own === VOICE.EL.VOICES[role].id) return;
       try {
         var r = UrlFetchApp.fetch('https://api.elevenlabs.io/v1/voices/' + own, { method: 'get', muteHttpExceptions: true, headers: { 'xi-api-key': elKey_() } });
         var nm = r.getResponseCode() < 300 ? String(JSON.parse(r.getContentText() || '{}').name || '').split(' - ')[0].slice(0, 40) : '';
-        if (nm) props.setProperty('ELEVEN_VOICE_BRIEF_NAME', nm);
+        if (nm) props.setProperty(P + '_NAME', nm);
       } catch (e) { /* the name stays as it was */ }
-    }
+    });
   }
   var vt = speak_({ texts: ['Bridge voice check.'] }, true);
   if (!vt.ok) return 'PROBLEM: ' + vt.error + (vt.detail ? ' (' + vt.detail + ')' : '');
-  if (provider === 'elevenlabs') return 'OK (ElevenLabs, ' + vt.voice + ', ' + vt.model + ')' + (vt.quota ? '. ' + vt.quota.used + ' of ' + vt.quota.limit + ' characters used this period' : '. Characters used: not readable with this key (allow User read access to show them)');
+  if (provider === 'elevenlabs') return 'OK (ElevenLabs, ' + vt.voice + ', ' + vt.model + '; the Lounge guide in ' + elVoice_('guide').name + (aiKey_() ? '' : ', once ANTHROPIC_API_KEY is set') + ')' + (vt.quota ? '. ' + vt.quota.used + ' of ' + vt.quota.limit + ' characters used this period' : '. Characters used: not readable with this key (allow User read access to show them)');
   return 'OK (OpenAI, ' + VOICE.OPENAI.NAME + ', ' + VOICE.OPENAI.MODEL + ', until 6 January 2027; add ELEVENLABS_API_KEY to move to ElevenLabs). About $' + vt.spend.usd.toFixed(2) + ' this month, estimated';
 }
 

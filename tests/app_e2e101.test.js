@@ -57,7 +57,7 @@ const habits = async () => (await fetch(B + '&action=habits&from=2026-11-01&to=2
 
   // ---- settings, kept
   await p.click('[data-obset="len"][data-v="0"]'); await p.click('[data-obset="br"][data-v="even"]'); await p.click('[data-obset="snd"][data-v="rain"]'); await p.click('[data-obset="bell"][data-v="five"]');
-  assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('tos.lounge.v1'))), { len: 0, br: 'even', snd: 'rain', bell: 'five', win: 'sights' });
+  assert.deepStrictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('tos.lounge.v1'))), { len: 0, br: 'even', snd: 'rain', bell: 'five', win: 'sights', voice: 'off' });
   assert.strictEqual(await txt(p, '#obClock'), '0:00', 'OPEN counts up');
 
   // ---- an open session: the ring, the words, FULL SCREEN, Standby held off

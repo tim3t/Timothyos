@@ -115,7 +115,7 @@ LOGOTHER = {"2026-10-01"}
 # LOG → SESSIONS (bridge 1.35): invented counseling sessions, behind the same code as the log.
 PROF = {"cap": 0, "items": {}, "rev": 0, "puts": [], "fail": ""}   # 2.54: profile sync (bridge 1.36), off unless profmode cap=1
 UPK = {"cap": 0, "items": [], "saves": [], "removes": [], "fail": ""}   # 2.54: Upkeep in Notion
-MED = {"cap": 0, "sessions": [], "saves": [], "removes": [], "reads": 0, "fail": ""}   # 2.96: OBSERVATION LOUNGE sessions in Notion (bridge 1.55)
+MED = {"cap": 0, "sessions": [], "saves": [], "removes": [], "reads": 0, "fail": "", "guide": 0, "gfail": "", "gslow": 0, "gasks": []}   # 2.99: guide = the meditationguide capability (bridge 1.57)   # 2.96: OBSERVATION LOUNGE sessions in Notion (bridge 1.55)
 # 2.59 (bridge 1.39): MEALS. ?action=mealmode&cap=1&seed=1 turns it on with invented meals and dinners around today.
 def _png(w, h):
     import zlib, struct, base64
@@ -541,8 +541,8 @@ class H(BaseHTTPRequestHandler):
             t0 = _dt.datetime.now(ZoneInfo("America/Chicago")).date()   # the browser tests' own day, not the server's UTC one
             HOL = [(t0 + _dt.timedelta(days=3), "Veterans Day"), (t0 + _dt.timedelta(days=10), "Daylight Saving Time ends"), (t0 + _dt.timedelta(days=40), "Thanksgiving Day")]
             body = {"ok": True, "version": VER["v"], "calendar": "Holidays in United States", "holidays": [{"date": d.isoformat(), "title": t} for d, t in HOL if q["from"] <= d.isoformat() <= q["to"]]}
-        elif q.get("action") == "ping": body = {"ok": True, "version": VER["v"], "capabilities": ["read", "create", "tasks", "dates", "done", "reviews", "reviewlog", "queue", "ask", "ledger", "log", "logpin", "logsearch", "logask", "habits", "library", "holidays", "tarot"] + (["logcode"] if CODE else []) + (["tarotbooks", "tarotsuggest"] if TB["on"] else []) + (["apiary"] if AP["on"] else []) + (["brief"] if BRIEF["cap"] else []) + ((["voice"] + (["voiceel"] if VOICE["el"] else [])) if VOICE["cap"] else []) + ["schema"] + (["year", "shipsyear"] if ASTRO["cap"] else []) + (["inbox", "inboxsort"] if INBOX["cap"] else []) + ((["science"] + (["sciencelog"] if SCI["log"] else [])) if SCI["cap"] else []) + (["sessions", "sessionsuggest", "sessionprep"] if SES["cap"] else []) + (["profile"] if PROF["cap"] else []) + (["upkeep"] if UPK["cap"] else []) + (["news"] if NEWS["cap"] else []) + (["meals", "mealplan", "recipes", "mealimport", "mealimg"] if MEAL["cap"] else []) + (["onthisday"] if OTD["cap"] else []) + (["export"] if EXPORT["cap"] else []) + (["backup"] if BKD["cap"] else []) + (["meditation"] if MED["cap"] else []), "calendars": cals()}
-        elif q.get("action") == "events": body = {"ok": True, "version": VER["v"], "capabilities": ["read", "create", "tasks", "dates", "done", "reviews", "reviewlog", "queue", "ask", "ledger", "log", "logpin", "logsearch", "logask", "habits", "library", "holidays", "tarot"] + (["logcode"] if CODE else []) + (["tarotbooks", "tarotsuggest"] if TB["on"] else []) + (["apiary"] if AP["on"] else []) + (["brief"] if BRIEF["cap"] else []) + ((["voice"] + (["voiceel"] if VOICE["el"] else [])) if VOICE["cap"] else []) + ["schema"] + (["year", "shipsyear"] if ASTRO["cap"] else []) + (["inbox", "inboxsort"] if INBOX["cap"] else []) + ((["science"] + (["sciencelog"] if SCI["log"] else [])) if SCI["cap"] else []) + (["sessions", "sessionsuggest", "sessionprep"] if SES["cap"] else []) + (["profile"] if PROF["cap"] else []) + (["upkeep"] if UPK["cap"] else []) + (["news"] if NEWS["cap"] else []) + (["meals", "mealplan", "recipes", "mealimport", "mealimg"] if MEAL["cap"] else []) + (["onthisday"] if OTD["cap"] else []) + (["export"] if EXPORT["cap"] else []) + (["backup"] if BKD["cap"] else []) + (["meditation"] if MED["cap"] else []), "calendars": cals(), "events": events(int(q["from"]), int(q["to"])) + CREATED}
+        elif q.get("action") == "ping": body = {"ok": True, "version": VER["v"], "capabilities": ["read", "create", "tasks", "dates", "done", "reviews", "reviewlog", "queue", "ask", "ledger", "log", "logpin", "logsearch", "logask", "habits", "library", "holidays", "tarot"] + (["logcode"] if CODE else []) + (["tarotbooks", "tarotsuggest"] if TB["on"] else []) + (["apiary"] if AP["on"] else []) + (["brief"] if BRIEF["cap"] else []) + ((["voice"] + (["voiceel"] if VOICE["el"] else [])) if VOICE["cap"] else []) + ["schema"] + (["year", "shipsyear"] if ASTRO["cap"] else []) + (["inbox", "inboxsort"] if INBOX["cap"] else []) + ((["science"] + (["sciencelog"] if SCI["log"] else [])) if SCI["cap"] else []) + (["sessions", "sessionsuggest", "sessionprep"] if SES["cap"] else []) + (["profile"] if PROF["cap"] else []) + (["upkeep"] if UPK["cap"] else []) + (["news"] if NEWS["cap"] else []) + (["meals", "mealplan", "recipes", "mealimport", "mealimg"] if MEAL["cap"] else []) + (["onthisday"] if OTD["cap"] else []) + (["export"] if EXPORT["cap"] else []) + (["backup"] if BKD["cap"] else []) + (["meditation"] if MED["cap"] else []) + (["meditationguide"] if MED["guide"] else []), "calendars": cals()}
+        elif q.get("action") == "events": body = {"ok": True, "version": VER["v"], "capabilities": ["read", "create", "tasks", "dates", "done", "reviews", "reviewlog", "queue", "ask", "ledger", "log", "logpin", "logsearch", "logask", "habits", "library", "holidays", "tarot"] + (["logcode"] if CODE else []) + (["tarotbooks", "tarotsuggest"] if TB["on"] else []) + (["apiary"] if AP["on"] else []) + (["brief"] if BRIEF["cap"] else []) + ((["voice"] + (["voiceel"] if VOICE["el"] else [])) if VOICE["cap"] else []) + ["schema"] + (["year", "shipsyear"] if ASTRO["cap"] else []) + (["inbox", "inboxsort"] if INBOX["cap"] else []) + ((["science"] + (["sciencelog"] if SCI["log"] else [])) if SCI["cap"] else []) + (["sessions", "sessionsuggest", "sessionprep"] if SES["cap"] else []) + (["profile"] if PROF["cap"] else []) + (["upkeep"] if UPK["cap"] else []) + (["news"] if NEWS["cap"] else []) + (["meals", "mealplan", "recipes", "mealimport", "mealimg"] if MEAL["cap"] else []) + (["onthisday"] if OTD["cap"] else []) + (["export"] if EXPORT["cap"] else []) + (["backup"] if BKD["cap"] else []) + (["meditation"] if MED["cap"] else []) + (["meditationguide"] if MED["guide"] else []), "calendars": cals(), "events": events(int(q["from"]), int(q["to"])) + CREATED}
         elif q.get("action") == "setversion": VER["v"] = q.get("v") or BV; body = {"ok": True, "v": VER["v"]}
         elif q.get("action") == "briefmode":
             for k in ("cap", "fail", "shape"):
@@ -612,7 +612,11 @@ class H(BaseHTTPRequestHandler):
             if "fail" in q: MED["fail"] = q["fail"]
             if "reset" in q: MED.update(sessions=[], saves=[], removes=[], reads=0, fail="")
             if "seed" in q: MED["sessions"][:] = json.loads(q["seed"])
-            body = {"ok": True, "sessions": MED["sessions"], "saves": MED["saves"], "removes": MED["removes"], "reads": MED["reads"]}
+            if "guide" in q: MED["guide"] = int(q["guide"])
+            if "gfail" in q: MED["gfail"] = q["gfail"]
+            if "gslow" in q: MED["gslow"] = int(q["gslow"])
+            if "reset" in q: MED.update(gasks=[])
+            body = {"ok": True, "sessions": MED["sessions"], "saves": MED["saves"], "removes": MED["removes"], "reads": MED["reads"], "gasks": MED["gasks"]}
         elif q.get("action") == "meditation" and MED["cap"]:
             MED["reads"] += 1
             body = {"ok": False, "error": MED["fail"]} if MED["fail"] else {"ok": True, "version": VER["v"], "from": q.get("from", ""), "sessions": sorted(MED["sessions"], key=lambda x: x["at"], reverse=True), "url": "https://www.notion.so/meditation"}
@@ -1010,6 +1014,13 @@ class H(BaseHTTPRequestHandler):
                 else:
                     MED["sessions"][:] = [x for x in MED["sessions"] if x["id"] != m["id"]] + [m]
                     body = {"ok": True, "version": VER["v"], "session": m}
+            elif act == "meditationguide" and MED["guide"]:
+                MED["gasks"].append({k: b.get(k) for k in ("len", "br", "snd", "ctx")})
+                if MED["gslow"]: import time; time.sleep(MED["gslow"] / 1000)
+                n = {5: 6, 10: 8, 15: 11, 20: 12, 30: 15}.get(b.get("len"))
+                if MED["gfail"]: body = {"ok": False, "error": MED["gfail"]}
+                elif not n: body = {"ok": False, "error": "bad_request"}
+                else: body = {"ok": True, "mantra": "Sample mantra, steady", "theme": "a sample theme", "voice": "Brian", "lines": [{"at": round(i / (n + 1), 3), "text": "Sample guide line %d." % (i + 1), "clip": SILENT_MP3} for i in range(n)], "closing": {"text": "Let the phrase go. Open your eyes, and take in your surroundings anew. Namaste.", "clip": SILENT_MP3}, "cost": 0.02}
             elif act == "meditationremove" and MED["cap"]:
                 MED["removes"].append(b.get("id")); MED["sessions"][:] = [x for x in MED["sessions"] if x["id"] != b.get("id")]; body = {"ok": True, "removed": b.get("id")}
             elif act == "upkeepremove" and UPK["cap"]:

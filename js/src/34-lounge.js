@@ -26,14 +26,18 @@
     var SND = { none: ["SILENCE", "Silence"], hum: ["ENGINE HUM", "Engine hum"], rain: ["SOFT RAIN", "Soft rain"], bowls: ["BOWLS", "Bowls"] };
     var BELLS = { ends: "START AND END", five: "EVERY 5 MIN", none: "NONE" };
     var WINS = { sights: "STARS AND SIGHTS", stars: "STARS ONLY" };
+    var VOICES = { off: "SOUND ONLY", guide: "SPOKEN GUIDE" };   /* 2.99: Brian reads a guide written for the sit */
+    var GD = { FIRST: 45, TAIL: 10, GAP: 6, DUCK: 0.45, WAIT_MS: 240000 };   /* seconds: the first line; the closing ends this far before the bell; least silence between lines */
     var WORDS_S = 60, HABIT_MIN = 5, KEEP_DAYS = 370, PEEK_MS = 5000;
     var SIGHT_FIRST = [4, 6], SIGHT_EVERY = [6, 15], SEEN_MS = 5000;   /* minutes; how long a sight's name shows */
-    var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends", win: "sights" }, lsGet(LS_LOUNGE) || {});
+    var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends", win: "sights", voice: "off" }, lsGet(LS_LOUNGE) || {});
+    if (!VOICES[cfg.voice]) cfg.voice = "off";
     if (LENS.indexOf(cfg.len) < 0) cfg.len = 15; if (!BR[cfg.br]) cfg.br = "box"; if (!SND[cfg.snd]) cfg.snd = "hum"; if (!BELLS[cfg.bell]) cfg.bell = "ends"; if (!WINS[cfg.win]) cfg.win = "sights";
-    var X = { run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, out: null, nodes: [], bowlT: 0, wake: null,
+    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, out: null, nodes: [], bowlT: 0, wake: null,
       data: lsGet(LS_LOUNGES), q: Array.isArray(lsGet(LS_LOUNGEQ)) ? lsGet(LS_LOUNGEQ) : [], err: null, inflight: false, flushing: false, retryT: 0, arm: null };
 
     function can() { return state.caps.indexOf("meditation") > -1; }
+    function canGuide() { return state.caps.indexOf("meditationguide") > -1; }
     function save() { lsSet(LS_LOUNGE, cfg); }
     function el(id) { return X.win && X.win.querySelector("#" + id); }
     function obClk(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + p2(s % 60); }
@@ -51,7 +55,7 @@
       if (!force && X.err && !X.err.write && Date.now() - X.err.at < FRESH_MS) return;
       X.inflight = true;
       api({ action: "meditation", from: ymd(addDays(new Date(), -KEEP_DAYS)) }).then(function (j) {
-        X.data = { fetched: Date.now(), sessions: (j.sessions || []).map(function (s) { return { id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: s.calm, note: s.note || "" }; }), url: j.url || "" };
+        X.data = { fetched: Date.now(), sessions: (j.sessions || []).map(function (s) { return { id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: s.calm, note: s.note || "", mantra: s.mantra || "" }; }), url: j.url || "" };
         lsSet(LS_LOUNGES, X.data);
         if (!X.err || !X.err.write) X.err = null;
         flush();
@@ -75,11 +79,11 @@
       if (X.flushing || !state.conn || !can() || !X.q.length) return;
       var s = X.q[0];
       X.flushing = true;
-      apiPost({ action: "meditationsave", session: { id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: s.calm == null ? null : s.calm, note: s.note || "" } }).then(function (j) {
+      apiPost({ action: "meditationsave", session: { id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: s.calm == null ? null : s.calm, note: s.note || "", guide: s.guide || "" } }).then(function (j) {
         X.flushing = false;
         if (!j.ok) throw { code: j.error || "bridge_error" };
         if (!X.data) X.data = { fetched: 0, sessions: [] };
-        X.data.sessions = X.data.sessions.filter(function (x) { return x.id !== s.id; }).concat([{ id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: s.calm, note: s.note || "" }]);
+        X.data.sessions = X.data.sessions.filter(function (x) { return x.id !== s.id; }).concat([{ id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: s.calm, note: s.note || "", mantra: s.mantra || "" }]);
         lsSet(LS_LOUNGES, X.data);
         if (X.q[0] === s) X.q.shift(); else X.q = X.q.filter(function (x) { return x !== s; });
         lsSet(LS_LOUNGEQ, X.q);
@@ -281,7 +285,8 @@
       el("obEnd").dataset.obact = X.obs ? "stopobs" : "end";
       el("obFull").textContent = X.big ? "EXIT FULL SCREEN" : "FULL SCREEN";
       var n = new Date();
-      el("obHud").innerHTML = "STARDATE " + esc(stardate(n)) + "<br>" + (X.run ? BR[X.run.br][0] + " · " + SND[X.run.snd][0] : "WARP 2 · CRUISING");
+      var gst = X.run && X.run.guide ? { arriving: "GUIDE ARRIVING", guided: "GUIDED", off: "SOUND ONLY TODAY" }[X.run.guide.st] : "";
+      el("obHud").innerHTML = "STARDATE " + esc(stardate(n)) + "<br>" + (X.run ? BR[X.run.br][0] + " · " + SND[X.run.snd][0] + (gst ? ' · <span class="ob-gst">' + gst + "</span>" : "") : "WARP 2 · CRUISING");
       var d = el("obDone");
       d.hidden = !X.done;
       if (!X.done) d.innerHTML = "";   /* the last session's line goes with it (a redraw would carry a typed field over) */
@@ -375,6 +380,76 @@
     }
     ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) { document.addEventListener(ev, function () { if (!fsEl() && X.big) fullOff(); }); });
 
+    /* ---- SPOKEN GUIDE (2.99, bridge 1.57): Brian reads a guide Claude wrote for this sit ----
+       Asked for at BEGIN; the session starts at once with its sound. When the clips land they're decoded and placed on
+       the audio clock by their real length (first line at 45 s, at least 6 s between lines, the closing ending 10 s
+       before the bell); a line whose moment has passed is skipped, the closing never is; the sound dips under the
+       voice. END, a timed end or leaving the station stops it. If anything fails: SOUND ONLY TODAY, and why. */
+    function guideCtx() {
+      var d = new Date(), mo = d.getMonth(), season = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][mo], out = {};
+      out.when = DOWL[d.getDay()].charAt(0) + DOWL[d.getDay()].slice(1).toLowerCase() + " " + hm(d) + ", " + (d.getDate() <= 10 ? "early" : d.getDate() <= 20 ? "mid" : "late") + " " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mo] + ", " + season;
+      try { var j = wxData(), c = j && j.current; if (c) out.weather = (wxText(c.weather_code) || "").toLowerCase() + ", " + Math.round(c.temperature_2m) + " F, wind " + Math.round(c.wind_speed_10m) + " mph"; } catch (e) { /* no weather */ }
+      try {
+        var t = dayEvents(visible(eventsFor(bridgeRange())), d).timed, left = t.filter(function (e) { return e._e > d; });
+        out.day = (t.length ? t.length + (t.length === 1 ? " timed event" : " timed events") + " today" : "nothing timed on the calendar today") + (left.length ? ", " + left.length + " still ahead, the next at " + hm(left[0]._s) : t.length ? ", none left" : "");
+      } catch (e) { /* no calendar */ }
+      return out;
+    }
+    function guideDecode(b64) {
+      return new Promise(function (ok, no) {
+        var a = audio(); if (!a) { no(new Error("no audio")); return; }
+        var bin = atob(b64), buf = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        try { var pr = a.decodeAudioData(buf.buffer, ok, no); if (pr && pr.then) pr.then(ok, no); } catch (e) { no(e); }
+      });
+    }
+    function guideOff(r, why) {
+      if (X.run !== r) return;
+      r.guide = { st: "off" }; chrome();
+      toast("The spoken guide isn't available (" + why + "). Sound only today.");
+    }
+    function guideWhy(err) {
+      var c = err && (err.code || err.message);
+      return c === "guide_not_configured" ? "the bridge needs its Claude and ElevenLabs keys" : c === "ai_budget" ? "Claude is paused at this month's reminder" : c === "voice_daily_cap" ? "today's 30 voice requests are used" :
+        c === "voice_no_credit" ? "the ElevenLabs plan's characters are used up" : c === "voice_unauthorized" ? "ElevenLabs didn't accept the key" : /^ai_/.test(c || "") ? "Claude couldn't write it just now" : describe(err);
+    }
+    function guideAsk(r) {
+      r.guide = { st: "arriving" };
+      apiPost({ action: "meditationguide", len: r.plan, br: r.br, snd: r.snd, ctx: guideCtx() }, GD.WAIT_MS).then(function (j) {
+        if (X.run !== r) return null;
+        if (!j || !j.ok) throw { code: (j && j.error) || "bridge_error" };
+        var items = (j.lines || []).map(function (l) { return { at: l.at, text: l.text, clip: l.clip }; }).concat([{ close: true, text: j.closing.text, clip: j.closing.clip }]);
+        return Promise.all(items.map(function (it) { return guideDecode(it.clip).then(function (b) { it.buf = b; return it; }); })).then(function (got) {
+          if (X.run !== r) return;
+          r.guide = { st: "guided", mantra: j.mantra || "", theme: j.theme || "", text: "Mantra: " + (j.mantra || "") + "\nTheme: " + (j.theme || "") + "\n\n" + got.map(function (it) { return it.text; }).join("\n") };
+          guidePlace(r, got);
+          chrome();
+        });
+      }).catch(function (err) { guideOff(r, guideWhy(err)); });
+    }
+    function guidePlace(r, items) {
+      var T = r.plan * 60, close = items[items.length - 1], cs = T - GD.TAIL - close.buf.duration, at = GD.FIRST, now = sat(), n = 0;
+      items.slice(0, -1).forEach(function (it, i) {
+        var d = it.buf.duration, want = i ? GD.FIRST + it.at * (cs - GD.FIRST - d) : GD.FIRST, st = Math.max(want, at);
+        if (st + d + GD.GAP > cs) return;   /* no room before the closing */
+        at = st + d + GD.GAP;
+        if (st < now + 0.5) return;   /* its moment has passed (the guide came late) */
+        guidePlay(st, it.buf); n++;
+      });
+      if (now < T - 1) guidePlay(Math.max(cs, now + 0.5), close.buf);   /* the closing, always */
+      r.guide.n = n;
+    }
+    function guidePlay(st, buf) {
+      var a = X.ac; if (!a) return;
+      if (!X.vg) { X.vg = a.createGain(); X.vg.gain.value = 1; X.vg.connect(a.destination); }
+      var src = a.createBufferSource(), when = a.currentTime + Math.max(0.05, st - sat());
+      src.buffer = buf; src.connect(X.vg); src.start(when); X.vsrc.push(src);
+      if (X.out) { try { X.out.gain.setTargetAtTime(GD.DUCK, Math.max(a.currentTime, when - 0.4), 0.25); X.out.gain.setTargetAtTime(1, when + buf.duration + 0.3, 0.6); } catch (e) { /* the sound stays as it is */ } }
+    }
+    function guideStop() {
+      X.vsrc.forEach(function (s) { try { s.stop(); } catch (e) { /* already done */ } });
+      X.vsrc = [];
+    }
+
     /* ---- a session ---- */
     function begin(len) {
       if (X.run) return;
@@ -385,6 +460,7 @@
       audio();
       if (X.run.bell !== "none") bell();
       soundStart(X.run.snd);
+      if (X.run.plan && cfg.voice === "guide" && canGuide() && state.conn) guideAsk(X.run);
       wakeOn();
       clearInterval(X.tk); X.tk = setInterval(obTick, 500);
       render(false); $("content").scrollTop = 0;   /* the window in view */
@@ -400,11 +476,12 @@
       var r = X.run; if (!r) return;
       var s = sat(), min = r.plan && !early ? r.plan : Math.floor(s / 60);
       X.run = null; clearInterval(X.tk);
-      soundStop(); wakeOff();
+      guideStop(); soundStop(); wakeOff();
       noteTouch();   /* the end counts as a touch: Standby (counted from BEGIN) would cover the question at once (2.98, CI) */
       if (r.bell !== "none") bell();
       if (min < 1) { X.done = null; if (X.big) fullOff(); toast("Under a minute: not kept"); render(false); return; }
-      var ses = { id: r.id, at: new Date(r.t0).toISOString(), min: min, plan: r.plan, br: r.br, snd: r.snd, calm: null, note: "", early: early };
+      var gd = r.guide && r.guide.st === "guided" ? r.guide : null;
+      var ses = { id: r.id, at: new Date(r.t0).toISOString(), min: min, plan: r.plan, br: r.br, snd: r.snd, calm: null, note: "", early: early, guide: gd ? gd.text : "", mantra: gd ? gd.mantra : "" };
       X.done = ses;
       put(ses);
       if (min >= HABIT_MIN) tickHabit(ymd(new Date(r.t0)));
@@ -414,7 +491,7 @@
       var s = X.done; if (!s) return;
       var n = el("obNote"), line = n ? n.value.trim().slice(0, 500) : "";
       X.done = null;
-      if (c || line) put({ id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: c || null, note: line });
+      if (c || line) put({ id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: c || null, note: line, guide: s.guide || "", mantra: s.mantra || "" });
       if (X.big) fullOff();
       toast(c ? "Saved · calm " + c : "Saved");
       render(false);
@@ -460,7 +537,7 @@
     }
     function chips(key, list, label) {
       return '<div class="ob-grp"><div class="ob-lab">' + label + '</div><div class="ob-chips">' + list.map(function (o) {
-        return '<button type="button" class="ob-chip" data-obset="' + key + '" data-v="' + o[0] + '" aria-pressed="' + (String(cfg[key]) === String(o[0])) + '"' + (X.run ? " disabled" : "") + ">" + o[1] + "</button>";
+        return '<button type="button" class="ob-chip" data-obset="' + key + '" data-v="' + o[0] + '" aria-pressed="' + (String(cfg[key]) === String(o[0]) && !o[2]) + '"' + (X.run || o[2] ? " disabled" : "") + ">" + o[1] + "</button>";
       }).join("") + "</div></div>";
     }
     function html() {
@@ -471,6 +548,9 @@
       if (X.q.length && can() && !X.err) h += '<div class="ob-msg">' + X.q.length + (X.q.length === 1 ? " session" : " sessions") + " on the way to Notion.</div>";
       h += '<div class="ob-stage"><div class="ob-slot" id="obSlot"></div><div class="ob-set">' +
         chips("len", LENS.map(function (m) { return [m, m ? m + (m === 5 ? " MIN" : "") : "OPEN"]; }), "HOW LONG") +
+        chips("voice", Object.keys(VOICES).map(function (k) { return [k, VOICES[k], k === "guide" && (!canGuide() || !cfg.len)]; }), "VOICE") +
+        (cfg.voice === "guide" || !canGuide() ? '<p class="ob-hint">' + (!canGuide() ? "SPOKEN GUIDE needs the Google bridge at 1.57 with its Claude and ElevenLabs keys." : !cfg.len ? "SPOKEN GUIDE needs a set length: OPEN has no end for the closing." :
+          "Brian reads a guide written for this sit, with silences between. The session starts at once; his first words come after about 45 seconds.") + "</p>" : "") +
         chips("br", BR_ORDER.map(function (k) { return [k, BR[k][0]]; }), "BREATHING") +
         chips("snd", Object.keys(SND).map(function (k) { return [k, SND[k][0]]; }), "SOUND") +
         chips("bell", Object.keys(BELLS).map(function (k) { return [k, BELLS[k]]; }), "BELLS") +
@@ -489,7 +569,7 @@
       h += '<div class="ob-lower"><div class="ob-weeks"><div class="ob-lab">EACH DAY · DEEPER BLUE, LONGER</div><div class="ob-cal">' +
         ["M", "T", "W", "T", "F", "S", "S"].map(function (x) { return '<i class="ob-d">' + x + "</i>"; }).join("") + cells + "</div></div>" +
         '<div class="ob-recent">' + (list.length ? list.slice(0, 6).map(function (s) {
-          var sd = new Date(s.at), what = (BR[s.br] || BR.quiet)[1], sub = [(SND[s.snd] || SND.none)[1]].concat(s.calm ? ["calm " + s.calm] : [], s.plan && s.min < s.plan ? ["ended early"] : [], s.note ? ["“" + s.note + "”"] : []).join(" · ");
+          var sd = new Date(s.at), what = (BR[s.br] || BR.quiet)[1], sub = [(SND[s.snd] || SND.none)[1]].concat(s.calm ? ["calm " + s.calm] : [], s.plan && s.min < s.plan ? ["ended early"] : [], s.mantra ? ["guided, “" + s.mantra + "”"] : [], s.note ? ["“" + s.note + "”"] : []).join(" · ");
           var armed = X.arm === s.id;
           return '<div class="ob-row"><span class="ob-when">' + dayWord(sd) + " " + hm(sd) + '</span><span class="ob-what">' + esc(what) + "<small>" + esc(sub) + '</small></span><span class="ob-min">' + s.min + " MIN</span>" +
             '<button type="button" class="ob-x' + (armed ? " on" : "") + '" data-obrm="' + esc(s.id) + '" aria-label="' + (armed ? "Tap again to remove this session" : "Remove this session") + '">' + (armed ? "REMOVE" : "✕") + "</button></div>";

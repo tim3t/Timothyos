@@ -119,11 +119,11 @@ elFail = [404, { status: 'voice_not_found', message: 'A voice with that id was n
 elFail = null;
 // setup: ElevenLabs, Matilda; a voice of his own in ELEVEN_VOICE_BRIEF is looked up by name and used
 ctx.setup();
-assert.ok(/^AI voice: OK \(ElevenLabs, Matilda, eleven_v4\)\. 1300 of 75000 characters used this period$/.test(voiceLine()), voiceLine());
+assert.ok(/^AI voice: OK \(ElevenLabs, Matilda, eleven_v4; the Lounge guide in Brian, once ANTHROPIC_API_KEY is set\)\. 1300 of 75000 characters used this period$/.test(voiceLine()), voiceLine());
 props.ELEVEN_VOICE_BRIEF = 'SampleVoice123'; sp.today = 0; props.VOICE_SPEND = JSON.stringify(sp);
 ctx.setup();
 assert.strictEqual(props.ELEVEN_VOICE_BRIEF_NAME, 'Sample Voice');
-assert.ok(/^AI voice: OK \(ElevenLabs, Sample Voice, eleven_v4\)/.test(voiceLine()), voiceLine());
+assert.ok(/^AI voice: OK \(ElevenLabs, Sample Voice, eleven_v4;/.test(voiceLine()), voiceLine());
 urls = []; assert.strictEqual(speak(['Hi.']).voice, 'Sample Voice'); assert.ok(urls[0].includes('/text-to-speech/SampleVoice123?'));
 props.ELEVEN_VOICE_BRIEF = '../bad'; urls = []; speak(['Hi.']); assert.ok(urls[0].includes('/XrExE9yKIg1WjnnlVkGX?'), 'a malformed id falls back to Matilda');
 delete props.ELEVEN_VOICE_BRIEF;

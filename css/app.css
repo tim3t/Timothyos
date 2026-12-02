@@ -3800,3 +3800,4 @@ body:has(.ob-win.ob-big) { overflow: hidden; }
 .ob-seen.ob-sn { opacity: 1; }
 .ob-go.ob-alt { background: transparent; color: var(--fg); border: 1px solid var(--line); }
 .ob-hint { margin: 0; color: var(--dim); font-size: var(--t-sub); }
+.ob-gst { color: var(--hero); }
