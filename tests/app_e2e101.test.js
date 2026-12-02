@@ -104,6 +104,8 @@ const habits = async () => (await fetch(B + '&action=habits&from=2026-11-01&to=2
   await p.clock.setSystemTime(T0 + 3600e3 + 5 * 60000 + 2000); await run(1000);
   await until(async () => !(await p.isHidden('#obDone')), 5000, 'complete');
   assert.ok((await txt(p, '#obDone')).startsWith('SESSION COMPLETE 5 MIN'), await txt(p, '#obDone'));
+  await run(16000);   // Standby (5 minutes, counted from BEGIN) checks every 15 s: the end counts as a touch, so the question stays
+  assert.ok(await p.evaluate(() => !document.querySelector('#standby.on')), 'no Standby over the calm question');
   await until(async () => (await med('')).saves.length === 3, 8000, 'saved');
   assert.deepStrictEqual([(await med('')).saves[2].min, (await med('')).saves[2].plan], [5, 5]);
   await p.click('[data-obcalm="0"]'); await run(1500);

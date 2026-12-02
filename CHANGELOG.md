@@ -5,6 +5,7 @@ A heading ending in **(needs bridge 1.N)** means that version's new features nee
 ## 2.98.0 · 2026-12-02 (needs bridge 1.56)
 - **The Morning Briefing is read by ElevenLabs' Matilda** (Timothy's choice, 2 Dec). OpenAI is shutting down the voice model Bridge used (gpt-4o-mini-tts) on **6 January 2027**, and its replacement only works over a live connection the Google bridge can't hold. ElevenLabs takes the same kind of request, so READ IT TO ME works as before: made on this iPad's first tap, kept on the iPad, Moira when the AI voice can't. The Ship's Year is read the same way.
 - **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** shows **AI voice: Matilda (ElevenLabs)** and the plan's characters used this period (and when it renews). A bridge still on OpenAI says plainly that its voice retires on 6 January.
+- **OBSERVATION LOUNGE:** a timed session ending by itself no longer lets Standby cover the calm question at once (Standby counted from BEGIN; the end now counts as a touch). Found by the release checks.
 - **Bridge 1.56:** `speak` reads with ElevenLabs (model eleven_v4, voice Matilda; another voice by ID in `ELEVEN_VOICE_BRIEF`) once `ELEVENLABS_API_KEY` is set; until then OpenAI's Nova as before, up to 6 January, after which it's refused rather than sent. Setup reports the voice and the plan's characters. Needs `ELEVENLABS_API_KEY` (README → AI voice for the Morning Briefing).
 
 ## 2.97.0 · 2026-12-02

@@ -17146,6 +17146,7 @@
       var s = sat(), min = r.plan && !early ? r.plan : Math.floor(s / 60);
       X.run = null; clearInterval(X.tk);
       soundStop(); wakeOff();
+      noteTouch();   /* the end counts as a touch: Standby (counted from BEGIN) would cover the question at once (2.98, CI) */
       if (r.bell !== "none") bell();
       if (min < 1) { X.done = null; if (X.big) fullOff(); toast("Under a minute: not kept"); render(false); return; }
       var ses = { id: r.id, at: new Date(r.t0).toISOString(), min: min, plan: r.plan, br: r.br, snd: r.snd, calm: null, note: "", early: early };
