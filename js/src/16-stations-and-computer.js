@@ -152,6 +152,7 @@
     var today = sod(new Date());
     /* 2.96: "meditate" lists a session now (the length last chosen) and each length; "meditate 10" finds that one */
     A("Meditate now", "OBSERVATION LOUNGE · " + (obl.len() ? obl.len() + " MIN" : "OPEN") + " · " + obl.name().toUpperCase(), "REFLECT", "meditate meditation sit begin session breathe", function () { go("lounge"); obl.begin(); });
+    A("Observe the stars", "OBSERVATION LOUNGE · THE WINDOW AND THE SOUND, NO TIMER", "REFLECT", "observe stars window space relax look watch ambient", function () { go("lounge"); obl.observe(); });
     obl.lens.forEach(function (m) { if (m) A("Meditate " + m + " minutes", "OBSERVATION LOUNGE · BEGIN A " + m + "-MINUTE SESSION", "REFLECT", "meditate meditation sit begin session breathe " + m + " min", function () { go("lounge"); obl.begin(m); }); });
     if (canPlan()) {
       A("Plan the day", "TODAY · PLAN DAY", "TIME", "priorities pick tasks", function () { openPlan(today); });

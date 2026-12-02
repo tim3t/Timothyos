@@ -2,6 +2,13 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.97.0 · 2026-12-02
+- **OBSERVE in the OBSERVATION LOUNGE** (Timothy's mockup, 2 Dec): beside BEGIN, the window alone with its sound. No timer, ring, READY or stardate; the window frame fades back. Tap the window and FULL SCREEN and STOP OBSERVING show for 5 seconds. The screen stays awake and Standby waits; leaving the station stops it. Never a session: nothing saved, no MEDITATED tick. COMPUTER: "observe".
+- **Sights in the window:** now and then a nebula, a planet (rust, ice, sand, ocean or a banded gas giant, sometimes ringed), a distant spiral galaxy or, rarest, a comet. Each is drawn fresh, one at a time, off to the side of the ring; the first after 4 to 6 minutes of the window showing, then one every 6 to 15 minutes. Its name shows in the corner for a few seconds. In sessions and OBSERVE alike.
+- **WINDOW: STARS ONLY** turns the sights off (kept, and shared through PROFILE SYNC). With Reduce Motion on, stars and sights hold still.
+- The stars now move by the clock rather than by frame, so a 120 Hz iPad doesn't run them twice as fast. Starting a session or OBSERVE brings the window into view.
+- No bridge update needed.
+
 ## 2.96.0 · 2026-12-01 (needs bridge 1.55)
 - **OBSERVATION LOUNGE, a station for meditating** (Timothy's mockup, 1 Dec). A window onto slowly drifting stars with a breathing ring; choose how long (5 to 30 minutes, or OPEN), the breathing (QUIET SIT, BOX 4·4·4·4, 4·7·8, EVEN 5½; the words fade after the first minute), the sound (ENGINE HUM, SOFT RAIN, BOWLS or SILENCE, all made on the iPad) and the bells. **FULL SCREEN**, the screen kept awake, Standby held off during a session; **END** early and the minutes still count.
 - **The bell is low and soft** (F3, about 175 Hz, through a gentle filter): the mockup's 528 Hz bell was jarring.

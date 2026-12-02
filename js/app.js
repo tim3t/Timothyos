@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.96.0";
+  var VERSION = "2.97.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -6823,6 +6823,7 @@
     var today = sod(new Date());
     /* 2.96: "meditate" lists a session now (the length last chosen) and each length; "meditate 10" finds that one */
     A("Meditate now", "OBSERVATION LOUNGE · " + (obl.len() ? obl.len() + " MIN" : "OPEN") + " · " + obl.name().toUpperCase(), "REFLECT", "meditate meditation sit begin session breathe", function () { go("lounge"); obl.begin(); });
+    A("Observe the stars", "OBSERVATION LOUNGE · THE WINDOW AND THE SOUND, NO TIMER", "REFLECT", "observe stars window space relax look watch ambient", function () { go("lounge"); obl.observe(); });
     obl.lens.forEach(function (m) { if (m) A("Meditate " + m + " minutes", "OBSERVATION LOUNGE · BEGIN A " + m + "-MINUTE SESSION", "REFLECT", "meditate meditation sit begin session breathe " + m + " min", function () { go("lounge"); obl.begin(m); }); });
     if (canPlan()) {
       A("Plan the day", "TODAY · PLAN DAY", "TIME", "priorities pick tasks", function () { openPlan(today); });
@@ -16738,8 +16739,12 @@
      the bell is a low, soft tone (his note: the mockup's 528 Hz bell was jarring). Standby is held off and the screen
      kept awake while a session runs. Sessions go to Notion's Meditation through the bridge (1.55), one page each,
      through tos.loungeq.v1 until they land; a session of 5 minutes or more ticks MEDITATED in HABITS for its day.
-     tos.lounge.v1 = { len, br, snd, bell } (PROFILE SYNC row "lounge", and backups); tos.lounges.v1 the sessions read
-     back (a copy). */
+     tos.lounge.v1 = { len, br, snd, bell, win } (PROFILE SYNC row "lounge", and backups); tos.lounges.v1 the sessions
+     read back (a copy).
+     2.97 (Timothy's mockup, 2 Dec): OBSERVE, the window alone with its sound (no timer, ring or words; the buttons show
+     for 5 seconds on a tap), awake with Standby held off, never a session. And SIGHTS: now and then a nebula, a planet,
+     a far galaxy or a comet, each drawn fresh, one at a time, rare (the first after 4 to 6 minutes of the window
+     showing, then every 6 to 15 minutes), off to the side of the ring; WINDOW: STARS ONLY turns them off. */
   var LS_LOUNGE = "tos.lounge.v1", LS_LOUNGES = "tos.lounges.v1", LS_LOUNGEQ = "tos.loungeq.v1";
   var obl = (function () {
     var LENS = [5, 10, 15, 20, 30, 0];   /* 0: OPEN, counting up until END */
@@ -16752,10 +16757,12 @@
     };
     var SND = { none: ["SILENCE", "Silence"], hum: ["ENGINE HUM", "Engine hum"], rain: ["SOFT RAIN", "Soft rain"], bowls: ["BOWLS", "Bowls"] };
     var BELLS = { ends: "START AND END", five: "EVERY 5 MIN", none: "NONE" };
-    var WORDS_S = 60, HABIT_MIN = 5, KEEP_DAYS = 370;
-    var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends" }, lsGet(LS_LOUNGE) || {});
-    if (LENS.indexOf(cfg.len) < 0) cfg.len = 15; if (!BR[cfg.br]) cfg.br = "box"; if (!SND[cfg.snd]) cfg.snd = "hum"; if (!BELLS[cfg.bell]) cfg.bell = "ends";
-    var X = { run: null, done: null, big: false, win: null, raf: 0, tk: 0, stars: [], ac: null, out: null, nodes: [], bowlT: 0, wake: null,
+    var WINS = { sights: "STARS AND SIGHTS", stars: "STARS ONLY" };
+    var WORDS_S = 60, HABIT_MIN = 5, KEEP_DAYS = 370, PEEK_MS = 5000;
+    var SIGHT_FIRST = [4, 6], SIGHT_EVERY = [6, 15], SEEN_MS = 5000;   /* minutes; how long a sight's name shows */
+    var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends", win: "sights" }, lsGet(LS_LOUNGE) || {});
+    if (LENS.indexOf(cfg.len) < 0) cfg.len = 15; if (!BR[cfg.br]) cfg.br = "box"; if (!SND[cfg.snd]) cfg.snd = "hum"; if (!BELLS[cfg.bell]) cfg.bell = "ends"; if (!WINS[cfg.win]) cfg.win = "sights";
+    var X = { run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, out: null, nodes: [], bowlT: 0, wake: null,
       data: lsGet(LS_LOUNGES), q: Array.isArray(lsGet(LS_LOUNGEQ)) ? lsGet(LS_LOUNGEQ) : [], err: null, inflight: false, flushing: false, retryT: 0, arm: null };
 
     function can() { return state.caps.indexOf("meditation") > -1; }
@@ -16842,7 +16849,8 @@
         '<div class="ob-ring ob-idle" id="obRing" aria-hidden="true"></div><div class="ob-cue" id="obCue" aria-live="polite"></div>' +
         '<div class="ob-hud"><span id="obHud"></span><b id="obClock"></b></div>' +
         '<div class="ob-tl"><button type="button" class="ob-wb" data-obact="full" id="obFull">FULL SCREEN</button><button type="button" class="ob-wb" data-obact="end" id="obEnd" hidden>END</button></div>' +
-        '<div class="ob-done" id="obDone" hidden></div>';
+        '<div class="ob-seen" id="obSeen" aria-live="polite"></div><div class="ob-done" id="obDone" hidden></div>';
+      w.addEventListener("click", function (e) { if (X.obs && !e.target.closest("button")) peek(); });   /* OBSERVE: a tap brings the buttons back */
       for (var i = 0; i < 240; i++) X.stars.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() });
       return (X.win = w);
     }
@@ -16855,6 +16863,87 @@
       while (t >= p[i][1]) { t -= p[i][1]; i++; }
       var from = p[(i + p.length - 1) % p.length][2], to = p[i][2];
       return [p[i][0], p[i][1] - t, from + (to - from) * ease(t / p[i][1]), p[i][1]];
+    }
+    /* ---- sights (2.97): each drawn once, fresh, on its own small canvas, then placed each frame ---- */
+    function rr(a, b) { return a + Math.random() * (b - a); }
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function canvasOf(n) { var c = document.createElement("canvas"); c.width = c.height = n; return c; }
+    function nebula() {
+      var c = canvasOf(512), x = c.getContext("2d"), pal = pick([["150,90,220", "60,190,200"], ["230,110,140", "240,170,90"], ["80,130,230", "90,200,140"]]);
+      var a0 = rr(0, 6.28), bend = rr(-1.4, 1.4), path = function (u) { return [256 + Math.cos(a0) * (u - .5) * 340 + Math.sin(u * 3.1) * 40 * bend, 256 + Math.sin(a0) * (u - .5) * 300 + Math.cos(u * 2.3) * 50 * bend]; };   /* a winding cloud, not a ball */
+      var i, gr, q;
+      x.globalCompositeOperation = "lighter";
+      for (i = 0; i < 90; i++) {
+        var u = Math.random(); q = path(u);
+        var r = rr(18, 90) * (1 - Math.abs(u - .5)), cx = q[0] + rr(-40, 40), cy = q[1] + rr(-40, 40), col = pal[Math.random() < .55 ? 0 : 1];
+        gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, "rgba(" + col + ",.11)"); gr.addColorStop(1, "rgba(" + col + ",0)"); x.fillStyle = gr; x.fillRect(0, 0, 512, 512);
+      }
+      x.globalCompositeOperation = "destination-out";   /* a dark dust lane through it */
+      for (i = 0; i < 26; i++) { q = path(.25 + i / 52); var dr = rr(10, 24); gr = x.createRadialGradient(q[0] + 18, q[1] - 10, 0, q[0] + 18, q[1] - 10, dr); gr.addColorStop(0, "rgba(0,0,0,.5)"); gr.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gr; x.fillRect(0, 0, 512, 512); }
+      x.globalCompositeOperation = "lighter";
+      for (i = 0; i < 30; i++) { x.fillStyle = "rgba(255,245,230,.8)"; x.beginPath(); x.arc(256 + rr(-160, 160), 256 + rr(-110, 110), rr(.5, 1.6), 0, 6.283); x.fill(); }
+      return { kind: "nebula", img: c, size: rr(1, 1.4), dur: rr(130, 180), name: "EMISSION NEBULA", alpha: .9 };
+    }
+    function planet() {
+      var c = canvasOf(320), x = c.getContext("2d"), R = 80, cx = 160, cy = 160, i;
+      var look = pick([{ n: "CLASS K PLANET", a: "#c46a3c", b: "#5a2414" }, { n: "ICE WORLD", a: "#cfe4f2", b: "#4b6c8a" }, { n: "CLASS H PLANET", a: "#e2c48c", b: "#7a5a2c" },
+        { n: "CLASS M PLANET", a: "#4f94c4", b: "#173a5c", land: "#5d8a4a" }, { n: "GAS GIANT", a: "#e0b48a", b: "#6a4630", bands: 1 }]);
+      var ring = look.bands ? Math.random() < .7 : Math.random() < .25, tilt = rr(-.5, .5);
+      var ringDraw = function (front) {   /* the back half behind the planet, the front half over it */
+        x.save(); x.translate(cx, cy); x.rotate(tilt);
+        [[1.9, .45, 9, .55], [2.15, .52, 3, .3]].forEach(function (e) { x.beginPath(); x.ellipse(0, 0, R * e[0], R * e[1], 0, front ? 0 : Math.PI, front ? Math.PI : Math.PI * 2); x.strokeStyle = "rgba(230,215,190," + e[3] + ")"; x.lineWidth = e[2]; x.stroke(); });
+        x.restore();
+      };
+      if (ring) ringDraw(false);
+      x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 6.283); x.clip();
+      var gr = x.createRadialGradient(cx - R * .4, cy - R * .4, R * .1, cx, cy, R * 1.1); gr.addColorStop(0, look.a); gr.addColorStop(1, look.b); x.fillStyle = gr; x.fillRect(0, 0, 320, 320);
+      if (look.bands) for (i = 0; i < 9; i++) { x.fillStyle = "rgba(" + (i % 2 ? "90,50,30" : "250,225,190") + ",.18)"; x.fillRect(0, cy - R + i * R * .22 + rr(-4, 4), 320, rr(6, 16)); }
+      if (look.land) for (i = 0; i < 7; i++) { x.fillStyle = look.land; x.beginPath(); x.ellipse(cx + rr(-60, 60), cy + rr(-55, 55), rr(10, 28), rr(6, 18), rr(0, 3), 0, 6.283); x.fill(); }
+      gr = x.createLinearGradient(cx - R, cy - R, cx + R, cy + R); gr.addColorStop(.45, "rgba(0,0,0,0)"); gr.addColorStop(.85, "rgba(2,3,10,.92)"); x.fillStyle = gr; x.fillRect(0, 0, 320, 320);
+      x.restore();
+      x.beginPath(); x.arc(cx, cy, R + 2, 0, 6.283); x.strokeStyle = "rgba(170,200,255,.22)"; x.lineWidth = 3; x.stroke();
+      if (ring) ringDraw(true);
+      return { kind: "planet", img: c, size: rr(.35, .6), dur: rr(80, 120), name: look.n + (ring ? " · RINGED" : ""), alpha: 1 };
+    }
+    function galaxy() {
+      var c = canvasOf(360), x = c.getContext("2d"), arms = pick([2, 2, 3]), hue = pick(["255,236,210", "220,230,255"]);
+      x.translate(180, 180); x.rotate(rr(0, 6.28)); x.scale(1, rr(.32, .55));
+      var core = x.createRadialGradient(0, 0, 0, 0, 0, 60); core.addColorStop(0, "rgba(" + hue + ",.9)"); core.addColorStop(1, "rgba(" + hue + ",0)"); x.fillStyle = core; x.fillRect(-180, -180, 360, 360);
+      for (var i = 0; i < 2600; i++) {
+        var t = Math.pow(Math.random(), 1.5) * 3.2, a = t * 2.2 + (i % arms) * 6.283 / arms, r = 10 + t * 48;
+        x.fillStyle = "rgba(" + hue + "," + (.75 - t * .17).toFixed(2) + ")"; x.fillRect(Math.cos(a) * r + rr(-1, 1) * (3 + t * 4), Math.sin(a) * r + rr(-1, 1) * (6 + t * 5), 1.6, 1.6);
+      }
+      return { kind: "galaxy", img: c, size: rr(.8, 1.05), dur: rr(200, 260), name: "SPIRAL GALAXY", alpha: .9, spin: rr(-.0024, .0024) };
+    }
+    function spawn() {
+      var now = Date.now(), t;
+      if (Math.random() < 1 / 8) { var fromL = Math.random() < .5; t = { kind: "comet", comet: true, name: "COMET", x: fromL ? -.1 : 1.1, y: rr(.12, .45), vx: (fromL ? 1 : -1) * rr(.11, .15), vy: rr(.006, .02), dur: 14 }; }
+      else {
+        t = pick([nebula, planet, galaxy])();
+        var side = Math.random() < .5 ? -1 : 1;
+        t.x = side * rr(.55, .8) * .75; t.y = rr(-.5, .5) * .75; t.z = .75; t.rot = 0;   /* off to one side, never behind the ring */
+      }
+      t.born = now; X.sight = t;
+      if (X.win) { X.win.dataset.sight = t.kind; var sn = el("obSeen"); sn.textContent = t.name; sn.classList.add("ob-sn"); clearTimeout(X.seenT); X.seenT = setTimeout(function () { sn.classList.remove("ob-sn"); }, SEEN_MS); }
+    }
+    function nextSight(first) { var m = first ? SIGHT_FIRST : SIGHT_EVERY; X.sightAt = Date.now() + rr(m[0], m[1]) * 60000; }
+    /* A sight moves with the time passed (k: seconds this frame), not per frame, so a 120 Hz screen doesn't hurry it.
+       Under Reduce Motion it holds still, fading in and out where it is. */
+    function drawSight(g, W, H, k, still) {
+      var t = X.sight, now = Date.now(), age = (now - t.born) / 1000, span = Math.min(W, H), dpr = window.devicePixelRatio || 1;
+      var fade = Math.max(0, Math.min(1, age / 8, (t.dur - age) / 8));
+      if (t.comet) {
+        if (!still) { t.x += t.vx * k; t.y += t.vy * k; }
+        var px = t.x * W, py = t.y * H, len = span * .28, dx = t.vx < 0 ? 1 : -1, tg = g.createLinearGradient(px, py, px + dx * len, py - len * .12);
+        g.globalAlpha = fade; tg.addColorStop(0, "rgba(220,240,255,.7)"); tg.addColorStop(1, "rgba(220,240,255,0)");
+        g.strokeStyle = tg; g.lineWidth = 3 * dpr; g.beginPath(); g.moveTo(px, py); g.lineTo(px + dx * len, py - len * .12); g.stroke();
+        g.fillStyle = "#fff"; g.shadowColor = "#bfe0ff"; g.shadowBlur = 14 * dpr; g.beginPath(); g.arc(px, py, 2.6 * dpr, 0, 6.283); g.fill(); g.shadowBlur = 0; g.globalAlpha = 1;
+        return age > t.dur || t.x < -.35 || t.x > 1.35;
+      }
+      if (!still) { t.z -= (.75 - .09) / t.dur * k; t.rot += (t.spin || 0) * k; }
+      var s = t.size * span / (t.z * 2.2), qx = W / 2 + t.x / t.z * W * .25, qy = H / 2 + t.y / t.z * H * .25;
+      g.save(); g.globalAlpha = t.alpha * fade; g.translate(qx, qy); g.rotate(t.rot); g.drawImage(t.img, -s / 2, -s / 2, s, s); g.restore();
+      return age > t.dur || t.z < .09 || qx + s < -W * .3 || qx - s > W * 1.3 || qy + s < -H * .3 || qy - s > H * 1.3;
     }
     function paint() {
       if (!X.win) return;
@@ -16883,7 +16972,11 @@
       g.fillStyle = grd; g.fillRect(0, 0, W, H);
       var neb = g.createRadialGradient(W * .7, H * .35, 0, W * .7, H * .35, W * .35);
       neb.addColorStop(0, "rgba(106, 79, 154, .18)"); neb.addColorStop(1, "rgba(106, 79, 154, 0)"); g.fillStyle = neb; g.fillRect(0, 0, W, H);
-      var sp = calm() ? 0 : X.run ? .0011 : .0006;
+      var now = Date.now(), k = Math.min(.1, Math.max(0, (now - (X.last || now)) / 1000)), still = calm();
+      X.last = now;
+      if (X.sight && drawSight(g, W, H, k, still)) { X.sight = null; delete X.win.dataset.sight; nextSight(false); }
+      if (!X.sight && cfg.win === "sights" && X.sightAt && now >= X.sightAt) spawn();
+      var sp = still ? 0 : (X.run || X.obs ? .066 : .036) * k;   /* the stars: a little faster while you sit (per second, as .0011 and .0006 a frame were at 60 Hz) */
       X.stars.forEach(function (st) {
         st.z -= sp; if (st.z <= .02) { st.z = 1; st.x = Math.random() * 2 - 1; st.y = Math.random() * 2 - 1; }
         var px = W / 2 + st.x / st.z * W * .25, py = H / 2 + st.y / st.z * H * .25;
@@ -16895,10 +16988,17 @@
       paint();
       X.raf = requestAnimationFrame(sky);
     }
+    function skyGo() {   /* the window starts showing: the first sight no sooner than 4 to 6 minutes from now */
+      if (X.raf) return;
+      X.last = 0;
+      if (!X.sight && (!X.sightAt || X.sightAt < Date.now() + SIGHT_FIRST[0] * 60000)) nextSight(true);
+      X.raf = requestAnimationFrame(sky);
+    }
+    function peek() { if (!X.win) return; X.win.classList.add("ob-peek"); clearTimeout(X.peekT); X.peekT = setTimeout(function () { if (X.win) X.win.classList.remove("ob-peek"); }, PEEK_MS); }
     function idle() {   /* the window between sessions */
       if (!X.win) return;
       el("obRing").classList.add("ob-idle"); el("obRing").style.transform = "translate(-50%, -50%) scale(.55)";
-      el("obCue").innerHTML = X.done ? "" : "READY<small>Choose how long, then BEGIN</small>";
+      el("obCue").innerHTML = X.done || X.obs ? "" : "READY<small>Choose how long, then BEGIN, or OBSERVE</small>";
       el("obClock").textContent = cfg.len ? cfg.len + ":00" : "0:00";
       el("obBar").style.width = "0%";
     }
@@ -16906,7 +17006,11 @@
       if (!X.win) return;
       X.win.classList.toggle("ob-big", X.big);
       X.win.classList.toggle("ob-on", !!X.run);
-      el("obEnd").hidden = !X.run;
+      X.win.classList.toggle("ob-obs", !!X.obs);
+      if (!X.obs) X.win.classList.remove("ob-peek");
+      el("obEnd").hidden = !X.run && !X.obs;
+      el("obEnd").textContent = X.obs ? "STOP OBSERVING" : "END";
+      el("obEnd").dataset.obact = X.obs ? "stopobs" : "end";
       el("obFull").textContent = X.big ? "EXIT FULL SCREEN" : "FULL SCREEN";
       var n = new Date();
       el("obHud").innerHTML = "STARDATE " + esc(stardate(n)) + "<br>" + (X.run ? BR[X.run.br][0] + " · " + SND[X.run.snd][0] : "WARP 2 · CRUISING");
@@ -16962,7 +17066,7 @@
         }
         if (kind === "bowls") {
           var ping = function () {
-            if (!X.run || !X.out) return;
+            if (!(X.run || X.obs) || !X.out) return;
             var t = a.currentTime, fr = [196, 220, 261.6, 293.7][Math.floor(Math.random() * 4)];
             [1, 2.76, 5.4].forEach(function (m, k) {
               var o = a.createOscillator(), gn = a.createGain(); o.frequency.value = fr * m;
@@ -16987,10 +17091,10 @@
     /* ---- awake, and full screen ---- */
     function wakeOn() {
       if (X.wake || !("wakeLock" in navigator) || document.hidden) return;
-      navigator.wakeLock.request("screen").then(function (lk) { if (!X.run) { lk.release().catch(function () {}); return; } X.wake = lk; lk.addEventListener("release", function () { X.wake = null; }); }).catch(function () { /* Standby is held off all the same */ });
+      navigator.wakeLock.request("screen").then(function (lk) { if (!X.run && !X.obs) { lk.release().catch(function () {}); return; } X.wake = lk; lk.addEventListener("release", function () { X.wake = null; }); }).catch(function () { /* Standby is held off all the same */ });
     }
     function wakeOff() { var w = X.wake; X.wake = null; if (w) w.release().catch(function () {}); }
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && X.run) { wakeOn(); if (state.screen === "lounge" && !X.raf) X.raf = requestAnimationFrame(sky); } });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && (X.run || X.obs)) wakeOn(); if (!document.hidden && state.screen === "lounge") skyGo(); });
     function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
     function fullOn() {
       X.big = true; chrome();
@@ -17015,7 +17119,7 @@
       soundStart(X.run.snd);
       wakeOn();
       clearInterval(X.tk); X.tk = setInterval(obTick, 500);
-      render(false);
+      render(false); $("content").scrollTop = 0;   /* the window in view */
     }
     function obTick() {
       var r = X.run; if (!r) { clearInterval(X.tk); return; }
@@ -17046,7 +17150,21 @@
       toast(c ? "Saved · calm " + c : "Saved");
       render(false);
     }
+    /* ---- OBSERVE (2.97): the window and the sound, nothing on the glass; never a session ---- */
+    function observe() {
+      if (X.run || X.obs) return;
+      X.done = null; X.arm = null; X.obs = { t0: Date.now() };
+      audio(); soundStart(cfg.snd); wakeOn();
+      render(false); $("content").scrollTop = 0;   /* the window in view */
+    }
+    function obsStop(quiet) {
+      if (!X.obs) return;
+      X.obs = null; soundStop(); wakeOff();
+      if (X.big) fullOff();
+      if (!quiet) render(false);
+    }
     function leave() {   /* off to another station: a session ends there (the minutes sat count); the question waits */
+      obsStop(true);
       if (X.run) finish(true);
       if (X.big) fullOff();
       if (X.raf) { cancelAnimationFrame(X.raf); X.raf = 0; }
@@ -17078,7 +17196,7 @@
     }
     function html() {
       var list = all(), st = stats(list), n = new Date();
-      var h = '<div class="ob">' + phead("THE WINDOW", X.run ? "IN SESSION" : "BREATHE WITH THE RING", "chrome-a");
+      var h = '<div class="ob">' + phead("THE WINDOW", X.run ? "IN SESSION" : X.obs ? "OBSERVING" : "BREATHE WITH THE RING, OR JUST LOOK", "chrome-a");
       if (!state.conn || !can()) h += '<div class="ob-msg">' + (state.conn ? "Sessions wait on this iPad until the Google bridge is updated to 1.55 and Meditation is connected. Steps are in the README under <b>OBSERVATION LOUNGE</b>." : "Connect the bridge to keep sessions in Notion.") + "</div>";
       if (X.err) h += '<div class="ob-err">' + esc(X.err.msg) + (X.err.write ? " Sessions are kept on this iPad and sent when it works." : "") + "</div>";
       if (X.q.length && can() && !X.err) h += '<div class="ob-msg">' + X.q.length + (X.q.length === 1 ? " session" : " sessions") + " on the way to Notion.</div>";
@@ -17087,7 +17205,9 @@
         chips("br", BR_ORDER.map(function (k) { return [k, BR[k][0]]; }), "BREATHING") +
         chips("snd", Object.keys(SND).map(function (k) { return [k, SND[k][0]]; }), "SOUND") +
         chips("bell", Object.keys(BELLS).map(function (k) { return [k, BELLS[k]]; }), "BELLS") +
-        (X.run ? '<button type="button" class="ob-go on" data-obact="end">END SESSION</button>' : '<button type="button" class="ob-go" data-obact="begin">BEGIN</button>') + "</div></div>";
+        chips("win", Object.keys(WINS).map(function (k) { return [k, WINS[k]]; }), "WINDOW") +
+        (X.run ? '<button type="button" class="ob-go on" data-obact="end">END SESSION</button>' : X.obs ? '<button type="button" class="ob-go on" data-obact="stopobs">STOP OBSERVING</button>' :
+          '<button type="button" class="ob-go" data-obact="begin">BEGIN</button><button type="button" class="ob-go ob-alt" data-obact="observe">OBSERVE</button><p class="ob-hint">OBSERVE: the window and the sound, nothing else. Not a session.</p>') + "</div></div>";
       h += phead("SESSIONS", "LAST 4 WEEKS", "chrome-a") + '<div class="ob-stats">' +
         [[st.streak, "DAY STREAK"], [st.wk, "MIN THIS WEEK"], [st.mo, "SESSIONS · " + MON[n.getMonth()].toUpperCase()], [st.calm, "AVERAGE CALM AFTER"]].map(function (x) {
           return '<div class="ob-stat"><b>' + x[0] + "</b><span>" + x[1] + "</span></div>";
@@ -17115,16 +17235,22 @@
       $("obSlot").appendChild(w);
       chrome();
       if (X.run) paint(); else idle();
-      if (!X.raf) X.raf = requestAnimationFrame(sky);
+      skyGo();
     }
     function click(b) {
       var d = b.dataset;
       if (d.obset) {
         if (X.run) return true;
-        cfg[d.obset] = d.obset === "len" ? +d.v : d.v; save(); render(true); return true;
+        var was = cfg.snd;
+        cfg[d.obset] = d.obset === "len" ? +d.v : d.v; save();
+        if (X.obs && d.obset === "snd" && cfg.snd !== was) { soundStop(); soundStart(cfg.snd); }   /* OBSERVE: change the sound as it plays */
+        if (d.obset === "win" && cfg.win === "stars" && X.sight) { X.sight = null; if (X.win) delete X.win.dataset.sight; }
+        render(!X.obs); return true;   /* while observing, a background redraw is held off, so this one is asked for outright */
       }
       if (d.obact === "begin") { begin(); return true; }
       if (d.obact === "end") { finish(true); return true; }
+      if (d.obact === "observe") { observe(); return true; }
+      if (d.obact === "stopobs") { obsStop(false); return true; }
       if (d.obact === "full") { if (X.big) fullOff(); else fullOn(); return true; }
       if (d.obcalm !== undefined) { answer(+d.obcalm); return true; }
       if (d.obrm) { if (X.arm === d.obrm) remove(d.obrm); else { X.arm = d.obrm; render(true); } return true; }
@@ -17132,9 +17258,9 @@
     }
     function head() {
       var st = stats(all());
-      return { e: X.run ? "QUARTERS · IN SESSION" : "QUARTERS · " + (st.streak ? st.streak + "-DAY STREAK" : "MEDITATION"), t: "OBSERVATION LOUNGE" };
+      return { e: X.run ? "QUARTERS · IN SESSION" : X.obs ? "QUARTERS · OBSERVING" : "QUARTERS · " + (st.streak ? st.streak + "-DAY STREAK" : "MEDITATION"), t: "OBSERVATION LOUNGE" };
     }
-    return { render: draw, head: head, click: click, leave: leave, begin: begin, busy: function () { return !!X.run; }, holdRedraw: function () { return !!X.run && state.screen === "lounge"; }, load: load, flush: flush,
+    return { render: draw, head: head, click: click, leave: leave, begin: begin, observe: observe, busy: function () { return !!(X.run || X.obs); }, holdRedraw: function () { return !!(X.run || X.obs) && state.screen === "lounge"; }, load: load, flush: flush,
       lens: LENS, name: function () { return BR[cfg.br][1]; }, len: function () { return cfg.len; } };
   })();
   function renderLounge() { obl.render(); }

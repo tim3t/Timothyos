@@ -3790,3 +3790,13 @@ body:has(.ob-win.ob-big) { overflow: hidden; }
   .ob-tl { top: 8%; right: 3%; }
   .ob-wb { padding: 0 12px; font-size: 12px; }
 }
+/* 2.97: OBSERVE (nothing on the glass; the buttons come back for a few seconds on a tap) and the sights' names */
+.ob-win .ob-ring, .ob-win .ob-cue, .ob-win .ob-hud, .ob-win .ob-bar, .ob-win .ob-frame, .ob-win .ob-tl { transition: opacity 1.2s; }
+.ob-obs .ob-ring, .ob-obs .ob-cue, .ob-obs .ob-hud, .ob-obs .ob-bar { opacity: 0; }
+.ob-obs .ob-frame { opacity: .35; }
+.ob-obs .ob-tl { opacity: 0; pointer-events: none; transition: opacity .6s; }
+.ob-obs.ob-peek .ob-tl { opacity: 1; pointer-events: auto; }
+.ob-seen { position: absolute; left: 4%; top: 6%; font: 500 12px var(--display); letter-spacing: .16em; color: rgba(239, 232, 220, .65); opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+.ob-seen.ob-sn { opacity: 1; }
+.ob-go.ob-alt { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.ob-hint { margin: 0; color: var(--dim); font-size: var(--t-sub); }

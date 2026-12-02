@@ -591,6 +591,8 @@ A quiet room for meditating: a window of drifting stars with a breathing ring, a
 - **Afterwards:** how calm you feel (1 to 5, or **SKIP**) and a line about it if you like. The session is saved to Notion as soon as it ends; the calm and line join it. A session under a minute isn't kept.
 - **5 minutes or more** ticks **MEDITATED** in **HABITS** for that day (the rest of the day's habits are left as they are).
 - **SESSIONS:** your streak, minutes this week, sessions this month, average calm after (30 days), the last four weeks day by day (deeper blue, longer) and the latest sessions. **✕** then **REMOVE** takes one out (to Notion's trash, where it can be restored).
+- **OBSERVE** (beside BEGIN): just the window and the sound, for as long as you like. Nothing on the glass: no timer, ring or words. Tap the window for **FULL SCREEN** and **STOP OBSERVING** (they fade again after 5 seconds). The screen stays awake; leaving the station stops it. It isn't a session: nothing is saved or ticked.
+- **Sights:** now and then something drifts past the window: a nebula, a planet, a distant galaxy, or (rarely) a comet, each different every time, with its name in the corner for a moment. The first comes after a few minutes, then one every 6 to 15 minutes. **WINDOW → STARS ONLY** turns them off.
 - Sound needs the iPad's volume up; if it's silent, check the ringer switch's setting (newer iPadOS plays it anyway).
 
 ### TAROT
