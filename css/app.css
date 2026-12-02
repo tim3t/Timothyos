@@ -6,6 +6,7 @@
 @font-face { font-family: "Antonio"; font-style: normal; font-weight: 700; font-display: swap; src: url("../fonts/antonio-latin-700-normal.woff2") format("woff2"); }
 /* 2.94 (H8): the faces of HOLODECK's generated channel logos (SIL Open Font License, fonts/LICENSE-*.txt) */
 @font-face { font-family: "Bungee"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/bungee-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Press Start 2P"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/press-start-2p-latin-400-normal.woff2") format("woff2"); }   /* 2.100: the TURBOLIFT readout */
 @font-face { font-family: "Righteous"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/righteous-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Monoton"; font-style: normal; font-weight: 400; font-display: swap; src: url("../fonts/monoton-latin-400-normal.woff2") format("woff2"); }
 @font-face { font-family: "Playfair Display"; font-style: normal; font-weight: 800; font-display: swap; src: url("../fonts/playfair-display-latin-800-normal.woff2") format("woff2"); }
@@ -33,6 +34,7 @@
   --personal: #56c7b8;
   --water: #6fb7e8;     /* 2.71: ARBORETUM's pond */
   --lounge: #8fb7d9;    /* 2.96: OBSERVATION LOUNGE, a dusk blue */
+  --lift-lamp: #ffe39a; --lift-door: #5d6079; --lift-seam: #3a3d52; --lift-skin: #e8b48a; --lift-shaft: #0b0c12;   /* 2.100: the TURBOLIFT sprite */
   --family: #ffd0e8;    /* 2.67: Family calendar (read-only); pale pink keeps 9+ OKLab ΔE from every area and status colour, red-green blindness included */
   --ok: #7bd88f;
   --warn: #f3c44b;
@@ -3801,3 +3803,19 @@ body:has(.ob-win.ob-big) { overflow: hidden; }
 .ob-go.ob-alt { background: transparent; color: var(--fg); border: 1px solid var(--line); }
 .ob-hint { margin: 0; color: var(--dim); font-size: var(--t-sub); }
 .ob-gst { color: var(--hero); }
+
+/* ---------- TURBOLIFT (2.100): the shaft on ALL STATIONS, in place of its scroll bar ---------- */
+.lift-shaft { grid-area: 2 / 2; justify-self: end; align-self: stretch; position: relative; width: 64px; margin: 8px 0; z-index: 2; background: var(--lift-shaft); border-left: 3px solid var(--panel-2); border-radius: 0 18px 18px 0; overflow: hidden; pointer-events: none; }
+.lift-shaft::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 9px, var(--panel-2) 9px 12px, transparent 12px calc(100% - 12px), var(--panel-2) calc(100% - 12px) calc(100% - 9px), transparent calc(100% - 9px)), repeating-linear-gradient(180deg, transparent 0 14px, var(--panel) 14px 16px); }
+.lift-cable { position: absolute; left: 50%; width: 2px; margin-left: -1px; top: 0; background: var(--lift-seam); }
+.lift-read { position: absolute; left: 3px; right: 3px; top: 6px; text-align: center; font: 6px/1.6 "Press Start 2P", monospace; color: var(--c, var(--chrome-b)); text-shadow: 0 0 4px #000; white-space: nowrap; overflow: hidden; }
+.lift-read b { display: block; font-weight: 400; font-size: 8px; color: var(--fg); }
+.lift-mark { position: absolute; right: 0; width: 16px; height: 7px; background: var(--c); opacity: .45; font: 6px/7px "Press Start 2P", monospace; color: var(--ink); text-align: center; font-style: normal; }
+.lift-mark.lift-on { opacity: 1; }
+.lift-car { position: absolute; left: 50%; width: 48px; margin-left: -24px; top: 34px; transition: top .12s steps(4); pointer-events: auto; cursor: grab; touch-action: none; }
+.lift-car svg { display: block; width: 48px; height: 72px; shape-rendering: crispEdges; }
+.launch.lift-on { padding-right: 80px; scrollbar-width: none; }
+.launch.lift-on::-webkit-scrollbar { display: none; }
+.launch.lift-on .st-tile .st-row { flex-wrap: wrap; row-gap: 4px; }   /* the tiles are a little narrower beside the shaft: a long name's tag goes below it rather than being cut */
+@media (prefers-reduced-motion: reduce) { .lift-car { transition: none; } }
+@media (max-width: 860px) { .lift-shaft { display: none; } .launch.lift-on { padding-right: 0; } }   /* a phone scrolls the whole page: no shaft */

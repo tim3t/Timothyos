@@ -1,12 +1,12 @@
 /* TimothyOS service worker: keeps the app shell available offline.
    Bump VERSION on every release so the iPad picks up new files. */
-var VERSION = "2.99.2";
+var VERSION = "2.100.0";
 var SHELL = "tos-shell-" + VERSION;
 var SHELL_FILES = [
   "./",
   "index.html",
-  "css/app.css?v=2.99.2",
-  "js/app.js?v=2.99.2",
+  "css/app.css?v=2.100.0",
+  "js/app.js?v=2.100.0",
   "manifest.webmanifest",
   "js/vendor/satellite.min.js",
   "js/vendor/astronomy.min.js",
@@ -20,6 +20,7 @@ var SHELL_FILES = [
   "fonts/barlow-semi-condensed-latin-500-normal.woff2",
   "fonts/barlow-semi-condensed-latin-600-normal.woff2",
   "fonts/bungee-latin-400-normal.woff2",
+  "fonts/press-start-2p-latin-400-normal.woff2",
   "fonts/righteous-latin-400-normal.woff2",
   "fonts/monoton-latin-400-normal.woff2",
   "fonts/playfair-display-latin-800-normal.woff2"

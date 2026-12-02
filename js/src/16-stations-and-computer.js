@@ -74,6 +74,7 @@
       html += "</div></div>";
     });
     $("launch").innerHTML = html;
+    if (state.launch) lift.sync();   /* 2.100: the turbolift's decks follow the groups shown */
   }
   function openLaunch(open) {
     state.launch = !!open;
@@ -81,6 +82,7 @@
     $("launch").hidden = !open;
     $("content").hidden = !!open;
     if (open) { renderLaunch(); $("launch").scrollTop = 0; if (!calm()) restartClass($("launch"), "enter"); }
+    lift.show(!!open);
     renderHeader();
   }
   $("allBtn").addEventListener("click", function () { openLaunch(!state.launch); });
@@ -104,6 +106,124 @@
     lsSet(LS_PINS, STATIONS.map(function (x) { return x.id; }).filter(function (x) { return on.indexOf(x) > -1; }));
     renderLaunch(); renderHeader();
   });
+
+  /* ---------- TURBOLIFT (2.100, D90): an easter egg on ALL STATIONS ----------
+     Timothy's idea and mockup (2 Dec, T1): a slim shaft takes the scroll bar's place on ALL STATIONS, and a small pixel
+     lift car rides it as the list scrolls, "a nod to a Star Trek NES video game of sorts, stylized, not too detailed".
+     Decoration, always there, never in the way: each station group is a deck (marked on the shaft wall, named in a
+     pixel readout), the doors open at the bottom deck on a lamp-lit cabin with a crew figure, and a tap on the car
+     dings it (the doors cycle, the figure waves). The car can be dragged like a scroll bar. Only in the iPad layout,
+     where ALL STATIONS scrolls by itself (on a phone the whole page scrolls, so there's no shaft). The deck follows a
+     reading line that sweeps the list in step with the scroll, so every group, however slim, gets its turn (the
+     mockup's middle-of-the-view rule skipped SCIENCE's two stations: Timothy's note). Drawn here, no images. */
+  var lift = (function () {
+    var X = { el: null, open: 0, target: 0, raf: 0, wave: 0, drag: null, col: "", deck: -1, stepT: 0 };
+    var TOK = { "chrome-a": "", "chrome-b": "", "chrome-c": "", "chrome-d": "", personal: "", line: "" };
+    function tok(n) { return getComputedStyle(document.documentElement).getPropertyValue("--" + n).trim() || "#dcc6a0"; }
+    function box() {
+      if (X.el) return X.el;
+      var d = document.createElement("div");
+      d.className = "lift-shaft"; d.id = "liftShaft"; d.hidden = true; d.setAttribute("aria-hidden", "true");
+      d.innerHTML = '<div class="lift-cable" id="liftCable"></div><div class="lift-read" id="liftRead"></div><div class="lift-marks" id="liftMarks"></div><div class="lift-car" id="liftCar"></div>';
+      var la = $("launch"); la.parentNode.insertBefore(d, la.nextSibling);
+      var car = d.querySelector("#liftCar");
+      car.addEventListener("pointerdown", function (e) { X.drag = { y: e.clientY, s: la.scrollTop, moved: false }; try { car.setPointerCapture(e.pointerId); } catch (x) { /* fine */ } e.preventDefault(); });
+      car.addEventListener("pointermove", function (e) {
+        if (!X.drag) return;
+        var dy = e.clientY - X.drag.y, max = la.scrollHeight - la.clientHeight, H = d.clientHeight - car.offsetHeight - 44;
+        if (Math.abs(dy) > 4) X.drag.moved = true;
+        if (X.drag.moved && H > 0) la.scrollTop = X.drag.s + dy / H * max;
+      });
+      car.addEventListener("pointerup", function () { var tap = X.drag && !X.drag.moved; X.drag = null; if (tap) ding(); });
+      car.addEventListener("pointercancel", function () { X.drag = null; });
+      la.addEventListener("scroll", function () { if (!X.stepT) X.stepT = requestAnimationFrame(function () { X.stepT = 0; ride(); }); }, { passive: true });
+      window.addEventListener("resize", function () { if (!d.hidden) sync(); });
+      Object.keys(TOK).forEach(function (k) { TOK[k] = tok(k); });
+      return (X.el = d);
+    }
+    /* The car: a 16 x 24 sprite. Frame, lamp housing lit in the deck's colour, the cabin lamp-lit, a crew figure, and
+       two doors that part a pixel at a time. */
+    function sprite(col) {
+      var R = [], C = { o: TOK["chrome-c"], t: TOK["chrome-b"], l: tok("lift-lamp"), w: TOK["chrome-d"], d: tok("lift-door"), e: tok("lift-seam"), k: tok("ink"), s: tok("lift-skin") };
+      var px = function (x, y, c, w, h) { R.push('<rect x="' + x + '" y="' + y + '" width="' + (w || 1) + '" height="' + (h || 1) + '" fill="' + c + '"/>'); };
+      px(4, 0, C.t, 8, 2); px(7, 0, col, 2, 1);
+      px(1, 2, C.o, 14, 22);
+      px(2, 3, C.k, 12, 2); px(3, 3, col); px(5, 3, col);
+      px(2, 6, C.l, 12, 16);
+      px(7, 9, C.s, 2, 2); px(6, 11, C.w, 4, 5); px(6, 16, C.k, 1, 4); px(9, 16, C.k, 1, 4);
+      if (X.wave) px(10, 8, C.s, 1, 3); else px(10, 11, C.s, 1, 3);
+      var g = Math.round(X.open * 6);
+      px(2, 6, C.d, 6 - g, 16); px(8 + g, 6, C.d, 6 - g, 16);
+      if (g < 6) { px(7 - g, 6, C.e, 1, 16); px(8 + g, 6, C.e, 1, 16); }
+      px(2, 22, C.e, 12, 1);
+      return '<svg viewBox="0 0 16 24" aria-hidden="true">' + R.join("") + "</svg>";
+    }
+    function groups() {
+      return Array.prototype.map.call($("launch").querySelectorAll(".st-group"), function (g) {
+        var h = g.querySelector(".phead"), n = h && h.querySelector("h2");
+        return { el: g, name: n ? n.textContent.trim() : "", col: h && h.style.getPropertyValue("--c") ? h.style.getPropertyValue("--c").replace(/var\(--([a-z-]+)\)/, "$1").trim() : "chrome-b" };
+      });
+    }
+    function geo() {   /* where things are, in the list's own coordinates */
+      var la = $("launch"), max = Math.max(0, la.scrollHeight - la.clientHeight), f = max > 0 ? Math.min(1, la.scrollTop / max) : 1, top0 = la.getBoundingClientRect().top - la.scrollTop;
+      return { la: la, max: max, f: f, gs: groups().map(function (g) { g.y = g.el.getBoundingClientRect().top - top0; return g; }), H: X.el.clientHeight, ch: (X.el.querySelector("#liftCar").offsetHeight || 72) };
+    }
+    function travel(G, f) { return 34 + f * Math.max(0, G.H - G.ch - 44); }
+    function marks() {
+      var G = geo(), sh = G.la.scrollHeight || 1;
+      X.el.querySelector("#liftMarks").innerHTML = G.gs.map(function (g, i) {
+        return '<i class="lift-mark" data-d="' + i + '" style="top: ' + Math.round(travel(G, Math.min(1, g.y / sh)) + G.ch / 2) + "px; --c: var(--" + g.col + ')">' + (i + 1) + "</i>";
+      }).join("");
+    }
+    function ride() {
+      if (!X.el || X.el.hidden) return;
+      var G = geo(), car = X.el.querySelector("#liftCar");
+      var top = travel(G, G.f);
+      car.style.top = Math.round(top / 3) * 3 + "px";   /* in steps, like a sprite */
+      X.el.querySelector("#liftCable").style.height = Math.max(0, Math.round(top / 3) * 3) + "px";
+      /* the reading line sweeps the list from its first line (at the top) to its last (at the bottom), in content
+         coordinates, so every deck takes a share of the scroll as long as its stations */
+      var line = G.f * G.la.scrollHeight, d = 0;
+      G.gs.forEach(function (g, i) { if (g.y <= line + 4) d = i; });
+      if (G.f >= 0.995 || !G.max) d = G.gs.length - 1;
+      var g = G.gs[d];
+      if (g) {
+        X.col = TOK[g.col] || tok(g.col);
+        if (d !== X.deck) {
+          X.deck = d; X.el.dataset.deck = String(d + 1);
+          X.el.querySelector("#liftRead").innerHTML = "<b>DECK " + (d + 1) + "</b>" + esc(g.name);
+          X.el.querySelector("#liftRead").style.setProperty("--c", "var(--" + g.col + ")");
+          Array.prototype.forEach.call(X.el.querySelectorAll(".lift-mark"), function (m) { m.classList.toggle("lift-on", +m.dataset.d === d); });
+        }
+      }
+      X.target = G.f >= 0.985 || !G.max ? 1 : 0;
+      if (!X.raf) X.raf = requestAnimationFrame(doors);
+    }
+    function doors() {
+      X.raf = 0;
+      var step = calm() ? 1 : 0.08;
+      if (Math.abs(X.open - X.target) > 0.01) { X.open += (X.target > X.open ? 1 : -1) * Math.min(step, Math.abs(X.target - X.open)); X.raf = requestAnimationFrame(doors); }
+      else X.open = X.target;
+      X.el.dataset.doors = X.open > 0.99 ? "open" : X.open < 0.01 ? "shut" : "moving";
+      X.el.querySelector("#liftCar").innerHTML = sprite(X.col || TOK["chrome-b"]);
+    }
+    function ding() {   /* the easter egg: doors cycle, the crew figure waves */
+      if (X.ding) return;
+      var was = X.target, n = 0;
+      X.ding = true; X.el.dataset.ding = "1"; X.target = 1; if (!X.raf) X.raf = requestAnimationFrame(doors);
+      var t = setInterval(function () {
+        X.wave = n % 2 ? 0 : 1; X.el.querySelector("#liftCar").innerHTML = sprite(X.col);
+        if (++n > 5) { clearInterval(t); X.wave = 0; X.ding = false; delete X.el.dataset.ding; X.target = was; if (!X.raf) X.raf = requestAnimationFrame(doors); }
+      }, 260);
+    }
+    function sync() { if (!X.el || X.el.hidden) return; X.deck = -1; marks(); ride(); }
+    function show(on) {
+      var d = box();
+      d.hidden = !on; $("launch").classList.toggle("lift-on", !!on);
+      if (on) { X.open = 0; X.target = 0; sync(); X.el.querySelector("#liftCar").innerHTML = sprite(X.col || TOK["chrome-b"]); }
+    }
+    return { show: show, sync: sync };
+  })();
 
   /* ---------- COMPUTER (2.35): find any station, or something to do inside one ---------- */
   /* Opens from COMPUTER in the header, ⌘K (or Ctrl+K) on a keyboard, or a swipe down on the bar.

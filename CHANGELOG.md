@@ -2,6 +2,11 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.100.0 · 2026-12-02
+- **TURBOLIFT on ALL STATIONS** (Timothy's idea and mockup, T1, 2 Dec): a slim shaft takes the place of the scroll bar, and a small pixel-art lift car rides it as the list scrolls, "a nod to a Star Trek NES video game of sorts". Each station group is a deck, marked on the shaft wall and named in a tiny pixel readout (DECK 1 TIME, DECK 2 REFLECT…); every deck turns up as you scroll, the slim ones too. At the bottom deck the doors open on a lamp-lit cabin with a crew figure; a tap on the car dings it (the doors cycle, the figure waves); drag it to scroll. Only on the iPad (a phone scrolls the whole page); with Reduce Motion the car moves without stepping.
+- A station tile's IN HERE tag now goes below a long name beside the shaft rather than being cut.
+- The pixel font (Press Start 2P, SIL Open Font Licence) comes with the app, so it works offline. No bridge update needed.
+
 ## 2.99.2 · 2026-12-02
 - **The Lounge names whichever guide voice the bridge uses** (Timothy swapped Brian for James, 2 Dec). The VOICE hint said "Brian reads a guide" whatever was chosen; now it names the voice each guide arrives with (before the first, "A calm voice"), and a guided sit's record in Notion notes the voice too. Change it with Script Property `ELEVEN_VOICE_GUIDE` (README → AI voice for the Morning Briefing).
 - README: the Starter plan is 40,000 credits a month on his account (it said 75,000 characters, from the price page).

@@ -468,7 +468,7 @@ Reached through the NAS relay's `/ha` path, so it stays inside Tailscale and nee
 
 # Part 2 · Stations
 
-**ALL STATIONS** (the block under the sidebar buttons) opens every station, grouped as below; **EDIT PINS** picks the seven in the sidebar. **BRIDGE** always keeps the corner. **COMPUTER** finds any station, or something to do inside one, by name (see ALWAYS AVAILABLE).
+**ALL STATIONS** (the block under the sidebar buttons) opens every station, grouped as below; **EDIT PINS** picks the seven in the sidebar. **BRIDGE** always keeps the corner. **COMPUTER** finds any station, or something to do inside one, by name (see ALWAYS AVAILABLE). On the iPad, a small **turbolift** rides a shaft down the right edge of ALL STATIONS as you scroll, naming each deck it passes; its doors open at the bottom deck, and it answers a tap. Drag it to scroll.
 
 ## TIME
 
