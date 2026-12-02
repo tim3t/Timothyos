@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.99.1";
+  var VERSION = "2.99.2";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -16771,7 +16771,7 @@
     var SND = { none: ["SILENCE", "Silence"], hum: ["ENGINE HUM", "Engine hum"], rain: ["SOFT RAIN", "Soft rain"], bowls: ["BOWLS", "Bowls"] };
     var BELLS = { ends: "START AND END", five: "EVERY 5 MIN", none: "NONE" };
     var WINS = { sights: "STARS AND SIGHTS", stars: "STARS ONLY" };
-    var VOICES = { off: "SOUND ONLY", guide: "SPOKEN GUIDE" };   /* 2.99: Brian reads a guide written for the sit */
+    var VOICES = { off: "SOUND ONLY", guide: "SPOKEN GUIDE" };   /* 2.99: a guide written for the sit, read by the bridge's guide voice (Brian, James since 2 Dec) */
     var GD = { FIRST: 45, TAIL: 10, GAP: 6, DUCK: 0.45, WAIT_MS: 240000 };   /* seconds: the first line; the closing ends this far before the bell; least silence between lines */
     var WORDS_S = 60, HABIT_MIN = 5, KEEP_DAYS = 370, PEEK_MS = 5000;
     var SIGHT_FIRST = [4, 6], SIGHT_EVERY = [6, 15], SEEN_MS = 5000;   /* minutes; how long a sight's name shows */
@@ -16800,7 +16800,7 @@
       if (!force && X.err && !X.err.write && Date.now() - X.err.at < FRESH_MS) return;
       X.inflight = true;
       api({ action: "meditation", from: ymd(addDays(new Date(), -KEEP_DAYS)) }).then(function (j) {
-        X.data = { fetched: Date.now(), sessions: (j.sessions || []).map(function (s) { return { id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: s.calm, note: s.note || "", mantra: s.mantra || "" }; }), url: j.url || "" };
+        X.data = { fetched: Date.now(), sessions: (j.sessions || []).map(function (s) { return { id: s.id, at: s.at, min: s.min, plan: s.plan, br: s.br, snd: s.snd, calm: s.calm, note: s.note || "", mantra: s.mantra || "" }; }), url: j.url || "", voice: (X.data && X.data.voice) || "" };   /* the guide voice's name, kept across reads */
         lsSet(LS_LOUNGES, X.data);
         if (!X.err || !X.err.write) X.err = null;
         flush();
@@ -17125,7 +17125,9 @@
     }
     ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) { document.addEventListener(ev, function () { if (!fsEl() && X.big) fullOff(); }); });
 
-    /* ---- SPOKEN GUIDE (2.99, bridge 1.57): Brian reads a guide Claude wrote for this sit ----
+    /* ---- SPOKEN GUIDE (2.99, bridge 1.57): the guide voice reads a guide Claude wrote for this sit ----
+       2.99.2: the voice is whichever the bridge reports (ELEVEN_VOICE_GUIDE): its name comes with each guide and is
+       kept with the sessions' copy (X.data.voice), so the hint names it; before the first guide, "A calm voice".
        Asked for at BEGIN; the session starts at once with its sound. When the clips land they're decoded and placed on
        the audio clock by their real length (first line at 45 s, at least 6 s between lines, the closing ending 10 s
        before the bell); a line whose moment has passed is skipped, the closing never is; the sound dips under the
@@ -17165,7 +17167,8 @@
         var items = (j.lines || []).map(function (l) { return { at: l.at, text: l.text, clip: l.clip }; }).concat([{ close: true, text: j.closing.text, clip: j.closing.clip }]);
         return Promise.all(items.map(function (it) { return guideDecode(it.clip).then(function (b) { it.buf = b; return it; }); })).then(function (got) {
           if (X.run !== r) return;
-          r.guide = { st: "guided", mantra: j.mantra || "", theme: j.theme || "", text: "Mantra: " + (j.mantra || "") + "\nTheme: " + (j.theme || "") + "\n\n" + got.map(function (it) { return it.text; }).join("\n") };
+          if (j.voice) { if (!X.data) X.data = { fetched: 0, sessions: [] }; X.data.voice = String(j.voice).slice(0, 40); lsSet(LS_LOUNGES, X.data); }
+          r.guide = { st: "guided", mantra: j.mantra || "", theme: j.theme || "", text: "Mantra: " + (j.mantra || "") + "\nTheme: " + (j.theme || "") + (j.voice ? "\nVoice: " + j.voice : "") + "\n\n" + got.map(function (it) { return it.text; }).join("\n") };
           guidePlace(r, got);
           chrome();
         });
@@ -17295,7 +17298,7 @@
         chips("len", LENS.map(function (m) { return [m, m ? m + (m === 5 ? " MIN" : "") : "OPEN"]; }), "HOW LONG") +
         chips("voice", Object.keys(VOICES).map(function (k) { return [k, VOICES[k], k === "guide" && (!canGuide() || !cfg.len)]; }), "VOICE") +
         (cfg.voice === "guide" || !canGuide() ? '<p class="ob-hint">' + (!canGuide() ? "SPOKEN GUIDE needs the Google bridge at 1.57 with its Claude and ElevenLabs keys." : !cfg.len ? "SPOKEN GUIDE needs a set length: OPEN has no end for the closing." :
-          "Brian reads a guide written for this sit, with silences between. The session starts at once; his first words come after about 45 seconds.") + "</p>" : "") +
+          esc((X.data && X.data.voice) || "A calm voice") + " reads a guide written for this sit, with silences between. The session starts at once; the first words come after about 45 seconds.") + "</p>" : "") +
         chips("br", BR_ORDER.map(function (k) { return [k, BR[k][0]]; }), "BREATHING") +
         chips("snd", Object.keys(SND).map(function (k) { return [k, SND[k][0]]; }), "SOUND") +
         chips("bell", Object.keys(BELLS).map(function (k) { return [k, BELLS[k]]; }), "BELLS") +

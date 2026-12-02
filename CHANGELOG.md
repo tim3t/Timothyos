@@ -2,6 +2,11 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.99.2 · 2026-12-02
+- **The Lounge names whichever guide voice the bridge uses** (Timothy swapped Brian for James, 2 Dec). The VOICE hint said "Brian reads a guide" whatever was chosen; now it names the voice each guide arrives with (before the first, "A calm voice"), and a guided sit's record in Notion notes the voice too. Change it with Script Property `ELEVEN_VOICE_GUIDE` (README → AI voice for the Morning Briefing).
+- README: the Starter plan is 40,000 credits a month on his account (it said 75,000 characters, from the price page).
+- No bridge update needed.
+
 ## 2.99.1 · 2026-12-02 (needs bridge 1.57.1)
 - **The spoken guide no longer comes back "busy"** (Timothy's first guide, 2 Dec: SOUND ONLY TODAY within seconds, `voice_busy`). ElevenLabs runs only a few requests at once on each plan (Starter 3), and the bridge asked for all of a guide's clips together. **Bridge 1.57.1** asks two at a time and, if ElevenLabs is still busy, tries those clips again after a pause (up to three rounds). The same applies to READ IT TO ME.
 - **The error log keeps the service's own words** for a voice or Claude refusal (ElevenLabs' or Anthropic's message), so a failure says why without guessing.
