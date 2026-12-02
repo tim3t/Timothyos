@@ -16,6 +16,8 @@ Last reviewed: 2026-11-24 (app 2.90.0, bridge 1.52.0), with Timothy. Nothing in 
 
 ## Agreed, not started
 
+- **OBSERVATION LOUNGE: SPOKEN GUIDE** (Timothy, 2 Dec: G1 to G6 agreed, G8 mockup first; G7 REPLAY not chosen). A VOICE toggle (SOUND ONLY / SPOKEN GUIDE, set lengths only); at BEGIN the bridge has Claude write a guide (lines with suggested places, a mantra, a closing ending "open your eyes and take in your surroundings anew. Namaste.") from the season, weather, calendar load, recent reviews and calm ratings (never the Log; health only with SHARE WITH ASK), and voices it with Nova in a guide's style line; the app places clips by their measured length, the closing ending 10 s before the bell, skipping lines whose moment passed; sound only if anything fails. A Guide column on Meditation keeps the mantra and lines (schema change agreed, G6). Bridge 1.56. Mockup: https://claude.ai/artifact/VSie3xnZ6tCuk94DSvrYC3 (2 Dec), awaiting his engage on its eight detail postulates.
+
 **Done 16 Nov (tests only, no version):** B1. Every bridge test that reaches Notion runs on one strict simulated Notion (`tests/lib/notion.js`, `tests/lib/gas.js`); `bridge_meals`, never in `run.sh` before, now runs, and `run_index.test.js` fails on any test file the suite doesn't name.
 
 ## From the diagnostic (2026-11-15), not yet agreed
