@@ -25,7 +25,20 @@ People (2.103, D93; Timothy's mockup and postulates T1 to T8, 3 Dec 2026; phase 
 - `tenforward` read is batchable, sorted by name. `tfsave` validates every field (`bad_request`) and never touches Last Contact or the Contact Log. `tfcontact` moves Last Contact forward only and puts `day · how · note` at the top of the Contact Log, dropping the oldest lines past 1,800 characters. Details in `bridge-actions.md`.
 - The schema check and the weekly export pick it up through `schemaSpec_()`; `setup` logs `Notion ten forward: OK (N people)`.
 
+## LINEAGE (phase 2, 2.104, D94)
+
+Timothy's picks L1 to L10 (3 Dec; L9, an ON ANCESTRY link, dropped). Code: `js/src/38-lineage.js` (the `lin` module, called from `tfw` for the tab, the crew card and clicks, and from `otdPanel` in 33), styles `ln-` (root `.ln-wrap`; `.ln` alone is taken by RESSIKAN's `.rl-svg .ln`), test `tests/app_e2e108.test.js` (after e107; the relay's `POST /__put?p=&mod=` puts a file on the simulated NAS).
+
+- **The tree stays on the iPad (L2):** `tos.lin.v1` in the deep store (`dpKeys`, `LS_COPIES`, and `LEFT_OUT.cache` in `backup_keys.test.js`): never Notion, the bridge, Claude or backups. e108 checks that no bridge request carries a name from the tree. After a restore he loads the file again.
+- **Settings** `tos.lncfg.v1` (`home`, `links`, `view`, `focus`): in backups and PROFILE SYNC (TEN FORWARD → LINEAGE). `home` and each crew link are kept as keys `{x, u, n, b}` (GEDCOM xref, `_UID`/`UID`, name, birth year), not as bare xrefs.
+- **Crew links live in `lncfg`, not in Notion's Lineage ID** (decided at build, 3 Dec): writing Lineage ID would have needed a bridge update for a value only this app reads. The column stays, unused.
+- **Files (L1 C):** the relay share `/GED Files` (`nasList(DIR, true)` on entering the station or IMPORT and on LOOK AGAIN; the newest `.ged` by save time) or the iPad's Files. The file input is made once and kept on `document.body` outside `#content`: a redraw while the iPad's picker was open replaced the input and the chosen file went to an input no longer on the page (found by e108 at build). A 404 on the folder means the share isn't in the compose yet.
+- **Parsing** (`parse`): GEDCOM lines with CONC/CONT; must start `0 HEAD` (`not_gedcom`) and hold an INDI (`no_people`). Dates keep their qualifier (ABT, BEF, AFT, BET): ON THIS DAY uses exact dates only. `living` = no death and born under 105 years ago.
+- **Re-import (L3):** the first tree is used at once; a later one waits in `X.pend` with `diff()` (added, changed by a signature of name and events, gone, crew links kept) until KEEP THE NEW TREE or KEEP THE OLD. `findKey` matches the stored key by xref (same name), then UID, then a unique name plus birth year, so Ancestry renumbering everyone (e108 shifts every id by 100) keeps home and links. **Unproven against a real Ancestry re-export:** check at Timothy's first one whether ids stay stable.
+- **Newer on the NAS** (`nasNewer`): the NAS file's save time is later than the loaded tree's (a file from Files counts by its own date).
+- **Relationships** (`relation`): the home person's ancestors (`homeAnc`, cached per tree and home) with side F/M; descendants; the nearest common ancestor for siblings, aunts, nieces and cousins with removes; then anyone married to you or to a blood relative ("spouse of your aunt"). Everyone else "in the tree".
+- **ON THIS DAY (L6 A):** `lin.today()`, direct ancestors only, exact-date births, deaths and marriages, up to 4; never the briefing. The panel shows them even on a day with no history lines.
+
 ## Phases still to come (each behind a gate, T8)
 
-- **Phase 2, LINEAGE:** the family tree from Ancestry's GEDCOM export, kept as a separate file (possibly served from the NAS relay), and **re-importable** whenever Timothy exports a fresh copy (he is still building the tree). Lineage ID links a living person's card to their place in the tree. Ancestors' birthdays in ON THIS DAY; ancestral places.
 - **Phase 3:** HOSPITALITY (gatherings from the Personal calendar, guests' food needs, menus from MEALS, Last Hosted and Served), HOLIDAY CARDS (the Holiday Card column, sent and received), and links from a person to Captain's Log entries that mention them.

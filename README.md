@@ -495,6 +495,7 @@ HORIZON and BALANCE left the Bridge in 2.63, and the rest of BALANCE (its target
 - **Tap a card** for the whole year, grouped by source, with tabs to the other years. **COMPUTER → On this day** opens it too.
 - **OPEN THIS DAY IN LOG** (in every year's sheet, whether or not you wrote that day): LOG asks for your PIN, says THEN OPENS with the date, and opens that day.
 - **Privacy:** read once a day and kept on the iPad; nothing from the Log is read for it, and nothing goes to ASK or the briefing. A day with nothing in any year shows no panel.
+- **IN THE FAMILY:** once a family tree is loaded in TEN FORWARD → LINEAGE and you have tapped THIS IS ME, the panel also lists direct ancestors born, married or died on today's date (see **TEN FORWARD**).
 
 **Morning Briefing** (needs ASK set up)
 - **When:** the first time Bridge is in front after 06:00, it writes this morning's briefing: about 5 to 10 seconds, once a day. If Bridge stood by overnight, that happens at 06:00, so it's waiting when you arrive, and Standby shows **BRIEFING READY · TAP TO READ** (the tap wakes the screen onto it).
@@ -614,6 +615,17 @@ Your people: numbers, addresses, birthdays and anniversaries, gift ideas, what t
 - **LOG CONTACT:** how (**CALL**, **TEXT**, **VISIT**, **EMAIL**, **LETTER**, **VIDEO**), the day and a line if you like. It resets their KEEP IN TOUCH bar and adds a line to the top of the Contact Log in Notion.
 - **OCCASIONS:** the next 60 days of birthdays and anniversaries from Key Dates, with the age or the year, and whether a gift idea is waiting. One not linked to anyone yet offers **+ NEW CREW** with that date already linked. **KEEP IN TOUCH** shows everyone with a rhythm, fuller as they come due.
 - **The Morning Briefing** mentions anyone due a call and the birthdays and anniversaries in the next few days.
+
+**Lineage (the family tree):** **TEN FORWARD → LINEAGE** reads the GEDCOM file Ancestry exports. The tree stays on this iPad only: never in Notion, never sent to the bridge or to Claude, and not in backups (load it again after a restore).
+
+- **Getting the file from Ancestry:** open the tree → **Tree Settings** → **Export tree**, wait while it is made, then **Download your GEDCOM file**. Save it in the **GED Files** folder on the NAS, or keep it in the iPad's Files.
+- **The NAS share (once):** add one line under the relay's `volumes`, `- "/PATH/TO/GED Files:/media/GED Files:ro"`, and redeploy the `timothyos` project. **IMPORT** then shows the newest `.ged` in that folder with **LOAD THIS EXPORT**; **LOOK AGAIN** checks for a new one. AUDIO lists the share too: **HIDE FOLDER** there keeps it out of AUDIO.
+- **From Files instead:** **IMPORT → CHOOSE A FILE** (away from home, or before the NAS has it).
+- **THIS IS ME:** find yourself with **FIND IN TREE**, open your card and tap **THIS IS ME**. The chart, every relationship ("great-grandmother · maternal", "1st cousin") and ON THIS DAY start from you. PROFILE SYNC carries it to the other iPad.
+- **The views:** **TREE** (you, your parents, grandparents and great-grandparents; father's side in orange, mother's in violet; tap anyone for their card, **CENTRE TREE** to start the chart from them, **BACK TO YOU** to return), **DESCENDANTS** (everyone descended from the person at the centre), **PLACES** (where your direct ancestors were born, married, lived and died, most first; tap a place for its people, **MAPS** opens it), **RESEARCH** (dead ends, a missing parent, no birth date or place, no death, no source), **IMPORT** and **FIND IN TREE** (name, place or year).
+- **A fresh export:** when a newer `.ged` is on the NAS, LINEAGE says so. **LOAD THIS EXPORT** shows **WHAT CHANGED** (people added, changed and gone, crew links kept) before anything is replaced: **KEEP THE NEW TREE** or **KEEP THE OLD**. You, and the crew linked to the tree, are found again even if Ancestry numbered everyone afresh (by its id, then by name and birth year).
+- **A crew card and the tree:** a card's **LINEAGE** part offers **LINK TO TREE** with likely matches (name, and birth year from their birthday); once linked it shows how they are related, with **SEE IN TREE**. In the tree, their card says **ON CREW** with **CREW CARD**. Links are kept on the iPad (PROFILE SYNC and backups), not in Notion.
+- **ON THIS DAY** on the Bridge adds **IN THE FAMILY**: direct ancestors born, married or died on this date (never in the Morning Briefing). Tap one to open them in LINEAGE.
 
 ### TAROT
 

@@ -1468,6 +1468,10 @@ textarea:not(.cl-text) { overflow-y: hidden; }   /* 2.26.1: they grow with their
 .rb-cols .prio { min-height: 48px; }
 /* 2.81 (D80): ON THIS DAY, under the Bridge's columns; a year per card, a sheet per year */
 .otd { margin-top: 12px; }
+.otd-fam { display: grid; gap: 4px; margin-bottom: 12px; padding: 10px 14px; border-radius: 0 16px 16px 0; border-left: 6px solid var(--chrome-c); background: var(--panel-2); }
+.otd-fam h4 { margin: 0; font: 600 13px var(--display); letter-spacing: .16em; color: var(--chrome-c); }
+.otd-fl { display: flex; gap: 10px; align-items: baseline; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+.otd-fl b { flex: 0 0 44px; font: 600 15px var(--display); letter-spacing: .06em; color: var(--chrome-c); }
 .otd-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
 .otd-yr { text-align: left; border: 0; background: var(--panel-2); color: var(--fg); border-radius: 16px; padding: 12px 14px; display: grid; gap: 7px; align-content: start; cursor: pointer; min-width: 0; font-family: var(--body); }
 .otd-yr:hover { box-shadow: inset 0 0 0 1.5px var(--chrome-c); }
@@ -4015,4 +4019,63 @@ body.lp-pad .content { padding-bottom: 96px; }
   .tf-cards, .tf-grid { grid-template-columns: minmax(0, 1fr); }
   .tf-list { max-height: 40vh; }
   .tf-hs { justify-items: start; }
+}
+
+/* ---------- TEN FORWARD · LINEAGE (2.104): the family tree from a GEDCOM file ---------- */
+.ln-wrap { display: grid; gap: 12px; }
+.ln-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ln-bar input { margin-left: auto; width: 240px; max-width: 100%; box-sizing: border-box; min-height: 48px; background: var(--panel-2); border: 2px solid var(--line); border-radius: 24px; padding: 0 16px; color: var(--fg); font: inherit; }
+.ln-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ln-split { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; align-items: start; }
+.ln-main { min-width: 0; }
+.ln-empty { background: var(--panel); border-radius: 0 24px 24px 0; padding: 18px 20px; }
+.ln-empty p { margin: 0 0 8px; }
+.ln-tree { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; min-height: 560px; }
+.ln-col { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; min-width: 0; }
+.ln-c0 { justify-content: center; }
+.ln-c3 { justify-content: space-between; gap: 6px; }
+.ln-pc { display: grid; gap: 2px; text-align: left; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-left: 6px solid var(--c, var(--hero)); border-radius: 0 20px 20px 0; background: var(--panel); color: var(--fg); font: inherit; cursor: pointer; min-width: 0; }
+.ln-pc.ln-on { background: var(--panel-2); box-shadow: inset 0 0 0 2px var(--c, var(--hero)); }
+.ln-pc b { font: 600 16px/1.1 var(--display); letter-spacing: .04em; overflow-wrap: anywhere; }
+.ln-pc small { font-size: 13px; color: var(--dim); }
+.ln-pc.ln-big b { font-size: 20px; }
+.ln-pc.ln-sm { padding: 5px 10px; }
+.ln-pc.ln-sm b { font-size: 14px; }
+.ln-gap { opacity: .45; border-left-color: var(--line); cursor: default; }
+.ln-r { font: 500 11px var(--display); letter-spacing: .16em; color: var(--c, var(--dim)); }
+.ln-person { background: var(--panel); border-radius: 0 28px 28px 0; border-left: 8px solid var(--c, var(--hero)); padding: 14px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.ln-person .tf-lab { color: var(--c, var(--hero)); }
+.ln-person h2 { margin: 0; font: 600 28px/1.05 var(--display); letter-spacing: .04em; overflow-wrap: anywhere; }
+.ln-person h3 { margin: 4px 0 0; font: 600 14px var(--display); letter-spacing: .14em; color: var(--chrome-b); }
+.ln-hint p { margin: 0; }
+.ln-facts { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 4px 10px; margin: 0; }
+.ln-facts dt { font: 500 12px var(--display); letter-spacing: .14em; color: var(--dim); padding-top: 2px; }
+.ln-facts dd { margin: 0; overflow-wrap: anywhere; }
+.ln-life { display: grid; gap: 3px; }
+.ln-life div { display: flex; gap: 10px; font-size: 14px; }
+.ln-life b { flex: 0 0 40px; font: 600 14px var(--display); letter-spacing: .06em; color: var(--chrome-b); }
+.ln-life span { color: var(--dim); overflow-wrap: anywhere; }
+.ln-fam { display: grid; gap: 6px; }
+.ln-list { background: var(--panel); border-radius: 0 24px 24px 0; border-left: 8px solid var(--chrome-b); padding: 12px 16px; display: grid; gap: 4px; }
+.ln-list h3 { margin: 0 0 4px; font: 600 16px var(--display); letter-spacing: .14em; color: var(--chrome-b); }
+.ln-row { display: grid; gap: 2px; width: 100%; min-height: 48px; padding: 6px 10px 6px calc(10px + var(--d, 0) * 22px); border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
+.ln-row b { font: 600 16px var(--display); letter-spacing: .05em; overflow-wrap: anywhere; }
+.ln-row small { font-size: 13px; color: var(--dim); }
+.ln-row .tf-bar { margin-top: 3px; }
+.ln-row .tf-bar i { background: var(--chrome-b); }
+.ln-plx { display: grid; gap: 2px; padding-left: 16px; }
+.ln-k { margin-left: 6px; font: 600 11px var(--display); letter-spacing: .14em; color: var(--c, var(--dim)); }
+.ln-imp { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+.ln-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ln-new { margin: 0; font: 600 13px var(--display); letter-spacing: .12em; color: var(--personal); }
+.ln-chg { display: flex; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.ln-chg b { flex: 0 0 56px; text-align: right; font: 600 26px/1 var(--display); }
+.ln-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--dim); }
+.ln-crew .tf-acts { margin-top: 2px; }
+@media (max-width: 900px) {
+  .ln-split { grid-template-columns: minmax(0, 1fr); }
+  .ln-tree { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .ln-c3 { display: none; }
+  .ln-c0 { grid-column: 1 / -1; }
+  .ln-bar input { margin-left: 0; width: 100%; }
 }

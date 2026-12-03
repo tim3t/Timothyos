@@ -97,17 +97,18 @@
   /* ---- the panel ---- */
   function otdPanel() {
     loadOtd();
-    if (!canOtd() || !otd.d || otd.d.today !== ymd(new Date())) return "";
-    var ys = otdYears();
-    if (!ys.length) return "";   /* nothing on this date in any year: the Bridge looks as it always has */
-    return '<section class="rb-card otd" data-panel="otd" aria-label="On this day">' + phead("ON THIS DAY", ys.length + (ys.length === 1 ? " YEAR" : " YEARS") + " · TAP ONE", "chrome-c") +
-      '<div class="otd-years">' + ys.map(function (v, i) {
+    var fam = lin.today();   /* 2.104 (L6 A): direct ancestors' births, marriages and deaths on this date, from the tree on this iPad */
+    var ys = canOtd() && otd.d && otd.d.today === ymd(new Date()) ? otdYears() : [];
+    if (!ys.length && !fam.length) return "";   /* nothing on this date in any year: the Bridge looks as it always has */
+    return '<section class="rb-card otd" data-panel="otd" aria-label="On this day">' + phead("ON THIS DAY", ys.length ? ys.length + (ys.length === 1 ? " YEAR" : " YEARS") + " · TAP ONE" : "IN THE FAMILY", "chrome-c") +
+      (fam.length ? '<div class="otd-fam"><h4>IN THE FAMILY</h4>' + fam.map(function (f) { return '<button type="button" class="otd-fl" data-lnotd="' + esc(f.x) + '"><b>' + f.y + "</b><span>" + esc(f.t) + "</span></button>"; }).join("") + "</div>" : "") +
+      (!ys.length ? "</section>" : "") + (!ys.length ? "" : '<div class="otd-years">' + ys.map(function (v, i) {
         var top = v.items.slice(0, 3), rest = v.items.length - top.length;
         return '<button type="button" class="otd-yr" data-otd="' + i + '" aria-label="' + esc(otdAgo(v) + ", " + (v.week ? "the week around " : "") + otdShort(v.y.date)) + '"><span class="otd-yh"><b>' + otdAgo(v) + "</b>" +
           (v.week ? '<span class="otd-wk">THAT WEEK</span>' : '<span class="otd-dt">' + otdShort(v.y.date) + "</span>") + "</span>" + otdWx(v.y.date) +
           top.map(function (it) { return otdLine(it, false); }).join("") + (rest > 0 ? '<span class="otd-more">+ ' + rest + " MORE</span>" : "") +
           "</button>";
-      }).join("") + "</div></section>";
+      }).join("") + "</div></section>");
   }
 
   /* ---- a year's sheet ---- */

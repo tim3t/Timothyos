@@ -320,6 +320,9 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urlparse(self.path); path = unquote(u.path); q = parse_qs(u.query)
         if path.startswith("/ha/"): return self.ha("POST", path, q)
+        if path == "/__put":   # tests (2.104): a file appears on the NAS (?p=path&mod=ISO time), its folder too; /__reset takes both away
+            fp = q.get("p", [""])[0]; FILES[fp] = (self.rfile.read(int(self.headers.get("Content-Length") or 0)), q.get("mod", ["2026-10-01T10:00:00Z"])[0])
+            DIRS.add(fp.rsplit("/", 1)[0] or "/"); return self.send_json(200, {})
         self.send_response(405); self.cors(); self.send_header("Content-Length", "0"); self.end_headers()
     def do_GET(self):
         u = urlparse(self.path); path = unquote(u.path); q = parse_qs(u.query)

@@ -2,6 +2,15 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.104.0 · 2026-12-03
+- **TEN FORWARD · LINEAGE** (Timothy's mockup and L1 to L10, 3 Dec; phase 2 of three): the family tree from Ancestry's GEDCOM export, in a new **LINEAGE** tab. The file comes from a **GED Files** share on the NAS relay (the newest `.ged`, LOAD THIS EXPORT) or from the iPad's Files (CHOOSE A FILE). The tree stays on the iPad (the deep store): never in Notion, the bridge, Claude or backups (L2).
+- **THIS IS ME** sets the home person (shared through PROFILE SYNC); every relationship is worked out from it in words, sides included ("great-grandmother · maternal", "1st cousin", "spouse of your aunt"). Living people are shown in full (L5).
+- **Views (L7):** TREE (four generations, paternal and maternal colours, gaps as NOT IN THE TREE, CENTRE TREE and BACK TO YOU), a person's card (born, died, married, LIFE IN EVENTS, FAMILY chips, sources), DESCENDANTS, PLACES (direct ancestors' events by place, MAPS), RESEARCH (dead ends, one parent, no birth date or place, no death, no source), IMPORT and FIND IN TREE.
+- **A fresh export (L3):** LINEAGE notices a newer file on the NAS; loading it shows WHAT CHANGED (added, changed, gone, crew links kept) and waits for KEEP THE NEW TREE or KEEP THE OLD. The home person and crew links are found again by Ancestry's id, then its UID, then name and birth year, so a renumbered export keeps them.
+- **Crew cards (L8):** LINK TO TREE suggests matches by name and birth year; a linked card shows the relationship and SEE IN TREE, and the tree shows ON CREW. Links live on the iPad (PROFILE SYNC, backups), so no bridge update is needed.
+- **ON THIS DAY (L6 A):** IN THE FAMILY lists direct ancestors born, married or died on today's date, never in the Morning Briefing; a tap opens them in LINEAGE.
+- No bridge update needed.
+
 ## 2.103.0 · 2026-12-03 (needs bridge 1.58)
 - **TEN FORWARD** (Timothy's mockup and T1 to T8, 3 Dec; phase 1 of three): your people, in the REFLECT group, kept in a new Notion database, **🍸 Ten Forward**, one page a person, added by hand (T4: nothing imported from Contacts). **CREW** lists everyone with a search box and the circles (Family, Friends, Farm, Service); each card holds **HAILING FREQUENCIES** (CALL, TEXT, MAIL), **COORDINATES** (MAPS), **DATES** linked from Key Dates (the dates themselves stay there) with the age they turn, a **GIFT LOCKER** of ideas and gifts given (T6: apart from the Replicator Queue), **AT THE TABLE** and **KEEP IN TOUCH**. **LOG CONTACT** records a call, text, visit, email, letter or video and resets the rhythm. **OCCASIONS** shows the next 60 days of birthdays and anniversaries, gift readiness, and a + NEW CREW for a date nobody is linked to yet, with everyone's KEEP IN TOUCH bars. Changes wait on the iPad when offline.
 - **The Morning Briefing** mentions anyone due to be in touch with and a birthday or anniversary in the next few days.

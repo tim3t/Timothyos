@@ -16,7 +16,7 @@
     var TEXTS = ["relation", "household", "phones", "emails", "addresses", "ideas", "given", "food", "notes"];
     var AHEAD = 60, BRIEF_AHEAD = 14, FRESH = 120000;
     var cfg = Object.assign({ tab: "crew", circle: "" }, lsGet(LS_TFCFG) || {});
-    if (["crew", "occasions"].indexOf(cfg.tab) < 0) cfg.tab = "crew";
+    if (["crew", "occasions", "lineage"].indexOf(cfg.tab) < 0) cfg.tab = "crew";
     if (cfg.circle && CIRCLES.indexOf(cfg.circle) < 0) cfg.circle = "";
     var X = { data: lsGet(LS_TF), q: Array.isArray(lsGet(LS_TFQ)) ? lsGet(LS_TFQ) : [], err: null, inflight: false, flushing: false, retryT: 0,
       sel: null, ed: null, edN: 0, ct: null, arm: null, find: "" };
@@ -148,7 +148,7 @@
 
     /* ---- the screen ---- */
     function tabs() {
-      return '<div class="tf-tabs">' + [["crew", "CREW"], ["occasions", "OCCASIONS"]].map(function (t, i, a) {
+      return '<div class="tf-tabs">' + [["crew", "CREW"], ["occasions", "OCCASIONS"], ["lineage", "LINEAGE"]].map(function (t, i, a) {
         return '<button type="button" class="tf-tab' + (i === 0 ? " tf-l" : "") + (i === a.length - 1 ? " tf-r" : "") + '" data-tftab="' + t[0] + '" aria-pressed="' + (cfg.tab === t[0]) + '">' + t[1] + "</button>";
       }).join("") + "</div>";
     }
@@ -211,7 +211,7 @@
         card("GIFT LOCKER", "chrome-d", gifts || '<p class="tf-dim tf-small">No gift ideas yet.</p>') +
         card("AT THE TABLE", "personal", (p.food ? '<div class="tf-p">' + esc(p.food) + "</div>" : '<p class="tf-dim tf-small">No food notes.</p>') + (p.notes ? '<div class="tf-p tf-dim">' + esc(p.notes) + "</div>" : "")) +
         card("KEEP IN TOUCH", "chrome-a", '<div class="tf-p">' + (p.rhythm ? esc(p.rhythm) + (t ? ' <span class="' + (t.due ? "tf-due" : "tf-dim") + '">· ' + (t.due ? "DUE" : "NEXT IN " + Math.max(1, Math.ceil(t.every - t.since)) + " DAYS") + "</span>" : "") : '<span class="tf-dim">No rhythm set</span>') + "</div>" + log) +
-        "</div>";
+        lin.crewCard(p) + "</div>";
       if (X.ct && X.ct.id === p.id) h += contactForm();
       h += '<div class="tf-acts"><button type="button" class="tf-btn tf-go" data-tfact="contact">LOG CONTACT</button><button type="button" class="tf-btn" data-tfact="edit">EDIT</button>' +
         (p.url ? '<a class="tf-btn" href="' + esc(p.url) + '" target="_blank" rel="noopener">IN NOTION</a>' : "") + "</div>";
@@ -279,6 +279,7 @@
       tfLoad(false);
       loadDates(false);
       var h = '<div class="tf">' + tabs();
+      if (cfg.tab === "lineage") { $("content").innerHTML = h + lin.html() + "</div>"; return; }   /* 2.104: the tree is on this iPad, no bridge needed */
       if (!state.conn || !can()) h += '<p class="tf-msg">' + (state.conn ? "TEN FORWARD keeps its people in Notion. Update the Google bridge to 1.58 and connect Ten Forward. Steps are in the README under <b>TEN FORWARD</b>." : "Connect the bridge to keep people in Notion.") + "</p>";
       if (X.err) h += '<p class="tf-msg">' + esc(X.err.msg) + (X.err.write ? " Your changes are kept on this iPad and sent when it can." : "") + "</p>";
       if (X.q.length && !X.err) h += '<p class="tf-dim tf-small">Saving ' + X.q.length + (X.q.length === 1 ? " change" : " changes") + " to Notion…</p>";
@@ -295,7 +296,7 @@
     }
     function tfClick(b) {
       var d = b.dataset;
-      if (d.tftab) { cfg.tab = d.tftab; keep(); X.ct = null; render(true); return true; }
+      if (d.tftab) { cfg.tab = d.tftab; keep(); X.ct = null; if (cfg.tab === "lineage") lin.enter(); render(true); return true; }
       if (d.tfcircle !== undefined) { cfg.circle = d.tfcircle; keep(); render(true); return true; }
       if (d.tfp) { cfg.tab = "crew"; keep(); X.sel = d.tfp; X.ed = null; X.ct = null; X.arm = null; render(true); var m = document.querySelector(".tf-main"); if (m && window.innerWidth < 900) m.scrollIntoView({ block: "start" }); return true; }
       if (d.tfkdnew) { cfg.tab = "crew"; keep(); X.sel = null; X.edN++; X.ed = { isNew: true, p: clean({ id: "tf-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: "", dates: [d.tfkdnew] }) }; render(true); return true; }
@@ -309,6 +310,7 @@
         var np = clean(Object.assign({}, p, { ideas: ideas.join("\n"), given: [new Date().getFullYear() + ": " + g].concat(lines(p.given)).join("\n") }));
         put({ op: "save", person: np }); toast("Moved to GIFTS GIVEN"); render(true); return true;
       }
+      if (lin.click(b)) return true;
       var a = d.tfact;
       if (!a) return false;
       if (a === "new") { X.sel = null; X.ct = null; X.arm = null; X.edN++; X.ed = { isNew: true, p: clean({ id: "tf-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: "", dates: [] }) }; render(true); var f = $(fid("name")); if (f) f.focus(); return true; }
@@ -351,6 +353,8 @@
     }
     document.addEventListener("input", onInput);
     return { render: draw, head: head, click: function (b) { return state.screen === "tenforward" && tfClick(b); }, load: tfLoad, flush: tfFlush, brief: brief,
-      enter: function () { tfLoad(false); loadDates(false); }, home: function () { cfg.tab = "crew"; keep(); X.sel = null; X.ed = null; X.ct = null; X.arm = null; X.find = ""; } };
+      enter: function () { tfLoad(false); loadDates(false); if (cfg.tab === "lineage") lin.enter(); },
+      toLineage: function () { cfg.tab = "lineage"; keep(); },
+      openCrew: function (id) { cfg.tab = "crew"; keep(); X.sel = id; X.ed = null; X.ct = null; render(true); }, home: function () { cfg.tab = "crew"; keep(); X.sel = null; X.ed = null; X.ct = null; X.arm = null; X.find = ""; } };
   })();
   function renderTenForward() { tfw.render(); }
