@@ -8,6 +8,8 @@ Last reviewed: 2026-12-03 (app 2.101.0, bridge 1.57.1), with Timothy: A1 to A3 a
 
 | Item | Where | Notes |
 |---|---|---|
+| HOLODECK guide (CH 0) keeps jumping back to channel 1 | His pick of postulates G1 to G4 (3 Dec) | Diagnosed 3 Dec: `gtPaint` rebuilds the rows whenever any channel's programme or next changes, which restarts the CSS roll at channel 1 (with 14 test channels: about once a second, against a 56 s loop); a swipe scrolls a second, native layer that the rebuild also resets. Proposed: a scripted loop on the box's own scroll position, rows updated in place, a swipe takes over and the roll carries on from there, Reduce Motion stays still |
+| ATMOSPHERICS mockup | His feedback, then postulates A1 to A6 | Published 3 Dec as a private Artifact (SEASON with rain by month against normal, soil at four depths, frost nights, bee flying hours by week; the lines APIARY and ARBORETUM borrow; phone width). Roadmap row below stays until he engages |
 | LISTENING POST: rig the gear, then confirm live on the iPad that he can listen and tune across bands | His gates (Pi ordered 3 Dec) | Everything agreed so far is in `docs/notes/listening-post.md` (phases, rules, Q1 to Q4, postulates 1 to 8, the mockup). Then phase 1: TUNER only (waterfall, live tuning, LISTEN); phase 2 adds the AI (sweeps, digest) |
 
 ## Agreed, not started
