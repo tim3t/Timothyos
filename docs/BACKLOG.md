@@ -11,10 +11,13 @@ Last reviewed: 2026-11-24 (app 2.90.0, bridge 1.52.0), with Timothy. Nothing in 
 | RESSIKAN: SOLO tweak notes | After playing over a loop (2.82) | SOLO was built without a mockup, by his choice: "we can tweak after you've built it" |
 | HOLODECK: delete the converts folder | The NAS | Cleared to go once MOBILE looked clean (2.72) |
 | Link the Family calendar | Apps Script: `FAMILY_CALENDAR_ID` | Optional; read-only (bridge 1.42) |
-| Deploy bridge 1.57.1 with the ElevenLabs key (the briefing read by Matilda, the Lounge's SPOKEN GUIDE by Brian; OpenAI's voice stops on 6 Jan 2027), and connect 🧘 Meditation if 1.55 wasn't deployed | Apps Script: paste, **setup** (folds the bridge's records so Project Settings is editable, adds the Guide column), add Script Property `ELEVENLABS_API_KEY`, setup again, New version; Notion: 🧘 Meditation → ••• → Connections | Setup should log `Script Properties: N (editable…)`, `AI voice: OK (ElevenLabs, Matilda, …; the Lounge guide in Brian)`, `Notion meditation: OK`, `Meditation Guide column: ADDED` (or OK). Before 6 January |
 | First weekly export: report how it went | Google Drive, Sunday about 03:00 | Bridge 1.41 |
 
 ## Agreed, not started
+
+| Item | Where | Notes |
+|---|---|---|
+| **LISTENING POST** (Raspberry Pi 5 + RTL-SDR; Gate 1, the Pi, ordered 3 Dec) | Design phase: [mockup](https://claude.ai/artifact/MyfJobV4zf3WcHC5MQjcnN), postulates 1 to 8 await his go | Order agreed: screens, then the HTTP + WebSocket contract and draft schemas (in a new `docs/notes/listening-post.md`), then the station built against a simulated Pi until Gate 7. Open: how the HTTPS page reaches the Pi (Tailscale on the Pi, or the NAS Caddy relay), live audio transport, digests to Notion or only on the Pi, storage and retention, 4 or 8 GB, the LLM. Rules from his brief: one dongle and one consumer at a time (the conn), receive-only within US law, Morse and digital detected not decoded, the LLM key on the Pi only, home network only at first |
 
 
 
@@ -62,7 +65,6 @@ What the sweep found healthy: every station opens with no page error, no request
 | **TEN FORWARD** | People and hospitality: birthdays and anniversaries from Key Dates, gift ideas sent to the Replicator Queue, hosting menus from MEALS. Names stay in Notion, never in the repo | Key Dates, the Family calendar, MEALS |
 | **ACADEMY** | Practice and learning: RESSIKAN practice minutes, courses, Growth calendar hours against a target | RESSIKAN keeps no record of practice |
 | **TRANSPORTER ROOM** | Trips: itineraries, packing lists that learn from the last trip, a countdown | Calendars, Key Dates |
-| **LISTENING POST** | When his shortwave antenna is up: bands, logs, what's audible now | SCIENCE's space weather already has band conditions. Other sensors he might add: a weather station, a BirdNET-Pi, an ADS-B receiver, a lightning detector |
 | **STATION BOARD / ON DECK** | A Bridge panel of unpinned stations with a live line each; or one slot under the pins for the station with a reason to open now | Shelved after COMPUTER (D43) |
 
 ### Ideas for the stations he has
