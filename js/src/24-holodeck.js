@@ -888,9 +888,9 @@
        It replaces the guide panel that sat under the TV (2.57 to 2.94, a two-hour grid). Keypad 0 (with ENTER, or a
        pause), CH ▲ / ▼ past the last channel, or tuning in while on it: the clock, a promo cycling what's on now, and
        a row per channel (its logo and number, what's on now, what's next and when) rolling up by itself when they don't
-       fit; a touch holds the roll for 30 seconds; tapping a row tunes to that channel. cfg.guide says it's on; cfg.ch
+       fit; a touch holds the roll for 10 seconds (30 until 2.101.1); tapping a row tunes to that channel. cfg.guide says it's on; cfg.ch
        keeps the channel it came from. Its music: an optional GUIDE MUSIC folder (cfg.gmusic), in shuffle while it's on. */
-    var GT_HOLD = 30000, AUDIO_FILE = /\.(mp3|m4a|aac|wav|ogg|oga|flac)$/i;
+    var GT_HOLD = 10000, AUDIO_FILE = /\.(mp3|m4a|aac|wav|ogg|oga|flac)$/i;
     function onGuide() { return !!cfg.guide; }
     function gtWhy(c) { var s = F[c.dir]; return !s || (!s.play && !s.err) ? "READING THE FOLDER…" : !s.play ? "CAN'T REACH THE FOLDER" : !s.play.length ? "NO VIDEOS THE IPAD CAN PLAY" : breaks(c) === false ? "READING THE COMMERCIALS…" : "MEASURING…"; }
     /* The schedule as programmes, for the channel rows' and the now panel's "coming up" (titles; also what the tests read):
@@ -939,23 +939,65 @@
       var c = list[Math.floor(now / 6000) % list.length], g = gtNow(c, now), L = logoOf(c);
       return '<div class="hd-gtpr">' + L.svg + '<div><span class="hd-gtk">NOW ON ' + numAt(c) + " · " + esc(c.name.toUpperCase()) + '</span><b class="hd-gtpt">' + esc(g.l.a) + "</b><small>" + esc((g.l.t ? g.l.t + " · " : "") + "until " + hm(new Date(endMs(g.u)))) + "</small></div></div>";
     }
+    function gtCopy(h) { return h.replace(/<button type="button"/g, '<button type="button" tabindex="-1"'); }   /* the copy that follows the last row: out of Tab's way (and VoiceOver's, on its box) */
     function gtHtml(now) {
       var d = new Date(now), rows = cfg.chans.map(function (c) { return gtRow(c, now); }).join("");
       return '<div class="hd-gttop"><div class="hd-gtclock"><b>' + hm(d) + "</b><span>" + esc(d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toUpperCase()) + '</span></div><div class="hd-gtpro" id="hdGtPro">' + gtPromo(now) + "</div></div>" +
-        '<div class="hd-gtl" id="hdGtl"><div class="hd-gtroll" id="hdGtRoll">' + rows + '<div class="hd-gtcopy" aria-hidden="true">' + rows.replace(/<button type="button"/g, '<button type="button" tabindex="-1"') + "</div></div></div>";
+        '<div class="hd-gtl" id="hdGtl"><div class="hd-gtroll" id="hdGtRoll">' + rows + '<div class="hd-gtcopy" aria-hidden="true">' + gtCopy(rows) + "</div></div></div>";
     }
-    function gtPaint(force) {   /* rows again when what they show changes; the promo each 6 seconds; the roll only when the rows don't fit */
-      var box = $("hdGtv"); if (!box) return; var now = Date.now(), k = [X.lv, A.at || 0, cfg.chans.map(function (c) { var g = gtNow(c, now); return c.id + c.name + (g ? g.u.startMs + ":" + (g.n ? g.n.startMs : "") : "-"); }).join(",")].join("|");
-      if (force || k !== X.gtk) { X.gtk = k; box.innerHTML = gtHtml(now); X.gtp = ""; gtFit(); }
+    /* 2.101.1 (3 Dec, Timothy's G1 to G4): the guide kept jumping back to channel 1. Any channel's NOW or NEXT changing
+       rebuilt every row, which restarted the roll (a CSS animation) at the top, and with a dozen channels something
+       changes every few seconds, so the roll never reached the bottom. Now the list is rebuilt only when the channels
+       themselves change; a row whose programme moves on is redrawn in place (and its copy), and the roll is the box's
+       own scroll position, moved a little each frame, so nothing resets it. */
+    function gtRowKey(c, now) { var g = gtNow(c, now); return [X.lv, A.at || 0, !onGuide() && c.id === cfg.ch, g ? g.u.startMs + ":" + (g.u.off ? 1 : 0) + ":" + (g.n ? g.n.startMs : "") : gtWhy(c)].join("|"); }
+    function gtPaint(force) {   /* the list when the channels change; a row when what it shows changes; the promo each 6 seconds; the clock */
+      var box = $("hdGtv"); if (!box) return; var now = Date.now(), k = cfg.chans.map(function (c) { return c.id + ":" + c.name; }).join(",");
+      if (force || k !== X.gtk || !$("hdGtRoll")) {
+        X.gtk = k; X.gtr = {}; cfg.chans.forEach(function (c) { X.gtr[c.id] = gtRowKey(c, now); });
+        box.innerHTML = gtHtml(now); X.gtp = ""; gtFit(true);
+      } else {
+        var redrew = false;
+        cfg.chans.forEach(function (c) {
+          var rk = gtRowKey(c, now); if (X.gtr[c.id] === rk) return; X.gtr[c.id] = rk; redrew = true;
+          var h = gtRow(c, now); box.querySelectorAll('.hd-gtr[data-hdg="' + c.id + '"]').forEach(function (el) { el.outerHTML = el.parentNode.classList.contains("hd-gtcopy") ? gtCopy(h) : h; });
+        });
+        if (redrew) gtFit(false);
+      }
       var pk = Math.floor(now / 6000), pr = $("hdGtPro"); if (pr && X.gtp !== pk) { X.gtp = pk; pr.innerHTML = gtPromo(now); }
-      var ck = box.querySelector(".hd-gtclock b"), hh = hm(new Date(now)); if (ck && ck.textContent !== hh) ck.textContent = hh;   /* the clock, without rebuilding the rows (their roll would start over) */
+      var ck = box.querySelector(".hd-gtclock b"), hh = hm(new Date(now)); if (ck && ck.textContent !== hh) ck.textContent = hh;
     }
-    function gtFit() {   /* the rows roll only when there are more than fit; a copy follows the last so channel 1 comes round again */
+    function gtLap() { var r = $("hdGtRoll"), cp = r && r.querySelector(".hd-gtcopy"); return cp && !cp.hidden ? cp.offsetTop : 0; }   /* one time round: where the copy starts */
+    function gtFit(anew) {   /* the rows roll only when there are more than fit; a copy follows the last so channel 1 comes round again */
       var l = $("hdGtl"), r = $("hdGtRoll"), cp = r && r.querySelector(".hd-gtcopy"); if (!l || !r || !cp) return;
-      var fits = cp.offsetTop <= l.clientHeight + 2; cp.hidden = fits; r.classList.toggle("roll", !fits && !calm());
-      r.style.setProperty("--gt-s", Math.max(12, cfg.chans.length * 4) + "s"); r.classList.toggle("held", Date.now() < X.gtHold);
+      cp.hidden = false; var fits = cp.offsetTop <= l.clientHeight + 2; cp.hidden = fits;
+      var on = !fits && !calm(); r.classList.toggle("roll", on); r.classList.toggle("held", Date.now() < X.gtHold);
+      var lap = gtLap(); if (lap && X.gtY >= lap) X.gtY = X.gtY % lap; if (!lap) X.gtY = 0;
+      if (anew) l.scrollTop = X.gtY || 0;   /* a rebuilt list (or a redrawn page) carries on where the last one was */
+      if (on && !X.gtRaf) { X.gtT = 0; X.gtRaf = requestAnimationFrame(gtStep); }
     }
-    function gtHoldNow() { X.gtHold = Date.now() + GT_HOLD; var r = $("hdGtRoll"); if (r) r.classList.add("held"); clearTimeout(X.gtHt); X.gtHt = setTimeout(function () { var q = $("hdGtRoll"); if (q) q.classList.remove("held"); }, GT_HOLD); }
+    function gtStep(ts) {   /* each frame: down a little (a row about every 4 seconds), round to channel 1 at the copy */
+      X.gtRaf = 0; var l = $("hdGtl"), r = $("hdGtRoll"); if (!l || !r || !r.classList.contains("roll") || state.screen !== "holodeck") return;
+      var dt = X.gtT ? Math.min(100, ts - X.gtT) : 0; X.gtT = ts;
+      if (Date.now() < X.gtHold) X.gtY = l.scrollTop;   /* held: his swipe moves it; the roll starts again from there */
+      else {
+        var lap = gtLap(); if (!lap) return;
+        X.gtY = (X.gtY || 0) + dt * lap / (Math.max(12, cfg.chans.length * 4) * 1000); if (X.gtY >= lap) X.gtY -= lap;
+        l.scrollTop = X.gtY;
+      }
+      X.gtRaf = requestAnimationFrame(gtStep);
+    }
+    function gtScroll(e) {   /* a hand scroll goes round too: past the last row to channel 1, above channel 1 to the last */
+      var l = e.target; if (!l || l.id !== "hdGtl" || !(Date.now() < X.gtHold)) return;   /* only his own scrolling (a touch, a wheel or a press holds it first); the roll goes round by itself */
+      var lap = gtLap(); if (!lap) return;
+      if (l.scrollTop > lap) l.scrollTop -= lap; else if (l.scrollTop < 1) l.scrollTop = lap;
+      gtHoldNow();   /* still moving (a flick carries on): the hold runs from the last of it */
+    }
+    function gtHoldNow() {
+      X.gtHold = Date.now() + GT_HOLD; var r = $("hdGtRoll"), l = $("hdGtl"), lap = gtLap(); if (r) r.classList.add("held");
+      if (l && lap && l.scrollTop < 1) l.scrollTop = lap;   /* the same rows, with room above for a swipe down */
+      clearTimeout(X.gtHt); X.gtHt = setTimeout(function () { var q = $("hdGtRoll"); if (q) q.classList.remove("held"); var m = $("hdGtl"); if (m) X.gtY = m.scrollTop; }, GT_HOLD);
+    }
     function toGuide() {   /* to channel 0 */
       if (!cfg.guide) { cfg.guide = true; save(); }
       if (X.on) {
@@ -1082,7 +1124,7 @@
       var fold = '<section class="hd-cfold' + (copen ? " open" : "") + '">' + (cfg.chans.length ? '<button type="button" class="hd-cfh" data-hd="chans" aria-expanded="' + copen + '"><i aria-hidden="true"></i><b>CHANNELS</b><small id="hdCSum">' + foldSum() + '</small><span class="hd-cfs" aria-hidden="true">' + (copen ? "−" : "+") + "</span></button>" : '<div class="hd-cfh"><i aria-hidden="true"></i><b>CHANNELS</b><small>ONE NAS FOLDER EACH · IN ORDER OR NETWORK</small></div>') + (copen ? '<div class="hd-cfb">' + src + "</div>" : "") + "</section>";
       $("content").innerHTML = '<div class="hd">' + archBtn() + tv + fold + sleepWin() + "</div>";
       var v = vid(); if (X.on && !onGuide()) $("hdScreen").insertBefore(v, $("hdStatic"));
-      var gv = $("hdGtv"); if (gv) ["pointerdown", "wheel", "touchstart"].forEach(function (ev) { gv.addEventListener(ev, gtHoldNow, { passive: true }); });   /* a touch holds the roll (on the box, which the rows' redraws leave in place) */
+      var gv = $("hdGtv"); if (gv) ["pointerdown", "wheel", "touchstart"].forEach(function (ev) { gv.addEventListener(ev, gtHoldNow, { passive: true }); }); if (gv) gv.addEventListener("scroll", gtScroll, true);   /* a touch holds the roll (on the box, which the rows' redraws leave in place) */
       gtPaint(true); padShow(); paint();
       keepPlace(sy, scv);
       clearInterval(X.timer); X.timer = setInterval(function () { if (state.screen !== "holodeck") { clearInterval(X.timer); X.timer = 0; return; } tickOnce(); status(); if (!X.probing && ++X.pt % 60 === 0) probe(); }, 1000);   /* once a minute: anything due to be measured again (2.51.1) */

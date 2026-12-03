@@ -2,6 +2,10 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.101.1 · 2026-12-03
+- **HOLODECK's guide (channel 0) no longer jumps back to channel 1** (Timothy's report, 3 Dec). Every time any channel moved on to its next programme, commercial or ident, the guide redrew all its rows, and that started its roll over at the top; with a dozen channels it happened every few seconds, so the roll never reached the bottom. Now only the row that changed is redrawn, and the roll carries on through it, round to channel 1 after the last.
+- **Swipe the guide up or down** to look for yourself: it goes round either way, past the last row to channel 1 and above channel 1 to the last. The roll waits 10 seconds after your last touch (30 before), then carries on from where you left it. With Reduce Motion on, it still never rolls by itself.
+
 ## 2.101.0 · 2026-12-03
 - **LISTENING POST** (Timothy's stub mockup, 3 Dec): the station for the shortwave receiver he is rigging, in the SCIENCE group, playing radio over the internet until the receiver answers. **AM** and **FM** list stations in his state that name a dial frequency; **SHORTWAVE** lists shortwave broadcasters from anywhere. The big dial shows where a station sits on air, **SEEK** steps through the band, and the viewscreen draws the station's own sound as a waterfall (SIMULATED, and labelled so, when a stream won't share its sound). It keeps playing around Bridge with a small bar (STOP there). Station lists come from Radio Browser, a free directory the iPad reads directly, once a day. No bridge update needed.
 - The page's security rules allow the station directory, and audio from any https address (station streams live on many hosts).

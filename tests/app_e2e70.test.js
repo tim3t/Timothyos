@@ -1,7 +1,8 @@
 // HOLODECK REMOTE AND GUIDE (2.57; the guide as channel 0 since 2.95; simulated relay on RELAY_PORT, invented
 // channels): the channels fold to one line by default, naming how many, the commercials and anything that needs a look
 // (a folder that can't be reached); keypad 0 is the guide, on the TV: the clock, a promo, a row per channel with its
-// logo, now and next; more rows than fit roll (a copy follows, hidden from VoiceOver and Tab), a touch holds them; a tap
+// logo, now and next; more rows than fit roll (a copy follows, hidden from VoiceOver and Tab), a touch holds them for 10
+// seconds, a hand scroll goes round both ways, and a programme change redraws its row without starting the roll over; a tap
 // on a row tunes to that channel; CH ▲ / ▼ pass through it; GUIDE MUSIC plays a NAS folder on it; at phone width the
 // keypad goes to six keys a row, and the page never scrolls sideways.
 const { chromium } = require('playwright');
@@ -62,8 +63,27 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
   const roll = () => p.evaluate(() => { const r = document.getElementById('hdGtRoll'), cp = r.querySelector('.hd-gtcopy'); return { roll: r.classList.contains('roll'), held: r.classList.contains('held'), copy: !cp.hidden, rows: cp.querySelectorAll('.hd-gtr').length, hidden: cp.getAttribute('aria-hidden'), tabs: [...cp.querySelectorAll('button')].every(x => x.tabIndex === -1) }; });
   await until(async () => (await roll()).roll, 5000, 'the roll');
   assert.deepStrictEqual(await roll(), { roll: true, held: false, copy: true, rows: 7, hidden: 'true', tabs: true });
+  // 2.101.1 (G1, G2): rows redrawn in place as their programmes move on, and the roll carries on through it (it used
+  // to start again at channel 1 whenever any row changed, so it never reached the bottom)
+  const gst = () => p.evaluate(() => { const l = document.getElementById('hdGtl'); return { y: l.scrollTop, lap: l.querySelector('.hd-gtcopy').offsetTop, max: l.scrollHeight - l.clientHeight }; });
+  await p.evaluate(() => { window.__roll = document.getElementById('hdGtRoll'); window.__rows = 0; new MutationObserver(ms => ms.forEach(m => { window.__rows += [...m.addedNodes].filter(n => n.classList && n.classList.contains('hd-gtr')).length; })).observe(window.__roll, { childList: true, subtree: true }); });
+  const y0 = (await gst()).y; let last = y0;
+  await until(async () => { const s = await gst(); assert.ok(s.y >= last - 0.5, 'the roll never jumps back: ' + last + ' then ' + s.y); last = s.y; return s.y > y0 + 25 && await p.evaluate(() => window.__rows) > 0; }, 25000, 'a row redrawn while the roll carries on');
+  assert.ok(await p.evaluate(() => document.getElementById('hdGtRoll') === window.__roll), 'the list itself is never rebuilt for a programme change');
+
+  // G3: a touch holds it for 10 seconds; a hand scroll goes round both ways; then the roll carries on from where he left it
   await p.dispatchEvent('#hdGtl', 'pointerdown', { bubbles: true });
   assert.ok((await roll()).held, 'a touch holds it');
+  const { lap, max } = await gst(); assert.ok(max > lap + 10, 'room past the last row: ' + lap + '/' + max);
+  await p.$eval('#hdGtl', (l, v) => { l.scrollTop = v; }, lap + 10);
+  await until(async () => { const y = (await gst()).y; return y > 0 && y < 40; }, 3000, 'past the last row: channel 1 again');
+  await p.$eval('#hdGtl', l => { l.scrollTop = 0; });
+  await until(async () => Math.abs((await gst()).y - lap) < 2, 3000, 'above channel 1: the last rows');
+  await p.$eval('#hdGtl', (l, v) => { l.scrollTop = v; }, lap - 30);
+  const left = (await gst()).y; await p.waitForTimeout(2000);
+  assert.ok(Math.abs((await gst()).y - left) < 2, 'held where he left it');
+  await until(async () => !(await roll()).held, 12000, 'the hold ends after 10 seconds');
+  await until(async () => (await gst()).y < 30, 8000, 'the roll carries on from there, round to channel 1');
 
   // ---- a tap on a row: that channel, on air; CH ▲ / ▼ pass through the guide
   await p.click('#hdGtRoll > .hd-gtr[data-hdg="3"]');

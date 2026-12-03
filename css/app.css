@@ -2779,10 +2779,7 @@ body.nas-pad-min .content { padding-bottom: 72px; }
 .hd-gtpt { display: block; font-size: clamp(15px, 2.4vw, 28px); line-height: 1.1; margin: 2px 0; overflow-wrap: anywhere; }
 .hd-gtpr small { font-size: clamp(11px, 1.5vw, 16px); opacity: .85; }
 .hd-gtl { position: relative; overflow-x: hidden; overflow-y: auto; overscroll-behavior: none; margin: 0 3% 2.6%; border-top: 3px solid var(--hero); min-height: 0; }
-.hd-gtroll { position: relative; }
-.hd-gtroll.roll { animation: hdGtRoll var(--gt-s, 24s) linear infinite; }
-.hd-gtroll.held { animation-play-state: paused; }
-@keyframes hdGtRoll { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.hd-gtroll { position: relative; }   /* rolled by the script (the box's own scroll position, 2.101.1), never a CSS animation */
 .hd-gtcopy[hidden] { display: none; }
 .hd-gtr { display: grid; grid-template-columns: clamp(40px, 7vw, 66px) minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5%; align-items: center; width: 100%; min-height: clamp(48px, 8vw, 70px); margin-top: 4px; padding: 6px 8px; border: 0; border-radius: 6px; background: #16207a; color: #fff; text-align: left; }
 .hd-gtr[aria-current="true"] { box-shadow: inset 4px 0 0 var(--chrome-d); background: #202c8c; }
@@ -2795,7 +2792,6 @@ body.nas-pad-min .content { padding-bottom: 72px; }
 .hd-gtx b { font-family: var(--display); letter-spacing: .14em; color: var(--hero); margin-right: 6px; }
 .hd-gmrow .hd-adsic { font-size: 20px; }
 .hd-screen.hd-ong .hd-live, .hd-screen.hd-ong .hd-bug, .hd-screen.hd-ong .hd-lbug { display: none; }   /* the guide has its own clock and marks */
-@media (prefers-reduced-motion: reduce) { .hd-gtroll.roll { animation: none; } }
 @keyframes hdIdIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hd-ident.go > .hd-logo, .hd-ident.go .hd-idtx { animation: none; } .hd-ident.go .hd-idpr i { transition: none; } }
 .hd-bug { position: absolute; right: 4%; top: 5%; z-index: 4; font-family: var(--display); font-weight: 700; font-size: clamp(12px, 2vw, 20px); letter-spacing: .14em; color: rgba(255, 255, 255, .55); text-shadow: 0 0 6px rgba(0, 0, 0, .6); pointer-events: none; }
