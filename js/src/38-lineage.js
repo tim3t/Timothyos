@@ -8,8 +8,10 @@
      marriages and deaths on today's date join ON THIS DAY on the Bridge (L6 A), never the briefing. Views: TREE,
      DESCENDANTS, PLACES, RESEARCH, IMPORT and FIND (L7). A crew card links to its person in the tree and shows how
      you are related (L8). No ON ANCESTRY link (L9 dropped). A tab inside TEN FORWARD (L10).
+     2.105 (G1, G3): TREE is a fan chart (4, 6 or 8 generations, coloured by place, side or found) and a card's FOLLOW
+     THIS LINE lays one line across the years.
      tos.lin.v1 = the tree as read (deep store; a droppable copy, read again from the file); tos.lncfg.v1 = { home,
-     links, view, focus } (PROFILE SYNC and backups: the same home person and links on both iPads). Names never in
+     links, view, focus, fan } (PROFILE SYNC and backups: the same home person and links on both iPads). Names never in
      the repo: tests use invented families. */
   var LS_LIN = "tos.lin.v1", LS_LNCFG = "tos.lncfg.v1";
   var lin = (function () {
@@ -23,7 +25,7 @@
     if (!cfg.links || typeof cfg.links !== "object") cfg.links = {};
     if (!VIEWS.some(function (v) { return v[0] === cfg.view; })) cfg.view = "tree";
     var T = null;   /* the tree in use: { file, at, P: {xref: person}, F: {xref: family}, order: [xref] } */
-    var X = { sel: null, find: "", pend: null, nas: null, nasErr: "", busy: false, msg: "", place: null, lk: null };
+    var X = { sel: null, line: null, find: "", pend: null, nas: null, nasErr: "", busy: false, msg: "", place: null, lk: null };
 
     function keep() { lsSet(LS_LNCFG, cfg); }
 
@@ -295,12 +297,6 @@
     }
 
     /* ---- drawing ---- */
-    function pcard(x, cls, label, side) {
-      var p = T.P[x];
-      if (!p) return '<div class="ln-pc ln-gap ' + cls + '"><span class="ln-r">' + esc(label || "") + "</span><b>NOT IN THE TREE</b></div>";
-      return '<button type="button" class="ln-pc ' + cls + (X.sel === x ? " ln-on" : "") + '" style="--c: var(--' + (side === "M" ? "chrome-c" : side === "F" ? "chrome-d" : "hero") + ')" data-lnp="' + esc(x) + '">' +
-        (label ? '<span class="ln-r">' + esc(label) + "</span>" : "") + "<b>" + esc(p.n.toUpperCase()) + "</b><small>" + esc(span(p)) + "</small></button>";
-    }
     /* Before THIS IS ME: everyone in the tree, A to Z, so there is someone to tap (2.104.1; 2.104.0 showed only words) */
     function everyoneHtml() {
       var all = T.order.slice().sort(function (a, b) { return T.P[a].n.localeCompare(T.P[b].n); }), MAX = 400;
@@ -309,20 +305,132 @@
           var ep = T.P[x], b = born(ep); return '<button type="button" class="ln-row" data-lnp="' + esc(x) + '"><b>' + esc(ep.n) + "</b><small>" + esc([span(ep), b && b[2] ? town(b[2]) : ""].filter(Boolean).join(" · ")) + "</small></button>";
         }).join("") + (all.length > MAX ? '<p class="tf-dim tf-small">The first ' + MAX + " by name: FIND IN TREE reaches everyone.</p>" : "") + "</section>";
     }
+    /* ---- G1 (2.105): the fan. The centre person in the middle, each ring one generation out; slot k's father is 2k,
+       its mother 2k+1 (Ahnentafel), so the father's side fills the left half. Every slot is drawn: the empty ones
+       are where the research is. 4, 6 or 8 rings; coloured by country of birth, by side or by found. ---- */
+    var FAN_N = [4, 6, 8], FAN_BY = [["place", "PLACE"], ["side", "SIDE"], ["found", "FOUND"]];
+    var PLACE_C = ["--hero", "--personal", "--chrome-c", "--chrome-d", "--chrome-a", "--chrome-b", "--water", "--hobby"];
+    var US = "alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming|district of columbia".split("|");
+    function fanCfg() { var c = cfg.fan || {}; return { n: FAN_N.indexOf(c.n) > -1 ? c.n : 6, by: FAN_BY.some(function (v) { return v[0] === c.by; }) ? c.by : "place" }; }
+    function country(p) {
+      var b = born(p), w = b && b[2] ? b[2] : "";
+      if (!w) p.ev.some(function (e) { return e[2] ? (w = e[2]) : false; });
+      var parts = String(w).split(",").map(function (v) { return v.trim(); }).filter(Boolean), last = parts.length ? parts[parts.length - 1] : "", lo = last.toLowerCase().replace(/\./g, "");
+      if (!last) return "";
+      if (/^(usa|us|united states( of america)?|america)$/.test(lo) || US.indexOf(lo) > -1) return "USA";
+      return last;
+    }
+    function fanSlots(f, n) { var sl = [null, f]; for (var k = 1; k < (1 << n); k++) { var pa = sl[k] ? parentsOf(sl[k]) : { fa: null, mo: null }; sl[2 * k] = pa.fa; sl[2 * k + 1] = pa.mo; } return sl; }
+    function fanRadii(n) { var w = 360 / (n <= 4 ? n + 1 : 5 + (n - 4) * 0.55), r = [0, w]; for (var g = 1; g <= n; g++) r.push(r[g] + (g <= 4 ? w : w * 0.55)); return r; }
+    function genWord(g) { return g === 1 ? "PARENTS" : g === 2 ? "GRANDPARENTS" : g === 3 ? "GREAT-GRANDPARENTS" : (ordn(g - 2) + " GREAT").toUpperCase(); }
+    function fit(cands, max) { for (var i = 0; i < cands.length; i++) if (cands[i] && cands[i].length <= max) return cands[i]; var l = cands[cands.length - 1] || ""; return max >= 3 ? l.slice(0, max - 1) + "." : ""; }
     function treeHtml() {
       var f = cfg.focus && T.P[cfg.focus] ? cfg.focus : homeX();
       if (!f) return everyoneHtml();
-      var col = [[f]], side = {};
-      for (var g = 1; g < 4; g++) col.push([].concat.apply([], col[g - 1].map(function (x) { var pa = x ? parentsOf(x) : { fa: null, mo: null }; return [pa.fa, pa.mo]; })));
-      col[1].forEach(function (x, i) { if (x) side[x] = i ? "M" : "F"; });
-      for (var g2 = 2; g2 < 4; g2++) col[g2].forEach(function (x, i) { if (x) side[x] = i < col[g2].length / 2 ? "F" : "M"; });
-      var lab = [["FATHER", "MOTHER"], ["GRANDFATHER", "GRANDMOTHER"]];
-      var h = '<section class="ln-tree"><div class="ln-col ln-c0">' + pcard(f, "ln-big", f === homeX() ? "HOME PERSON" : "CENTRED", "") +
-        (f !== homeX() && homeX() ? '<button type="button" class="tf-btn" data-lnact="home">BACK TO YOU</button>' : "") + "</div>";
-      for (var c = 1; c < 4; c++) {
-        h += '<div class="ln-col ln-c' + c + '">' + col[c].map(function (x, i) { return pcard(x, c === 3 ? "ln-sm" : "", c < 3 ? lab[c - 1][i % 2] : "", side[x]); }).join("") + "</div>";
+      var fc = fanCfg(), n = fc.n, sl = fanSlots(f, n), R = fanRadii(n), CX = 370, CY = 366, h = homeX();
+      var cnt = {}, cmap = {}, legend = [];
+      if (fc.by === "place") {
+        for (var k0 = 1; k0 < (1 << (n + 1)); k0++) if (sl[k0]) { var cn = country(T.P[sl[k0]]); if (cn) cnt[cn] = (cnt[cn] || 0) + 1; }
+        Object.keys(cnt).sort(function (a2, b2) { return cnt[b2] - cnt[a2] || a2.localeCompare(b2); }).forEach(function (c, i) { cmap[c] = i < PLACE_C.length ? "var(" + PLACE_C[i] + ")" : "var(--fg)"; if (i < PLACE_C.length) legend.push([c, cmap[c]]); });
+        if (Object.keys(cnt).length > PLACE_C.length) legend.push(["elsewhere", "var(--fg)"]);
+        for (var k1 = 1; k1 < (1 << (n + 1)); k1++) if (sl[k1] && !country(T.P[sl[k1]])) { legend.push(["place not recorded", "var(--dim)"]); break; }
+      } else legend = fc.by === "side" ? [["father's side", "var(--chrome-d)"], ["mother's side", "var(--chrome-c)"]] : [["found", "var(--personal)"]];
+      function pt(r, a) { return [(CX + r * Math.cos(a * Math.PI / 180)).toFixed(1), (CY + r * Math.sin(a * Math.PI / 180)).toFixed(1)]; }
+      var svg = "", txt = "";
+      for (var g = 1; g <= n; g++) {
+        var cnum = 1 << g, r0 = R[g], r1 = R[g + 1], rm = (r0 + r1) / 2, step = 180 / cnum;
+        for (var i = 0; i < cnum; i++) {
+          var k = cnum + i, x = sl[k], a0 = 180 + i * step, a1 = a0 + step, am = a0 + step / 2;
+          var q1 = pt(r1, a0), q2 = pt(r1, a1), q3 = pt(r0, a1), q4 = pt(r0, a0);
+          var d = "M" + q1 + " A" + r1 + " " + r1 + " 0 0 1 " + q2 + " L" + q3 + " A" + r0 + " " + r0 + " 0 0 0 " + q4 + " Z";
+          if (!x) { svg += '<path class="ln-wgap" d="' + d + '"></path>'; continue; }
+          var q = T.P[x], fill = fc.by === "side" ? (i < cnum / 2 ? "var(--chrome-d)" : "var(--chrome-c)") : fc.by === "found" ? "var(--personal)" : country(q) ? cmap[country(q)] || "var(--fg)" : "var(--dim)";
+          var lab = q.n + " · " + span(q) + (h ? " · " + (relation(x) || "in the tree") : "");
+          svg += '<path class="ln-w' + (X.sel === x ? " ln-wsel" : "") + '" d="' + d + '" style="fill: ' + fill + '" data-lnw="' + esc(x) + '" tabindex="0" role="button" aria-label="' + esc(lab) + '"><title>' + esc(lab) + "</title></path>";
+          var tang = g <= 2, fs = g === 1 ? 13 : g === 2 ? 12 : g === 3 ? 11 : g === 4 ? 10 : 9, arc = Math.PI * rm * step / 180;
+          var room = tang ? arc * 0.86 : r1 - r0 - 8, max = Math.floor(room / (fs * 0.5));
+          if ((tang ? r1 - r0 : arc) < fs + 3 || max < 3) continue;
+          var word = fit(tang ? [q.n, (q.g.split(" ")[0] + " " + q.s).trim(), q.s || q.g] : [q.s || q.g, (q.g.split(" ")[0] || "").trim()], max).toUpperCase();
+          var c = pt(rm, am), rot = tang ? am + 90 : am < 270 ? am - 180 : am;
+          txt += '<text class="ln-wt" x="' + c[0] + '" y="' + c[1] + '" transform="rotate(' + rot.toFixed(1) + " " + c[0] + " " + c[1] + ')" style="font-size: ' + fs + 'px">' + esc(word) + "</text>";
+        }
       }
-      return h + "</section>";
+      var hc = pt(R[1], 180), hd = pt(R[1], 360), fp = T.P[f];
+      svg = '<path class="ln-w ln-wc' + (X.sel === f ? " ln-wsel" : "") + '" d="M' + hc + " A" + R[1] + " " + R[1] + " 0 0 1 " + hd + ' Z" data-lnw="' + esc(f) + '" tabindex="0" role="button" aria-label="' + esc(fp.n) + '"><title>' + esc(fp.n) + "</title></path>" + svg;
+      var cfs = n === 8 ? 12 : 14, cw = Math.floor(R[1] * 1.7 / (cfs * 0.5));
+      txt += '<text class="ln-wt" x="' + CX + '" y="' + (CY - R[1] * 0.52) + '" style="font-size: ' + cfs + 'px">' + esc(fit([fp.g.split(" ")[0] || fp.n], cw).toUpperCase()) + "</text>" +
+        '<text class="ln-wt" x="' + CX + '" y="' + (CY - R[1] * 0.52 + cfs + 2) + '" style="font-size: ' + cfs + 'px">' + esc(fit([fp.s], cw).toUpperCase()) + "</text>";
+      var strip = "", further = 0, anc = ancestors(f);
+      Object.keys(anc).forEach(function (a3) { if (anc[a3].g > n) further++; });
+      for (var g2 = 1; g2 <= n; g2++) {
+        var tot = 1 << g2, got = 0; for (var k2 = tot; k2 < 2 * tot; k2++) if (sl[k2]) got++;
+        strip += '<div class="ln-fg"><b>' + genWord(g2) + '</b><span class="ln-fgbar"><i style="width: ' + Math.round(got / tot * 100) + "%" + (got === tot ? "; background: var(--personal)" : "") + '"></i></span><span>' + got + " / " + tot + "</span></div>";
+      }
+      var pill = function (attr, v, t, on) { return '<button type="button" class="chip sm tf-chip" ' + attr + '="' + v + '" aria-pressed="' + on + '">' + t + "</button>"; };
+      return '<section class="ln-fanbox">' +
+        '<div class="ln-fanbar"><span class="tf-lab">' + (f === h ? "YOU AT THE CENTRE" : "CENTRED ON " + esc(fp.n.toUpperCase())) + "</span>" +
+        (f !== h && h ? '<button type="button" class="tf-mini" data-lnact="home">BACK TO YOU</button>' : "") +
+        '<span class="ln-fansp"></span><span class="tf-lab">GENERATIONS</span><div class="tf-circles">' + FAN_N.map(function (v) { return pill("data-lnfan", v, v, fc.n === v); }).join("") + "</div>" +
+        '<span class="tf-lab">COLOUR BY</span><div class="tf-circles">' + FAN_BY.map(function (v) { return pill("data-lnby", v[0], v[1], fc.by === v[0]); }).join("") + "</div></div>" +
+        '<svg class="ln-fan" viewBox="0 0 740 372" role="group" aria-label="Fan chart: ' + esc(fp.n) + ' at the centre, father\'s side on the left">' + svg + txt + "</svg>" +
+        '<div class="ln-leg">' + legend.map(function (l) { return '<span><i style="background: ' + l[1] + '"></i>' + esc(l[0]) + "</span>"; }).join("") + '<span><i class="ln-legap"></i>not found yet</span></div>' +
+        '<p class="tf-dim tf-small">Tap a wedge for their card; tap it again to put them at the centre. Father\'s side on the left, mother\'s on the right.' +
+        (further ? " " + further + (further === 1 ? " more ancestor goes" : " more ancestors go") + " further back than these rings." : "") + "</p>" +
+        '<div class="ln-fgs"><h3>FOUND, GENERATION BY GENERATION</h3>' + strip + "</div></section>";
+    }
+    /* ---- G3 (2.105): FOLLOW THIS LINE. From you up to the person on the card, then on up their own line (the parent
+       who shares their surname, else the father, else the mother), each life as a bar across the years. ---- */
+    var BANDS = [["REVOLUTION", 1775, 1783], ["WAR OF 1812", 1812, 1815], ["CIVIL WAR", 1861, 1865], ["GREAT WAR", 1914, 1918], ["DEPRESSION", 1929, 1939], ["WORLD WAR II", 1939, 1945], ["MOON LANDING", 1969, 1969]];
+    function pathUp(from, to) {
+      var seen = {}, q = [[from]];
+      while (q.length) {
+        var path = q.shift(), y = path[path.length - 1]; if (y === to) return path; if (seen[y] || path.length > 40) continue; seen[y] = 1;
+        var pa = parentsOf(y); [pa.fa, pa.mo].forEach(function (z) { if (z) q.push(path.concat([z])); });
+      }
+      return null;
+    }
+    function lineOf(x) {
+      var h = homeX(), down = h && h !== x ? pathUp(h, x) : null, chain = down || [x], cur = x, guard = 0;
+      while (guard++ < 40) {
+        var pa = parentsOf(cur), p = T.P[cur], nx = null;
+        [pa.fa, pa.mo].forEach(function (z) { if (!nx && z && p.s && lnNorm(T.P[z].s) === lnNorm(p.s)) nx = z; });
+        nx = nx || pa.fa || pa.mo; if (!nx || chain.indexOf(nx) > -1) break;
+        chain.push(nx); cur = nx;
+      }
+      return chain;
+    }
+    function lineHtml(x) {
+      var ch = lineOf(x), now = new Date().getFullYear(), h = homeX(), q = T.P[x], top = T.P[ch[ch.length - 1]];
+      var ys = ch.map(function (y) { return byear(T.P[y]); }).filter(Boolean), y0 = Math.floor((Math.min.apply(null, ys.length ? ys : [now - 100]) - 8) / 25) * 25, y1 = now + 5, sp = y1 - y0;
+      var pc = function (y) { return ((y - y0) / sp * 100).toFixed(2) + "%"; }, step = sp > 150 ? 50 : 25, ticks = "";
+      for (var t = Math.ceil(y0 / step) * step; t <= y1; t += step) ticks += '<span style="left: ' + pc(t) + '">' + t + "</span>";
+      var bl = BANDS.filter(function (b) { return b[2] >= y0; });
+      var bands = bl.map(function (b) { return '<div class="ln-lband" style="left: ' + pc(b[1]) + "; width: calc(" + ((b[2] - b[1] + 1) / sp * 100).toFixed(2) + '% + 2px)"></div>'; }).join("");
+      var blabs = bl.map(function (b, i) { return '<span class="' + (i % 2 ? "ln-lbl2" : "") + '" style="left: ' + pc(b[1]) + '">' + b[0] + "</span>"; }).join("");   /* under the lives, on two alternating lines so neighbours don't collide */
+      var rows = ch.map(function (y) {
+        var p = T.P[y], b = byear(p), dd = dyear(p), liv = living(p), e = dd > 0 ? dd : liv ? now : b ? Math.min(now, b + 60) : 0, bpd = born(p) && pdate(born(p)[1]);
+        var lbl = (b ? (bpd && bpd.q ? "about " : "") + b : "?") + (dd > 0 ? " to " + dd : liv ? " to now" : ", death not recorded");
+        return '<div class="ln-lrow"><button type="button" class="ln-lwho" data-lnp="' + esc(y) + '"><small>' + esc((y === h ? "you" : relation(y) || "in the tree").split(" · ")[0].toUpperCase()) + "</small><b>" + esc(p.n.toUpperCase()) + "</b></button>" +
+          '<div class="ln-ltrack">' + (b ? '<div class="ln-lbar' + (liv ? " ln-lliv" : dd > 0 ? "" : " ln-lunk") + '" style="left: ' + pc(b) + "; width: " + ((e - b) / sp * 100).toFixed(2) + '%"><span>' + esc(lbl) + "</span></div>" : '<span class="tf-dim tf-small ln-lnone">dates not in the tree</span>') + "</div></div>";
+      }).join("");
+      var notes = [];
+      if (h && ch.indexOf(h) > -1 && byear(T.P[h])) {
+        var hby = byear(T.P[h]), alive = ch.filter(function (y) { var p = T.P[y], b = byear(p), dd = dyear(p); return b && b <= hby && (dd > 0 ? dd >= hby : living(p)); });
+        var eldest = alive[alive.length - 1];
+        if (alive.length >= 3 && eldest !== h) notes.push(T.P[eldest].n + " was " + (hby - byear(T.P[eldest])) + " when you were born: " + alive.length + " generations alive at once in " + hby + ".");
+      }
+      for (var i = ch.length - 1; i > 0 && notes.length < 2; i--) {
+        var ca = country(T.P[ch[i]]), cb = country(T.P[ch[i - 1]]);
+        if (ca && cb && ca !== cb) { notes.push("The line moved from " + ca + " to " + cb + ": " + T.P[ch[i]].n + " was born in " + ca + ", " + T.P[ch[i - 1]].n + " in " + cb + "."); break; }
+      }
+      var tpa = parentsOf(ch[ch.length - 1]), tb = born(top), tq = tb && pdate(tb[1]);
+      notes.push("The line stops at " + top.n + (byear(top) ? " (b. " + (tq && tq.q ? "about " : "") + byear(top) + ")" : "") + ": " + (tpa.fa || tpa.mo ? "one parent in the tree, no further line." : "no parents in the tree yet, the next research step on this line."));
+      return '<section class="ln-line"><div class="ln-fanbar"><span class="tf-lab">THE ' + esc((q.s || q.g).toUpperCase()) + " LINE · " + ch.length + " GENERATIONS · " + esc(T.P[ch[0]].n.toUpperCase()) + " TO " + esc(top.n.toUpperCase()) + "</span>" +
+        '<span class="ln-fansp"></span><button type="button" class="tf-mini" data-lnact="unline">BACK TO THE TREE</button></div>' +
+        '<div class="ln-lax">' + ticks + "</div>" +
+        '<div class="ln-lrows"><div class="ln-lbands">' + bands + "</div>" + rows + "</div>" +
+        '<div class="ln-lbls">' + blabs + "</div>" +
+        '<div class="ln-lnotes">' + notes.map(function (t2) { return "<p>" + esc(t2) + "</p>"; }).join("") + "</div></section>";
     }
     function chips(list) { return list.length ? list.map(function (x) { return '<button type="button" class="chip sm tf-chip" data-lnp="' + esc(x) + '">' + esc(T.P[x].n) + " · " + esc(span(T.P[x])) + "</button>"; }).join("") : '<span class="tf-dim tf-small">None in the tree</span>'; }
     function personHtml(x) {
@@ -344,7 +452,7 @@
         (sp.some(function (s) { return s.x; }) ? '<span class="tf-lab">SPOUSES</span><div class="tf-circles">' + chips(sp.map(function (s) { return s.x; }).filter(Boolean)) + "</div>" : "") +
         '<span class="tf-lab">CHILDREN</span><div class="tf-circles">' + chips(kids) + "</div></div>" +
         '<div class="tf-foot">' + p.src + (p.src === 1 ? " SOURCE" : " SOURCES") + (p.nt ? " · " + p.nt + (p.nt === 1 ? " NOTE" : " NOTES") : "") + (crew ? " · ON CREW" : "") + "</div>" +
-        '<div class="tf-acts"><button type="button" class="tf-btn tf-go" data-lnact="centre">CENTRE TREE</button>' +
+        '<div class="tf-acts"><button type="button" class="tf-btn tf-go" data-lnact="centre">CENTRE TREE</button><button type="button" class="tf-btn" data-lnact="line">FOLLOW THIS LINE</button>' +
         (homeX() === x ? "" : '<button type="button" class="tf-btn" data-lnact="me">THIS IS ME</button>') +
         (crew ? '<button type="button" class="tf-btn" data-lncrew="' + esc(crew) + '">CREW CARD</button>' : "") + "</div></section>";
     }
@@ -416,7 +524,7 @@
         var fp = T.P[x], b = born(fp); return '<button type="button" class="ln-row" data-lnp="' + esc(x) + '"><b>' + esc(fp.n) + "</b><small>" + esc([span(fp), b && b[2] ? town(b[2]) : "", relation(x)].filter(Boolean).join(" · ")) + "</small></button>";
       }).join("") : '<p class="tf-dim">Nobody in the tree matches.</p>') + "</section>";
     }
-    function mainHtml() { return X.find && lnNorm(X.find).length > 1 ? findHtml() : cfg.view === "desc" ? descHtml() : cfg.view === "places" ? placesHtml() : cfg.view === "research" ? researchHtml() : treeHtml(); }
+    function mainHtml() { return X.find && lnNorm(X.find).length > 1 ? findHtml() : X.line && T.P[X.line] ? lineHtml(X.line) : cfg.view === "desc" ? descHtml() : cfg.view === "places" ? placesHtml() : cfg.view === "research" ? researchHtml() : treeHtml(); }
     function lnHtml() {
       var h = '<div class="ln-wrap">';
       h += '<div class="ln-bar"><div class="tf-circles">' + VIEWS.map(function (v) { return '<button type="button" class="chip sm tf-chip" data-lnview="' + v[0] + '" aria-pressed="' + (cfg.view === v[0] && !X.find) + '">' + v[1] + "</button>"; }).join("") + "</div>" +
@@ -462,17 +570,21 @@
 
     function click(b) {
       var d = b.dataset;
-      if (d.lnview) { cfg.view = d.lnview; X.find = ""; keep(); if (cfg.view === "import") nasLook(true); render(true); return true; }
+      if (d.lnfan) { cfg.fan = Object.assign(fanCfg(), { n: +d.lnfan }); keep(); render(true); return true; }
+      if (d.lnby) { cfg.fan = Object.assign(fanCfg(), { by: d.lnby }); keep(); render(true); return true; }
+      if (d.lnview) { cfg.view = d.lnview; X.find = ""; X.line = null; keep(); if (cfg.view === "import") nasLook(true); render(true); return true; }
       if (d.lnp) { X.sel = d.lnp; render(true); var pp = document.querySelector(".ln-person"); if (pp && window.innerWidth < 900) pp.scrollIntoView({ block: "start" }); return true; }
       if (d.lnplace !== undefined) { var r = placesOf()[+d.lnplace]; X.place = r && X.place !== r.n ? r.n : null; render(true); return true; }
-      if (d.lnsee) { tfw.toLineage(); X.sel = d.lnsee; cfg.focus = d.lnsee; cfg.view = "tree"; X.find = ""; keep(); render(true); return true; }
+      if (d.lnsee) { tfw.toLineage(); X.sel = d.lnsee; cfg.focus = d.lnsee; cfg.view = "tree"; X.find = ""; X.line = null; keep(); render(true); return true; }
       if (d.lnlk !== undefined) { X.lk = d.lnlk || null; render(true); return true; }
       if (d.lnlink) { cfg.links[d.lnfor] = keyOf(d.lnlink); X.lk = null; keep(); toast("Linked to the family tree"); render(true); return true; }
       if (d.lnunlink) { delete cfg.links[d.lnunlink]; keep(); toast("Unlinked"); render(true); return true; }
       if (d.lncrew) { tfw.openCrew(d.lncrew); return true; }
       var a = d.lnact;
       if (!a) return false;
-      if (a === "centre") { cfg.focus = X.sel; cfg.view = "tree"; X.find = ""; keep(); render(true); return true; }
+      if (a === "line") { X.line = X.sel; X.find = ""; render(true); var lm2 = $("lnMain"); if (lm2) lm2.scrollIntoView({ block: "start" }); return true; }
+      if (a === "unline") { X.line = null; render(true); return true; }
+      if (a === "centre") { cfg.focus = X.sel; cfg.view = "tree"; X.find = ""; X.line = null; keep(); render(true); return true; }
       if (a === "home") { cfg.focus = null; keep(); render(true); return true; }
       if (a === "me") { cfg.home = keyOf(X.sel); cfg.focus = null; REL = null; keep(); toast("Home person set"); render(true); return true; }
       if (a === "nas") { loadNas(); return true; }
@@ -492,10 +604,21 @@
       var fi = document.createElement("input"); fi.type = "file"; fi.id = "lnFile"; fi.className = "ln-file"; document.body.appendChild(fi);
       fi.addEventListener("change", function () { var f = fi.files && fi.files[0]; if (f) loadFile(f); fi.value = ""; });
     })();
+    /* The fan's wedges are SVG paths, not buttons, so the shell's button handler never sees them: a tap opens the
+       card, a second tap on the same wedge puts them at the centre (G1). Enter or Space does the same from a keyboard. */
+    function wedge(w) {
+      var x = w.getAttribute("data-lnw"); if (!T || !T.P[x]) return;
+      var f = cfg.focus && T.P[cfg.focus] ? cfg.focus : homeX();
+      if (X.sel === x && x !== f) { cfg.focus = x; keep(); } else X.sel = x;
+      render(true);
+      var pp = document.querySelector(".ln-person"); if (pp && window.innerWidth < 900 && X.sel === x && cfg.focus !== x) pp.scrollIntoView({ block: "start" });
+    }
+    document.addEventListener("click", function (e) { var w = e.target.closest && e.target.closest("[data-lnw]"); if (w) wedge(w); });
+    document.addEventListener("keydown", function (e) { var w = e.target.closest && e.target.closest("[data-lnw]"); if (w && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); wedge(w); } });
     /* ON THIS DAY's family lines open the person in LINEAGE */
     document.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("[data-lnotd]"); if (!b) return;
-      cfg.view = "tree"; X.sel = b.dataset.lnotd; X.find = ""; keep(); tfw.toLineage(); go("tenforward");
+      cfg.view = "tree"; X.sel = b.dataset.lnotd; X.find = ""; X.line = null; keep(); tfw.toLineage(); go("tenforward");
     });
     return { html: lnHtml, click: click, crewCard: crewCard, today: today, enter: function () { if (nasConf()) nasLook(true); }, has: function () { return !!T; },
       _parse: parse, _rel: function (x) { return relation(x); } };

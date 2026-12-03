@@ -2,6 +2,11 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.105.0 · 2026-12-03
+- **LINEAGE's TREE is a fan chart** (Timothy's pick G1 from the generations mockup, 3 Dec). You sit at the centre and each ring is one generation further back, your father's side on the left half and your mother's on the right. Choose **4, 6 or 8** generations. **COLOUR BY** **PLACE** (country of birth, with a legend), **SIDE** or **FOUND**. Every slot is drawn, and the dashed empty ones are where the research is. Tap a wedge for the card; tap it again to put that person at the centre (**BACK TO YOU** returns). Under the fan, **FOUND, GENERATION BY GENERATION** counts each ring ("2ND GREAT 12 / 16") and says how many ancestors go further back than the rings shown. The choices are kept and shared through PROFILE SYNC.
+- **FOLLOW THIS LINE** on every person's card (G3): from you up to them, then on up their own line (the parent who shares their surname first), each life drawn as a bar across the years, with history behind (the wars, the Depression, the Moon landing). Notes say how many generations were alive at once when you were born, where the line moved between countries, and where it stops (the next research step). Tap a name for the card; **BACK TO THE TREE** returns.
+- No bridge update needed.
+
 ## 2.104.1 · 2026-12-03
 - **LINEAGE lists everyone until you pick yourself** (Timothy's screenshot, 3 Dec). After a first load, 2.104.0 showed only the instructions, with nobody to tap. TREE now lists everyone in the tree, A to Z, under the instructions: tap your name, then THIS IS ME. FIND IN TREE still narrows it.
 - No bridge update needed.

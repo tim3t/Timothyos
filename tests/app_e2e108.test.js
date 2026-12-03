@@ -15,6 +15,7 @@ const assert = require('assert');
 const until = require('./lib/explain').until(10000, 150);
 const K = 'k'.repeat(64), U = 'http://127.0.0.1:' + P8105 + '/macros/s/test/exec', B = U + '?key=' + K;
 const R = 'http://127.0.0.1:' + (process.env.RELAY_PORT || '8110');
+const W = n => '.ln-fan [data-lnw][aria-label^="' + n + ' "]';   // a wedge of the fan, by name
 const txt = async (p, sel) => (await p.innerText(sel)).replace(/\s+/g, ' ').trim();
 const tf = q => fetch(B + '&action=tfmode&' + (q || '')).then(r => r.json());
 const put = (path, body, mod) => fetch(R + '/__put?p=' + encodeURIComponent(path) + '&mod=' + encodeURIComponent(mod), { method: 'POST', body }).then(r => r.json());
@@ -101,18 +102,31 @@ function ged(n, more) {
   assert.strictEqual(await txt(p, '.ln-person h2'), 'CASEY ROWE');
   await p.click('[data-lnact="me"]');
   await p.click('[data-lnview="tree"]');
-  await p.waitForSelector('.ln-tree');
+  await p.waitForSelector('.ln-fan');
   assert.ok((await txt(p, '.ln-wrap')).includes('14 IN THE TREE · 4 GENERATIONS · EXPORT OF 28 NOV'), await txt(p, '.ln-wrap'));
-  assert.deepStrictEqual(await p.$$eval('.ln-c1 .ln-pc b', e => e.map(x => x.textContent)), ['JAMES ROWE', 'LORNA ADLER']);
-  assert.deepStrictEqual(await p.$$eval('.ln-c2 .ln-pc b', e => e.map(x => x.textContent)), ['WALTER ROWE', 'IRIS KEMP', 'HENRY ADLER', 'RUTH HARROW']);
-  assert.deepStrictEqual(await p.$$eval('.ln-c3 .ln-pc b', e => e.map(x => x.textContent)), ['AMOS ROWE', 'NOT IN THE TREE', 'NOT IN THE TREE', 'NOT IN THE TREE', 'NOT IN THE TREE', 'NOT IN THE TREE', 'ABEL HARROW', 'ELSIE MAE PRYCE']);
-  assert.ok((await txt(p, '.ln-c2 [data-lnp]:has-text("RUTH HARROW")')).includes('b. 1928 · living'), 'living shown in full (L5)');
-  const sides = await p.$$eval('.ln-c3 [data-lnp]', e => e.map(x => x.getAttribute('style')));
-  assert.ok(/chrome-d/.test(sides[0]) && /chrome-c/.test(sides[2]), 'paternal and maternal colours: ' + sides);
+  // ---- G1 (2.105): the fan, 6 rings by default; every slot drawn, the empty ones dashed
+  assert.strictEqual(await p.locator('.ln-fan [data-lnw]').count(), 10, 'you, 2 parents, 4 grandparents, 3 great-grandparents');
+  assert.strictEqual(await p.locator('.ln-fan .ln-wgap').count(), 126 - 9, 'the slots not found yet');
+  const fanText = await p.$$eval('.ln-fan .ln-wt', e => e.map(x => x.textContent));
+  for (const w of ['CASEY', 'ROWE', 'JAMES ROWE', 'LORNA ADLER', 'WALTER ROWE', 'RUTH HARROW', 'PRYCE', 'HARROW']) assert.ok(fanText.includes(w), w + ' in ' + fanText);
+  assert.ok((await p.getAttribute(W('Ruth Harrow'), 'aria-label')).includes('b. 1928 · living · grandmother · maternal'), 'living shown in full (L5)');
+  assert.deepStrictEqual(await p.$$eval('.ln-fg', e => e.slice(0, 4).map(x => x.innerText.replace(/\s+/g, ' ').trim())), ['PARENTS 2 / 2', 'GRANDPARENTS 4 / 4', 'GREAT-GRANDPARENTS 3 / 8', '2ND GREAT 0 / 16']);
+  const fill = async n => (await p.getAttribute(W(n), 'style')).replace('fill: ', '');
+  assert.deepStrictEqual([await fill('Elsie Mae Pryce'), await fill('Henry Adler'), await fill('Iris Kemp'), await fill('Amos Rowe')], ['var(--hero)', 'var(--personal)', 'var(--chrome-c)', 'var(--dim)'], 'coloured by country of birth');
+  assert.strictEqual(await txt(p, '.ln-leg'), 'USA Galicia Ireland place not recorded not found yet');
+  await p.click('[data-lnby="side"]');
+  assert.deepStrictEqual([await fill('Amos Rowe'), await fill('Elsie Mae Pryce')], ['var(--chrome-d)', 'var(--chrome-c)'], "father's side left, mother's right");
+  await p.click('[data-lnfan="4"]');
+  assert.strictEqual(await p.locator('.ln-fan .ln-wgap').count(), 30 - 9);
+  await p.click('[data-lnfan="8"]');
+  assert.strictEqual(await p.locator('.ln-fan .ln-wgap').count(), 510 - 9);
+  await p.click('[data-lnfan="6"]'); await p.click('[data-lnby="place"]');
+  assert.deepStrictEqual((await p.evaluate(() => JSON.parse(localStorage.getItem('tos.lncfg.v1')).fan)), { n: 6, by: 'place' }, 'kept (PROFILE SYNC carries it)');
 
   // ---- a person's card
-  await p.click('.ln-c3 [data-lnp]:has-text("ELSIE MAE PRYCE")');
+  await p.click(W('Elsie Mae Pryce'));
   await until(async () => (await txt(p, '.ln-person h2')) === 'ELSIE MAE PRYCE', 5000, 'Elsie open');
+  assert.strictEqual(await p.locator('.ln-fan .ln-wsel').count(), 1, 'her wedge marked');
   const card = await txt(p, '.ln-person');
   const md = (+TODAY.slice(8)) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+TODAY.slice(5, 7) - 1];
   for (const want of ['GREAT-GRANDMOTHER · MATERNAL', '1902 to 1988', 'BORN ' + md + ' 1902 · Dunmore, Pennsylvania, USA', 'DIED 19 Jan 1988 · Lakeview, Ohio, USA',
@@ -132,14 +146,35 @@ function ged(n, more) {
   await p.fill('#lnFind', '');
 
   // ---- CENTRE TREE, DESCENDANTS, BACK TO YOU
-  await p.click('.ln-c2 [data-lnp]:has-text("WALTER ROWE")'); await p.click('[data-lnact="centre"]');
-  await until(async () => (await txt(p, '.ln-c0 .ln-pc')).includes('WALTER ROWE'), 5000, 'centred on Walter');
-  assert.ok((await txt(p, '.ln-c0')).includes('CENTRED') && (await txt(p, '.ln-c0')).includes('BACK TO YOU'));
+  await p.click(W('Walter Rowe')); await p.click(W('Walter Rowe'));   /* a second tap on the same wedge puts him at the centre */
+  await until(async () => (await txt(p, '.ln-fanbar')).includes('CENTRED ON WALTER ROWE'), 5000, 'centred on Walter');
+  assert.ok((await txt(p, '.ln-fanbar')).includes('BACK TO YOU'));
+  assert.strictEqual(await p.getAttribute('.ln-fan .ln-wc', 'aria-label'), 'Walter Rowe');
+  assert.strictEqual(await p.locator('.ln-fan [data-lnw]').count(), 2, 'Walter and his father Amos');
   await p.click('[data-lnview="desc"]');
   assert.deepStrictEqual(await p.$$eval('.ln-list .ln-row b', e => e.map(x => x.textContent)), ['Walter Rowe', 'James Rowe', 'Casey Rowe', 'Nell Rowe', 'Delia Rowe', 'Mara Okondo']);
   assert.deepStrictEqual(await p.$$eval('.ln-list .ln-row', e => e.map(x => x.style.getPropertyValue('--d').trim())), ['0', '1', '2', '2', '1', '2']);
   await p.click('[data-lnview="tree"]'); await p.click('[data-lnact="home"]');
-  await until(async () => (await txt(p, '.ln-c0 .ln-pc')).includes('CASEY ROWE'), 5000, 'back to you');
+  await until(async () => (await txt(p, '.ln-fanbar')).includes('YOU AT THE CENTRE'), 5000, 'back to you');
+
+  // ---- G3 (2.105): FOLLOW THIS LINE on a card
+  await p.click(W('Elsie Mae Pryce')); await p.click('[data-lnact="line"]');
+  await p.waitForSelector('.ln-line');
+  assert.strictEqual(await txt(p, '.ln-line .ln-fanbar .tf-lab'), 'THE PRYCE LINE · 4 GENERATIONS · CASEY ROWE TO ELSIE MAE PRYCE');
+  assert.deepStrictEqual(await p.$$eval('.ln-lwho', e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim())), ['YOU CASEY ROWE', 'MOTHER LORNA ADLER', 'GRANDMOTHER RUTH HARROW', 'GREAT-GRANDMOTHER ELSIE MAE PRYCE']);
+  assert.deepStrictEqual(await p.$$eval('.ln-lbar', e => e.map(x => x.textContent)), ['1979 to now', '1954 to now', '1928 to now', '1902 to 1988']);
+  assert.deepStrictEqual(await p.$$eval('.ln-lnotes p', e => e.map(x => x.textContent)), ['Elsie Mae Pryce was 77 when you were born: 4 generations alive at once in 1979.', 'The line stops at Elsie Mae Pryce (b. 1902): no parents in the tree yet, the next research step on this line.']);
+  assert.ok((await txt(p, '.ln-lbls')).includes('GREAT WAR') && (await txt(p, '.ln-lbls')).includes('WORLD WAR II') && (await p.locator('.ln-lband').count()) === 4, 'history behind the lives');
+  { const bx = await p.$$eval('.ln-lbar', e => e.map(x => [x.getBoundingClientRect().left, x.getBoundingClientRect().right])); assert.ok(bx[3][0] < bx[2][0] && bx[2][0] < bx[1][0] && bx[1][0] < bx[0][0], 'older lives start further left: ' + JSON.stringify(bx)); }
+  await p.screenshot({ path: __dirname + '/out/e108-line.png' });
+  await p.click('.ln-lwho:has-text("RUTH HARROW")');
+  await until(async () => (await txt(p, '.ln-person h2')) === 'RUTH HARROW', 5000, 'a name in the line opens the card');
+  await p.click('[data-lnact="unline"]'); await p.waitForSelector('.ln-fan');
+  await p.click(W('Walter Rowe')); await p.click('[data-lnact="line"]');
+  await until(async () => (await p.locator('.ln-line').count()) === 1, 5000, 'the Rowe line');
+  assert.strictEqual(await txt(p, '.ln-line .ln-fanbar .tf-lab'), 'THE ROWE LINE · 4 GENERATIONS · CASEY ROWE TO AMOS ROWE');
+  assert.ok((await txt(p, '.ln-lnotes')).includes('The line stops at Amos Rowe (b. about 1890)'));
+  await p.click('[data-lnview="tree"]'); await p.waitForSelector('.ln-fan');
 
   // ---- PLACES and RESEARCH
   await p.click('[data-lnview="places"]');
@@ -191,7 +226,7 @@ function ged(n, more) {
 
   // ---- the tree is kept in the deep store, across a reload
   assert.strictEqual(await p.evaluate(() => localStorage.getItem('tos.lin.v1')), null, 'not in the 5 MB store');
-  await p.reload(); await p.waitForSelector('.ov-cond', { timeout: 10000 }); await p.click('#allBtn'); await p.click('[data-station="tenforward"]'); await p.waitForSelector('.ln-tree', { timeout: 10000 });
+  await p.reload(); await p.waitForSelector('.ov-cond', { timeout: 10000 }); await p.click('#allBtn'); await p.click('[data-station="tenforward"]'); await p.waitForSelector('.ln-fan', { timeout: 10000 });
   assert.ok((await txt(p, '.ln-wrap')).includes('14 IN THE TREE'));
 
   // ---- a newer export, every id renumbered: what changed, keep the old, then the new
@@ -220,15 +255,25 @@ function ged(n, more) {
   assert.ok(!(await txt(p, '.ln-list')).includes('ELSIE MAE PRYCE DEAD END') && (await txt(p, '.ln-list')).includes('OWEN PRYCE DEAD END'), 'the dead end moved up a generation');
   await p.click('[data-tftab="crew"]'); await p.click('[data-tfp="tf-mara"]');
   await until(async () => (await txt(p, '.ln-crew')).startsWith('LINEAGE 1st cousin'), 5000, 'the crew link survived');
+  // the new tree's fan and line: Elsie's parents arrived from Wales
+  await p.click('[data-tftab="lineage"]'); await p.click('[data-lnview="tree"]'); await p.waitForSelector('.ln-fan');
+  assert.ok((await p.$$eval('.ln-fg', e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim()))).includes('2ND GREAT 2 / 16'));
+  assert.ok((await txt(p, '.ln-leg')).includes('Wales'), 'a new country in the legend');
+  await p.click(W('Elsie Mae Pryce')); await p.click('[data-lnact="line"]'); await p.waitForSelector('.ln-line');
+  assert.strictEqual(await txt(p, '.ln-line .ln-fanbar .tf-lab'), 'THE PRYCE LINE · 5 GENERATIONS · CASEY ROWE TO OWEN PRYCE');
+  assert.strictEqual(await txt(p, '.ln-lbar >> nth=4'), '1871, death not recorded');
+  assert.deepStrictEqual(await p.$$eval('.ln-lnotes p', e => e.map(x => x.textContent)).then(a => a.slice(1)), ['The line moved from Wales to USA: Owen Pryce was born in Wales, Elsie Mae Pryce in USA.', 'The line stops at Owen Pryce (b. 1871): no parents in the tree yet, the next research step on this line.']);
+  await p.click('[data-lnact="unline"]');
 
   // ---- L2: nothing from the tree reached the bridge
   assert.deepStrictEqual(sent.filter(s => /Elsie|Pryce|Harrow|Rowe Tree/.test(s)), [], 'tree data never sent to the bridge');
 
   // ---- phone width
   await p.click('[data-tftab="lineage"]'); await p.click('[data-lnview="tree"]');
-  await p.click('.ln-c3 [data-lnp]:has-text("ELSIE MAE PRYCE")'); await p.setViewportSize({ width: 1180, height: 820 }); await p.screenshot({ path: __dirname + '/out/e108-ipad.png' });
+  if (await p.locator('[data-lnact="home"]').count()) await p.click('[data-lnact="home"]');
+  await p.click(W('Ruth Harrow')); await p.setViewportSize({ width: 1180, height: 820 }); await p.screenshot({ path: __dirname + '/out/e108-ipad.png' });
   await p.setViewportSize({ width: 400, height: 860 });
-  await p.waitForSelector('.ln-tree');
+  await p.waitForSelector('.ln-fan');
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 400), 'no sideways scroll at 400 px');
   await p.screenshot({ path: __dirname + '/out/e108-phone.png' });
 
