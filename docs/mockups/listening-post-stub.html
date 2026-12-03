@@ -1,0 +1,177 @@
+<title>Listening Post Relay</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;600;700&family=Barlow+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, honest about what it is: the station is real, the receiver isn't here yet
+   IDEA the listening post on internet relay: the viewscreen shows the sound of the station you chose, the dial shows where it sits on air
+   PICTURE the audio waterfall and the big dial frequency, beside a band list of stations near home
+   COLOUR Bridge's dark ground and LCARS chrome; waterfall deep blue to teal to amber
+   TYPE Antonio for labels and figures, Barlow Semi Condensed for words
+   LAYOUT header with the relay status, one TUNER tab; viewscreen left, dial and band list right; phone: stacked */
+:root{color-scheme:dark;--bg:#07080b;--panel:#13141b;--panel2:#1a1c25;--line:#2a2c38;--fg:#efe8dc;--dim:#9d978c;--ink:#0a0a0d;--ca:#c99bc4;--cb:#dcc6a0;--cc:#9a86b5;--cd:#e8a27a;--hero:#f6c66b;--per:#56c7b8;--warn:#f3c44b;--disp:"Antonio","Arial Narrow",sans-serif;--body:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);overflow-x:clip}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(2vw,16px,env(safe-area-inset-right,0px)) 32px max(2vw,16px,env(safe-area-inset-left,0px))}
+.note{font-size:14px;color:var(--dim);margin:0 0 12px}.note b{color:var(--cb);font-weight:600}
+.eye{font:500 14px var(--disp);letter-spacing:.14em;color:var(--per)}.eye i{font-style:normal;color:var(--warn)}
+h1{margin:0;font:600 clamp(32px,5vw,46px)/1 var(--disp);letter-spacing:.02em}
+.tabs{display:flex;gap:6px;margin:12px 0 14px;align-items:center;flex-wrap:wrap}
+.tab{border:0;border-radius:24px 0 0 24px;min-height:48px;padding:0 20px;font:600 15px var(--disp);letter-spacing:.16em;background:var(--per);color:var(--ink)}
+.tabs small{font:500 12px var(--disp);letter-spacing:.14em;color:var(--dim);margin-left:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.screen{position:relative;background:#04060c;border-radius:26px;border:8px solid #161822;overflow:hidden}
+.screen canvas{display:block;width:100%}
+#spec{height:110px}#wf{height:300px}
+.scale{display:flex;justify-content:space-between;padding:4px 10px;font:500 12px var(--disp);letter-spacing:.08em;color:var(--dim);background:#0a0c14}
+.src{position:absolute;top:10px;right:12px;font:600 12px var(--disp);letter-spacing:.14em;padding:3px 10px;border-radius:12px;background:rgba(7,8,11,.8);color:var(--per)}
+.src.sim{color:var(--warn)}
+.now{font-size:15px;color:var(--dim);margin:8px 2px}.now b{color:var(--fg);font-weight:600}
+.card{background:var(--panel);border-radius:0 24px 24px 0;border-left:8px solid var(--c,var(--per));padding:14px 16px}
+.lab{font:500 12px var(--disp);letter-spacing:.16em;color:var(--dim);margin-bottom:6px}
+.dial{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dial b{font:600 clamp(48px,7vw,76px)/1 var(--disp);letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--hero)}
+.dial span{font:600 20px var(--disp);letter-spacing:.14em;color:var(--dim)}
+.who{font:600 20px var(--disp);letter-spacing:.06em;margin-top:4px}.who small{display:block;font:400 15px var(--body);letter-spacing:0;color:var(--dim)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.pill{border:0;border-radius:24px;min-height:52px;padding:0 18px;font:600 15px var(--disp);letter-spacing:.16em;background:var(--hero);color:var(--ink)}
+.pill.ghost{background:var(--panel2);color:var(--fg)}
+.pill.wide{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:22px;min-height:48px;padding:0 16px;font:600 14px var(--disp);letter-spacing:.12em}
+.chip[aria-pressed=true]{background:var(--per);border-color:var(--per);color:var(--ink)}
+.state{display:flex;align-items:center;gap:8px;margin-top:10px}
+.state select{min-height:48px;border-radius:24px;border:1px solid var(--line);background:var(--panel2);padding:0 14px;font:600 14px var(--disp);letter-spacing:.1em;flex:1}
+.list{display:grid;gap:6px;margin-top:10px;max-height:330px;overflow:auto;padding-right:4px}
+.st{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;text-align:left;border:0;background:var(--panel2);border-radius:0 16px 16px 0;border-left:6px solid var(--line);min-height:56px;padding:6px 12px}
+.st b{font:600 19px var(--disp);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.st span{font-size:15px}.st small{display:block;color:var(--dim);font-size:13px}
+.st[aria-current=true]{border-left-color:var(--hero);background:#232532}
+.meter{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px;height:14px;margin-top:8px}
+.meter i{background:var(--panel2);border-radius:2px}.meter i.on{background:var(--per)}.meter i.hot{background:var(--hero)}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}#wf{height:220px}.list{max-height:none}}
+.post h2{font:600 24px var(--disp);letter-spacing:.1em;color:var(--cb);margin:28px 0 10px}
+.post ol{margin:0;padding-left:34px;display:grid;gap:8px;max-width:88ch}
+.post li::marker{font-family:var(--disp);color:var(--cd)}
+.post li b{color:var(--fg)}.post p{color:var(--dim);max-width:88ch}
+</style>
+
+<div class="wrap">
+  <p class="note"><b>MOCKUP</b> · invented stations and a made-up programme; LISTEN plays a synthesised sound so the waterfall has something real to draw. In Bridge the lists come from Radio Browser for your state, and the sound is the station's own stream.</p>
+  <div class="eye">SCIENCE · LISTENING POST · <i>LOCAL RECEIVER OFFLINE</i> · INTERNET RELAY</div>
+  <h1>LISTENING POST</h1>
+  <div class="tabs"><button class="tab" aria-selected="true">TUNER</button><small>SCANNER, DIGEST, LIBRARY AND HEALTH ARRIVE WITH THE RECEIVER</small></div>
+
+  <div class="grid">
+    <div>
+      <div class="screen"><span class="src" id="src">NO STATION</span><canvas id="spec"></canvas><canvas id="wf"></canvas><div class="scale"><span>AUDIO 0</span><span>2</span><span>4</span><span>6</span><span>8 KHZ</span></div></div>
+      <p class="now" id="nowLine">Choose a station. The viewscreen draws the sound it sends: voice shows as soft bands low down, music as bright lines across.</p>
+    </div>
+    <div class="card" style="--c:var(--hero)">
+      <div class="lab" id="bandLab">ON THE DIAL</div>
+      <div class="dial"><b id="dial">----</b><span id="unit">KHZ</span></div>
+      <div class="who" id="who">NO STATION<small>Pick one below</small></div>
+      <div class="meter" id="meter"></div>
+      <div class="row"><button class="pill ghost" id="prev" aria-label="Previous station">‹ SEEK</button><button class="pill wide" id="listen">LISTEN</button><button class="pill ghost" id="next" aria-label="Next station">SEEK ›</button></div>
+      <div class="lab" style="margin-top:14px">BAND</div>
+      <div class="chips" id="bands"><button class="chip" data-b="am" aria-pressed="false">AM</button><button class="chip" data-b="fm" aria-pressed="true">FM</button><button class="chip" data-b="sw" aria-pressed="false">SHORTWAVE</button></div>
+      <div class="state" id="stateRow"><span class="lab" style="margin:0">STATE</span><select aria-label="State"><option>Sample State</option><option>Another State</option></select></div>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap post">
+  <h2>POSTULATES · FOR YOUR GO</h2>
+  <ol>
+    <li><b>The station now:</b> LISTENING POST in the SCIENCE group (DECK 4), one TUNER tab; the header says LOCAL RECEIVER OFFLINE · INTERNET RELAY until the Pi answers.</li>
+    <li><b>Bands:</b> AM and FM list stations in your state that carry a dial frequency in their listing (internet-only stations are left out); SHORTWAVE lists shortwave broadcasters' streams from anywhere. Only streams Bridge can play (https) appear. STATE is chosen once in the station and remembered.</li>
+    <li><b>The dial:</b> the big figures show the station's place on air (1010 KHZ, 97.7 MHZ); when a listing doesn't say, the readout says DIAL NOT LISTED. SEEK steps to the next station in the band, as a car radio does.</li>
+    <li><b>The viewscreen</b> draws the stream's own sound (audio 0 to 8 kHz, not radio frequencies, and labelled so). A stream that won't let its sound be read gets the simulated waterfall, labelled SIMULATED. Tap a station that won't play and it says so and moves on.</li>
+    <li><b>Playing on:</b> the station keeps playing while you move around Bridge, with STOP in the station and the station's name in the header, as AUDIO does.</li>
+    <li><b>Freshness:</b> the band lists are read again on entering the station, at most once a day, so stations added or fixed in the directory turn up.</li>
+  </ol>
+  <p>Reply with changes by number, or "engage".</p>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const ST = {
+  am: [[1010, 'KHZ', 'Sample News 1010', 'News and talk · Sample City'], [1180, 'KHZ', 'Sample Sports 1180', 'Sports · Sample City'], [1360, 'KHZ', 'Sample Classic 1360', 'Oldies · Another Town'], [770, 'KHZ', 'Sample Farm Hour 770', 'Farm and weather · Sample County']],
+  fm: [[89.3, 'MHZ', 'Sample Public Radio', 'News, classical · Sample City'], [91.7, 'MHZ', 'Sample College Radio', 'Freeform · Sample University'], [97.7, 'MHZ', 'Sample Country 97.7', 'Country · Another Town'], [101.5, 'MHZ', 'The Sample River', 'Adult contemporary · Sample City', 1], [104.9, 'MHZ', 'Sample Jazz', 'Jazz · Sample City']],
+  sw: [[9.395, 'MHZ', 'Sample Shortwave One', 'Variety · USA'], [6.000, 'MHZ', 'Sample Overseas Service', 'News · Spanish'], [null, '', 'Sample World Radio', 'Talk · English'], [7.490, 'MHZ', 'Sample Planet Radio', 'Eclectic · USA']]
+};
+let band = 'fm', cur = -1, playing = false;
+const fmtDial = (v, u) => v == null ? null : u === 'KHZ' ? String(v) : band === 'sw' ? v.toFixed(3) : v.toFixed(1);
+function list() {
+  $('stateRow').style.display = band === 'sw' ? 'none' : '';
+  $('bandLab').textContent = { am: 'ON THE DIAL · AM', fm: 'ON THE DIAL · FM', sw: 'ON THE DIAL · SHORTWAVE' }[band];
+  $('list').innerHTML = ST[band].map((s, i) => `<button class="st" data-i="${i}" aria-current="${i === cur}"><b>${s[0] == null ? '·' : fmtDial(s[0], s[1])}</b><span>${s[2]}<small>${s[3]}${s[4] ? ' · simulated view' : ''}</small></span></button>`).join('');
+}
+function pick(i) {
+  const L = ST[band]; cur = (i + L.length) % L.length; const s = L[cur];
+  const d = fmtDial(s[0], s[1]);
+  $('dial').textContent = d || 'DIAL NOT LISTED'; $('dial').style.fontSize = d ? '' : '34px';
+  $('unit').textContent = d ? s[1] : '';
+  $('who').innerHTML = s[2].toUpperCase() + `<small>${s[3]}</small>`;
+  $('src').textContent = s[4] ? 'SIMULATED · THIS STREAM KEEPS ITS SOUND PRIVATE' : 'FROM THE STATION\'S SOUND'; $('src').className = 'src' + (s[4] ? ' sim' : '');
+  $('nowLine').innerHTML = `<b>${s[2]}</b> on internet relay. ` + (s[4] ? 'This stream doesn\'t let Bridge read its sound, so the viewscreen is simulated.' : 'Voice shows as soft bands low down; music as bright lines.');
+  list(); if (!playing) start(); else prog();
+}
+$('list').onclick = e => { const b = e.target.closest('[data-i]'); if (b) pick(+b.dataset.i); };
+$('next').onclick = () => pick(cur + 1); $('prev').onclick = () => pick(cur - 1);
+$('bands').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; band = b.dataset.b; $('bands').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); cur = -1; list(); };
+$('listen').onclick = () => { if (cur < 0) pick(0); else if (playing) stop(); else start(); };
+list();
+/* the synthesised programme: a voice-like part (noise through moving formants, in syllables) and a music part (notes with harmonics) */
+let ac = null, an = null, nodes = [], timer = 0;
+function ensure() { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); an = an || Object.assign(ac.createAnalyser(), { fftSize: 1024, smoothingTimeConstant: 0.5 }); an.connect(ac.destination); ac.resume(); }
+function clear() { nodes.forEach(n => { try { n.stop ? n.stop() : 0; n.disconnect(); } catch (x) {} }); nodes = []; clearInterval(timer); }
+function prog() {
+  clear(); const s = ST[band][cur], talk = /News|talk|Talk|Sports|Farm|Public/.test(s[3]);
+  const out = ac.createGain(); out.gain.value = 0.35; out.connect(an); nodes.push(out);
+  const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const hiss = ac.createBufferSource(); hiss.buffer = nb; hiss.loop = true; const hg = ac.createGain(); hg.gain.value = band === 'sw' ? 0.08 : 0.01; hiss.connect(hg); hg.connect(out); hiss.start(); nodes.push(hiss, hg);
+  if (talk) {
+    const src = ac.createBufferSource(); src.buffer = nb; src.loop = true; const g = ac.createGain(); g.gain.value = 0; src.connect(g);
+    const fs = [500, 1500, 2600].map(f => { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.value = f; g.connect(bp); bp.connect(out); nodes.push(bp); return bp; });
+    src.start(); nodes.push(src, g);
+    timer = setInterval(() => { const t = ac.currentTime, on = Math.random() < 0.8; g.gain.setTargetAtTime(on ? 2.2 : 0, t, 0.03); fs[0].frequency.setTargetAtTime(300 + Math.random() * 600, t, 0.05); fs[1].frequency.setTargetAtTime(900 + Math.random() * 1400, t, 0.05); }, 180);
+  } else {
+    const scale = [220, 247, 262, 294, 330, 349, 392, 440];
+    const note = () => { const t = ac.currentTime, f = scale[Math.floor(Math.random() * scale.length)] * (Math.random() < 0.4 ? 2 : 1); [1, 2, 3, 4].forEach(h => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * h; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25 / h, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9); o.connect(g); g.connect(out); o.start(t); o.stop(t + 1); }); };
+    note(); timer = setInterval(note, 420);
+  }
+}
+function start() { try { ensure(); } catch (x) { return; } playing = true; $('listen').textContent = 'STOP'; prog(); }
+function stop() { clear(); playing = false; $('listen').textContent = 'LISTEN'; }
+/* the viewscreen */
+const spec = $('spec'), wf = $('wf'), sg = spec.getContext('2d'), wg = wf.getContext('2d');
+let W = 0, t0 = 0;
+function size() { W = Math.round(wf.getBoundingClientRect().width); [spec, wf].forEach(c => { c.width = W; c.height = Math.round(c.getBoundingClientRect().height); }); }
+new ResizeObserver(size).observe(wf);
+function col(v) { v = Math.max(0, Math.min(1, v)); const stops = [[4, 6, 20], [20, 40, 120], [30, 150, 160], [246, 198, 107], [255, 240, 210]]; const p = v * (stops.length - 1), i = Math.floor(p), k = p - i, a = stops[i], c = stops[Math.min(i + 1, stops.length - 1)]; return `rgb(${a.map((x, j) => Math.round(x + (c[j] - x) * k)).join(',')})`; }
+let buf = null;
+function frame(t) {
+  if (!W) size();
+  if (!W || !wf.height) { requestAnimationFrame(frame); return; }
+  const H = wf.height, SH = spec.height, row = new Float32Array(W), s = cur >= 0 ? ST[band][cur] : null;
+  if (playing && an && !(s && s[4])) {
+    buf = buf || new Uint8Array(an.frequencyBinCount); an.getByteFrequencyData(buf);
+    const top = Math.floor(8000 / (ac.sampleRate / 2) * buf.length);   // 0 to 8 kHz across the screen
+    for (let x = 0; x < W; x++) row[x] = buf[Math.floor(x / W * top)] / 255;
+  } else if (playing) {                                              // SIMULATED: a programme-like texture, not the stream's sound
+    for (let x = 0; x < W; x++) { const f = x / W; row[x] = 0.1 + Math.random() * 0.1 + (f < 0.4 ? 0.5 * Math.abs(Math.sin(t / 300 + f * 9)) * (1 - f * 1.8) : 0); }
+  } else for (let x = 0; x < W; x++) row[x] = 0.04 + Math.random() * 0.05;
+  wg.drawImage(wf, 0, 0, W, H - 1, 0, 1, W, H - 1);
+  for (let x = 0; x < W; x++) { wg.fillStyle = col(row[x]); wg.fillRect(x, 0, 1, 1); }
+  sg.fillStyle = '#04060c'; sg.fillRect(0, 0, W, SH); sg.strokeStyle = 'rgba(86,199,184,.9)'; sg.lineWidth = 1.5; sg.beginPath();
+  for (let x = 0; x < W; x++) { const y = SH - 6 - Math.min(1, row[x]) * (SH - 16); x ? sg.lineTo(x, y) : sg.moveTo(x, y); } sg.stroke();
+  if (t - t0 > 120) { t0 = t; const lvl = playing ? Math.round(Math.min(1, row.slice(0, Math.floor(W * 0.4)).reduce((a, v) => a + v, 0) / (W * 0.4) * 2.2) * 20) : 0; $('meter').innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i < lvl ? (i > 15 ? 'hot' : 'on') : ''}"></i>`).join(''); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
