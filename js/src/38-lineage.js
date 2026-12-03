@@ -301,9 +301,17 @@
       return '<button type="button" class="ln-pc ' + cls + (X.sel === x ? " ln-on" : "") + '" style="--c: var(--' + (side === "M" ? "chrome-c" : side === "F" ? "chrome-d" : "hero") + ')" data-lnp="' + esc(x) + '">' +
         (label ? '<span class="ln-r">' + esc(label) + "</span>" : "") + "<b>" + esc(p.n.toUpperCase()) + "</b><small>" + esc(span(p)) + "</small></button>";
     }
+    /* Before THIS IS ME: everyone in the tree, A to Z, so there is someone to tap (2.104.1; 2.104.0 showed only words) */
+    function everyoneHtml() {
+      var all = T.order.slice().sort(function (a, b) { return T.P[a].n.localeCompare(T.P[b].n); }), MAX = 400;
+      return '<div class="ln-empty"><p>Who are you in this tree? Tap your name below (or type it in <b>FIND IN TREE</b>), then tap <b>THIS IS ME</b> on your card.</p><p class="tf-dim tf-small">Relationships, the chart and ON THIS DAY all start from you.</p></div>' +
+        '<section class="ln-list"><h3>EVERYONE · ' + all.length + "</h3>" + all.slice(0, MAX).map(function (x) {
+          var ep = T.P[x], b = born(ep); return '<button type="button" class="ln-row" data-lnp="' + esc(x) + '"><b>' + esc(ep.n) + "</b><small>" + esc([span(ep), b && b[2] ? town(b[2]) : ""].filter(Boolean).join(" · ")) + "</small></button>";
+        }).join("") + (all.length > MAX ? '<p class="tf-dim tf-small">The first ' + MAX + " by name: FIND IN TREE reaches everyone.</p>" : "") + "</section>";
+    }
     function treeHtml() {
       var f = cfg.focus && T.P[cfg.focus] ? cfg.focus : homeX();
-      if (!f) return '<div class="ln-empty"><p>Who are you in this tree? Find yourself with <b>FIND IN TREE</b> above, open your card and tap <b>THIS IS ME</b>.</p><p class="tf-dim tf-small">Relationships, the chart and ON THIS DAY all start from you.</p></div>';
+      if (!f) return everyoneHtml();
       var col = [[f]], side = {};
       for (var g = 1; g < 4; g++) col.push([].concat.apply([], col[g - 1].map(function (x) { var pa = x ? parentsOf(x) : { fa: null, mo: null }; return [pa.fa, pa.mo]; })));
       col[1].forEach(function (x, i) { if (x) side[x] = i ? "M" : "F"; });
@@ -419,7 +427,7 @@
       if (T) h += '<div class="tf-lab">' + T.order.length + " IN THE TREE" + (homeX() ? " · " + gens() + " GENERATIONS" : "") + " · EXPORT OF " + esc(fileDay(T.file || {})) + "</div>";
       if (!T || cfg.view === "import") return h + importHtml() + "</div>";
       var main = mainHtml();
-      var side = X.sel && T.P[X.sel] ? personHtml(X.sel) : '<section class="ln-person ln-hint"><p class="tf-dim">Tap anyone for their card.' + (homeX() ? "" : " Find yourself and tap THIS IS ME to start the chart.") + "</p></section>";
+      var side = X.sel && T.P[X.sel] ? personHtml(X.sel) : '<section class="ln-person ln-hint"><p class="tf-dim">Tap anyone for their card.' + (homeX() ? "" : " Tap your own name, then THIS IS ME, to start the chart.") + "</p></section>";
       return h + '<div class="ln-split"><div class="ln-main" id="lnMain">' + main + "</div>" + side + "</div></div>";
     }
 

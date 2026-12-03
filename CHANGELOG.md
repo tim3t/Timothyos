@@ -2,6 +2,10 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.104.1 · 2026-12-03
+- **LINEAGE lists everyone until you pick yourself** (Timothy's screenshot, 3 Dec). After a first load, 2.104.0 showed only the instructions, with nobody to tap. TREE now lists everyone in the tree, A to Z, under the instructions: tap your name, then THIS IS ME. FIND IN TREE still narrows it.
+- No bridge update needed.
+
 ## 2.104.0 · 2026-12-03
 - **TEN FORWARD · LINEAGE** (Timothy's mockup and L1 to L10, 3 Dec; phase 2 of three): the family tree from Ancestry's GEDCOM export, in a new **LINEAGE** tab. The file comes from a **GED Files** share on the NAS relay (the newest `.ged`, LOAD THIS EXPORT) or from the iPad's Files (CHOOSE A FILE). The tree stays on the iPad (the deep store): never in Notion, the bridge, Claude or backups (L2).
 - **THIS IS ME** sets the home person (shared through PROFILE SYNC); every relationship is worked out from it in words, sides included ("great-grandmother · maternal", "1st cousin", "spouse of your aunt"). Living people are shown in full (L5).

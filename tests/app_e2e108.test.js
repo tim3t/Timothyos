@@ -86,14 +86,21 @@ function ged(n, more) {
   assert.ok((await txt(p, '.ln-wrap')).includes('Loaded 14 people from Rowe Tree.ged.'), await txt(p, '.ln-wrap'));
   assert.ok((await txt(p, '.ln-empty')).includes('THIS IS ME'), 'asks who you are');
 
-  // ---- FIND and THIS IS ME
+  // ---- before THIS IS ME, everyone is listed to tap (2.104.1: 2.104.0 showed only words); FIND narrows it
+  const names = await p.$$eval('#lnMain .ln-list .ln-row b', e => e.map(x => x.textContent));
+  assert.strictEqual(names.length, 14, 'everyone listed: ' + names);
+  assert.deepStrictEqual(names.slice(0, 4), ['Abel Harrow', 'Amos Rowe', 'Casey Rowe', 'Delia Rowe'], 'A to Z');
+  assert.ok((await txt(p, '#lnMain .ln-list h3')).includes('EVERYONE · 14'));
+  await p.screenshot({ path: __dirname + '/out/e108-everyone.png' });
   await p.fill('#lnFind', 'casey');
   await until(async () => (await p.locator('#lnMain .ln-row').count()) === 1, 5000, 'casey found');
-  await p.click('#lnMain .ln-row');
+  await p.fill('#lnFind', '');
+  await until(async () => (await p.locator('#lnMain .ln-row').count()) === 14, 5000, 'everyone again');
+  await p.click('#lnMain .ln-row:has-text("Casey Rowe")');
   await p.waitForSelector('.ln-person h2');
   assert.strictEqual(await txt(p, '.ln-person h2'), 'CASEY ROWE');
   await p.click('[data-lnact="me"]');
-  await p.fill('#lnFind', ''); await p.click('[data-lnview="tree"]');
+  await p.click('[data-lnview="tree"]');
   await p.waitForSelector('.ln-tree');
   assert.ok((await txt(p, '.ln-wrap')).includes('14 IN THE TREE · 4 GENERATIONS · EXPORT OF 28 NOV'), await txt(p, '.ln-wrap'));
   assert.deepStrictEqual(await p.$$eval('.ln-c1 .ln-pc b', e => e.map(x => x.textContent)), ['JAMES ROWE', 'LORNA ADLER']);
