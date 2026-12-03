@@ -9,6 +9,7 @@ Last reviewed: 2026-12-03 (app 2.101.0, bridge 1.57.1), with Timothy: A1 to A3 a
 | Item | Where | Notes |
 |---|---|---|
 | LISTENING POST: rig the gear, then confirm live on the iPad that he can listen and tune across bands | His gates (Pi ordered 3 Dec) | Everything agreed so far is in `docs/notes/listening-post.md` (phases, rules, Q1 to Q4, postulates 1 to 8, the mockup). Then phase 1: TUNER only (waterfall, live tuning, LISTEN); phase 2 adds the AI (sweeps, digest) |
+| LINEAGE: a deeper view of the generations (G1 FAN, G2 DECKS, G3 TIMELINE) | Mockup sent 3 Dec; waiting on his pick | TREE shows four generations at a time (you plus three up; CENTRE TREE climbs). G1: a half-circle fan chart, you at the centre, a ring per generation (4, 6 or 8), father's side left, colour by place, side or found, empty wedges as research targets, with a found-per-generation strip (recommended, as the TREE view). G2: every generation as a deck row, slots lit when found, thinning to a barcode up high. G3: one line straight up as lifespans across a timeline with history bands. Invented family in the mockup. |
 
 ## Agreed, not started
 
