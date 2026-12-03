@@ -14,6 +14,15 @@ The first station wired to real listening equipment: a Raspberry Pi 5 with an RT
 | **2** | AI and the rest: scheduled band sweeps (SCANNER and the conn), captures and LIBRARY, overnight transcription, the nightly DIGEST, HEALTH | After phase 1 works |
 | **3** | Elsewhere in Bridge: a Condition line for a notable night, the digest headline in the Morning Briefing, COMPUTER ("tune 9580", "digest") | Later |
 
+## A stub before the gear (proposed 3 Dec, awaiting his pick)
+
+He asked to put the station in the app now with something real in it, not an empty "under construction" screen. Sources checked 3 Dec:
+
+- **A. Internet radio (Radio Browser, radio-browser.info):** a free community directory of station streams. Its API answers over HTTPS with `Access-Control-Allow-Origin: *`, so the iPad reads it directly (no bridge). It lists AM and FM stations' online simulcasts and shortwave broadcasters' streams (a tag search for shortwave returned WBCQ, Radio Habana Cuba, Radio Rebelde). Limits: it is the station's internet stream, not reception; only `https://` streams can play in Bridge (Safari blocks `http://` audio on an HTTPS page); an audio waterfall from the stream (Web Audio analyser) works only when the stream sends CORS headers, otherwise silence on the analyser.
+- **B. Public remote receivers (KiwiSDR, WebSDR):** real off-air HF with a real waterfall, the closest preview of the Pi. Most are `http://` on port 8073 and volunteer-run with session limits, so Bridge can't embed or drive them; links that open them in Safari are the fitting use.
+- **C. The EiBi shortwave schedule (eibispace.de):** a free, seasonal, semicolon CSV of who broadcasts on which frequency, when and in which language. Feeds an ON THE AIR NOW list per band, later the scanner's plan and the digest's labels. Reach (bridge or a copy) and terms to be checked before use.
+- Recommended: A with B as links, C after. Open: whether a station search may name his state to Radio Browser (a public service).
+
 ## The hardware and the Pi's side (his brief)
 
 - Pi 5 (4 or 8 GB undecided), RTL-SDR Blog V3 (direct sampling for HF), MLA-30+ loop powered by the dongle's bias tee, Pi OS Lite 64-bit, headless, SSH from a-Shell. Storage undecided: NAS, USB SSD or NVMe.

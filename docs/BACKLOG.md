@@ -12,6 +12,7 @@ Last reviewed: 2026-11-24 (app 2.90.0, bridge 1.52.0), with Timothy. Nothing in 
 | HOLODECK: delete the converts folder | The NAS | Cleared to go once MOBILE looked clean (2.72) |
 | Link the Family calendar | Apps Script: `FAMILY_CALENDAR_ID` | Optional; read-only (bridge 1.42) |
 | LISTENING POST: rig the gear, then confirm live on the iPad that he can listen and tune across bands | His gates (Pi ordered 3 Dec) | Everything agreed so far is in `docs/notes/listening-post.md` (phases, rules, Q1 to Q4, postulates 1 to 8, the mockup). Then phase 1: TUNER only (waterfall, live tuning, LISTEN); phase 2 adds the AI (sweeps, digest) |
+| LISTENING POST stub in the app now: pick A (internet radio via Radio Browser), B (remote receiver links), C (EiBi schedule) | Proposed 3 Dec | Details in `docs/notes/listening-post.md` under "A stub before the gear"; a mockup follows his pick |
 | First weekly export: report how it went | Google Drive, Sunday about 03:00 | Bridge 1.41 |
 
 ## Agreed, not started
