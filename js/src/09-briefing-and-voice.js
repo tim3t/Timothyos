@@ -5,7 +5,7 @@
      iPad's own voice on request, and folds to one line by hand (−) or at 10:30. Never the Captain's Log. */
   var LS_BRIEF = "tos.brief.v1", LS_BRIEFOFF = "tos.briefoff.v1";
   var BRIEF_SKIP = ["tarot readings", "apiary"];   /* snapshot parts the briefing leaves out (habits were never in it) */
-  var BRIEF_ASK = "Write this morning's briefing. Keep it short: about 80 words in all, one or two sentences a paragraph, only what matters today. No YESTERDAY, APIARY or TAROT paragraphs.";
+  var BRIEF_ASK = "Write this morning's briefing. Keep it short: about 80 words in all, one or two sentences a paragraph, only what matters today. No YESTERDAY, APIARY or TAROT paragraphs. If PEOPLE lists anyone due to keep in touch with, or a birthday or anniversary in the next few days, give it one short line.";
   var BRIEF_VOICE = /\bmoira\b/i;   /* the iPad voice (2.37): Moira, Timothy's pick of those iPadOS offers web apps (it keeps downloaded Premium voices, Isha included, from them). Reads when the AI voice can't */
   var BRIEF_FROM = 6 * 60, BRIEF_FOLD = 10 * 60 + 30, BRIEF_TYPE_MS = 5000, BRIEF_WAIT_MS = 60000, BRIEF_RETRY_MS = 10 * 60000;
   var br = { b: lsGet(LS_BRIEF), busy: false, err: "", errAt: 0, t0: 0, ci: 0, typeT0: 0, raf: 0, say: -1, speaking: false, waitFrom: 0, showOld: false };
@@ -56,6 +56,7 @@
     loadWeather(false);
     loadApiary(false);   /* the hive rhythm counts from the newest check (2.56) */
     loadSickbay(false);
+    tfw.load(false);   /* 2.103: who is due to keep in touch with (T7) */
   }
   function briefSteps() {
     var st = ["Calendars"].concat(canPlan() ? ["Tasks and priorities"] : [], canDates() ? ["Key dates"] : [], wxData() ? ["Weather and hive check"] : [], ["Sonnet writing the briefing"]);

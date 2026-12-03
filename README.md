@@ -159,6 +159,7 @@ The Google bridge reaches Notion through one integration, which sees only the da
 | 🍽 Meals | MEALS (menu cards, groceries) | Read; add; change; move to Notion's trash |
 | 🍽 Dinners | MEALS, TONIGHT on TODAY and the Bridge | Read; add a night; change it; move it to Notion's trash when cleared |
 | 🧘 Meditation | OBSERVATION LOUNGE | Read; add a session; change its calm and note; move it to Notion's trash |
+| 🍸 Ten Forward | TEN FORWARD, the Morning Briefing | Read; add a person; change one; log a contact; move one to Notion's trash |
 
 After connecting, **run setup**: the log shows `OK` for each connected database (or `NOT READY: … Connect the TimothyOS integration…` for one that isn't), then **SYSTEMS → REFRESH NOW** in the app.
 
@@ -174,6 +175,7 @@ After connecting, **run setup**: the log shows `OK` for each connected database 
 - **Meals:** Name, Kind, Photo (a link, filled in by + FROM A RECIPE; where the picture came from), Thumb (bridge 1.44: the small copy Bridge shows, from your photo or, since 1.46, the recipe's; kept as text; leave it as it is), Ingredients (one per line, `Item · Aisle`, with `· have` for something always in the pantry; aisles: Produce, Meat + Fish, Dairy, Bakery, Frozen, Pantry, Household, Other), Recipe, Notes, Retired, App ID. Edit everything freely except **App ID**. The page's body holds the recipe (a Serves line, an Ingredients list and numbered Steps), which the meal's RECIPE shows and edits; you can write it in Notion the same way.
 - **Dinners:** Dinner, Date, Status (Planned, Eaten), Kind (Meal, Leftovers, Eating out), Meal (linked to Meals), Note. One page a night.
 - **Meditation:** Session, Date (when it began), Minutes, Planned (0 for OPEN), Breathing (Quiet sit, Box, 4-7-8, Even), Sound (Silence, Engine hum, Soft rain, Bowls), Calm (1 to 5, empty when skipped), Note, App ID, Guide (added by setup: a guided sit's mantra and lines). One page a session. Change the calm or note freely; leave **App ID** to the app.
+- **Ten Forward:** Name, Circle (Family, Friends, Farm, Service), Rhythm (Weekly, Every 2 weeks, Monthly, Every 3 months, Every 6 months, Yearly), Key Dates (linked to Key Dates), Relation, Household, Phones, Emails, Addresses, Gift Ideas, Gifts Given, Food, Notes, Last Contact, Contact Log, Holiday Card, Last Hosted, Served, Lineage ID, App ID. One page a person. Edit everything freely except **App ID** (a page you make by hand in Notion works too); **Holiday Card**, **Last Hosted**, **Served** and **Lineage ID** wait for later phases.
 - **Science Log:** Event, When, Department, Kind, Detail, Value, Starred, Key. Star or annotate events freely; leave **Key** to the app (it stops an event being logged twice).
 
 ## Script Properties
@@ -600,6 +602,18 @@ A quiet room for meditating: a window of drifting stars with a breathing ring, a
 - **OBSERVE** (beside BEGIN): just the window and the sound, for as long as you like. Nothing on the glass: no timer, ring or words. Tap the window for **FULL SCREEN** and **STOP OBSERVING** (they fade again after 5 seconds). The screen stays awake; leaving the station stops it. It isn't a session: nothing is saved or ticked.
 - **Sights:** now and then something drifts past the window: a nebula, a planet, a distant galaxy, or (rarely) a comet, each different every time, with its name in the corner for a moment. The first comes after a few minutes, then one every 6 to 15 minutes. **WINDOW → STARS ONLY** turns them off.
 - Sound needs the iPad's volume up; if it's silent, check the ringer switch's setting (newer iPadOS plays it anyway).
+
+### TEN FORWARD
+
+Your people: numbers, addresses, birthdays and anniversaries, gift ideas, what they eat, and who you mean to keep in touch with. **ALL STATIONS → TEN FORWARD** (REFLECT; pin it as **TEN FWD**), or **COMPUTER** and type "ten forward". Everyone is kept in **🍸 Ten Forward** in Notion, one page a person, added by hand with intention (nothing is imported from Contacts).
+
+**Setup (once):** update the Google bridge (**Updating the Google bridge**), then in Notion open **🍸 Ten Forward** (in your hub) → **•••** → **Connections** → **TimothyOS bridge**, and run **setup**: the log should say `Notion ten forward: OK (0 people)`. Until then the station works and changes wait on the iPad.
+
+- **CREW:** everyone aboard by name, with a search box and the circles (**FAMILY**, **FRIENDS**, **FARM**, **SERVICE**). A mark beside a name says a birthday is near or they are due a call. Tap someone for their card: **HAILING FREQUENCIES** (**CALL**, **TEXT** or **MAIL** beside each number and email), **COORDINATES** (**MAPS** opens an address), **DATES** (from Key Dates, with the age they turn), **GIFT LOCKER** (ideas, and **GIVEN** moves one to the gifts you've given; these are gifts for them, kept apart from the Replicator Queue), **AT THE TABLE** (what they eat and don't) and **KEEP IN TOUCH**.
+- **+ NEW CREW** and **EDIT:** name, circle, relation, household, phones, emails and addresses (one per line, "Mobile: 555 0100"), the rhythm (every week to yearly, or none), gift ideas, gifts given, food and notes. **DATES** links their birthday or anniversary from Key Dates: the dates stay in Key Dates, so DATES, the markers and the Morning Briefing all keep working. **REMOVE** (tap twice) sends a person to Notion's trash.
+- **LOG CONTACT:** how (**CALL**, **TEXT**, **VISIT**, **EMAIL**, **LETTER**, **VIDEO**), the day and a line if you like. It resets their KEEP IN TOUCH bar and adds a line to the top of the Contact Log in Notion.
+- **OCCASIONS:** the next 60 days of birthdays and anniversaries from Key Dates, with the age or the year, and whether a gift idea is waiting. One not linked to anyone yet offers **+ NEW CREW** with that date already linked. **KEEP IN TOUCH** shows everyone with a rhythm, fuller as they come due.
+- **The Morning Briefing** mentions anyone due a call and the birthdays and anniversaries in the next few days.
 
 ### TAROT
 

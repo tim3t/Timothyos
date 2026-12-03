@@ -60,7 +60,7 @@
     renderHeader();
     renderStatus();
     if (!state.conn && state.screen !== "systems") { renderConnect(); return; }
-    ({ bridge: renderBridge, review: function () { if (state.rvLog) renderReviewLog(); else renderReview(); }, ledger: renderLedger, log: renderLog, loom: renderLoom, habits: renderHabits, library: renderLibrary, storage: renderStorage, engineering: renderEngineering, tarot: renderTarot, apiary: renderApiary, meals: renderMeals, arboretum: renderArboretum, sickbay: renderSickbay, lounge: renderLounge, listening: renderListening, atmospherics: renderAtmospherics, astrometrics: renderAstro, inbox: renderInbox, science: renderScience, ressikan: renderRessikan, holodeck: renderHolodeck, today: renderDay, week: renderWeek, month: renderMonth, dates: renderDatesScreen, systems: renderSystems })[state.screen]();
+    ({ bridge: renderBridge, review: function () { if (state.rvLog) renderReviewLog(); else renderReview(); }, ledger: renderLedger, log: renderLog, loom: renderLoom, habits: renderHabits, library: renderLibrary, storage: renderStorage, engineering: renderEngineering, tarot: renderTarot, apiary: renderApiary, meals: renderMeals, arboretum: renderArboretum, sickbay: renderSickbay, lounge: renderLounge, listening: renderListening, atmospherics: renderAtmospherics, tenforward: renderTenForward, astrometrics: renderAstro, inbox: renderInbox, science: renderScience, ressikan: renderRessikan, holodeck: renderHolodeck, today: renderDay, week: renderWeek, month: renderMonth, dates: renderDatesScreen, systems: renderSystems })[state.screen]();
     Object.keys(typed).forEach(function (id) { var f = $(id); if (f && f.value !== typed[id]) f.value = typed[id]; });
     fixJumpPaint();
     miniPaint();
@@ -83,6 +83,7 @@
     if (state.screen === "lounge" && screen !== "lounge") obl.leave();   /* 2.96: a session ends there (its minutes count) */
     if (lp.on() && (screen === "holodeck" || screen === "ressikan" || screen === "lounge")) lp.stop();   /* 2.101: the radio gives way to a station with sound of its own */
     if (screen === "atmospherics" || screen === "apiary" || screen === "arboretum") atm.enter();   /* 2.102: the season, read on entry where it shows (new days at most every 6 hours) */
+    if (screen === "tenforward") { if (state.screen === "tenforward") tfw.home(); tfw.enter(); }   /* 2.103: people read on entry; tapping it again: CREW, nobody chosen */
     if (screen === "listening") lp.enter();   /* its lists: read on entry, at most once a day */
     if (screen === "systems" && state.screen !== "systems") sysView.g = null;   /* SYSTEMS opens on STATUS, or the first group with a red light (2.86) */
     if (screen === "holodeck") holo.arch();   /* entering HOLODECK, or tapping it again: the arch, every time (Timothy, 2.47) */
@@ -157,7 +158,7 @@
     var b = e.target.closest("button");
     if (!b) { tapToCapture(e); return; }
     if (b.disabled) return;
-    if ((state.screen === "holodeck" && holo.click(b)) || (state.screen === "lounge" && obl.click(b)) || (state.screen === "listening" && lp.click(b)) || (state.screen === "arboretum" && arb.click(b)) || atm.click(b) || skClick(b) || skAiClick(b) || (state.screen === "systems" && prof.click(b)) || rs.click(b) || astroClick(b) || inboxClick(b) || sciActs(b) || scienceClick(b) || bkClick(b) || briefClick(b) || habitsClick(b) || libraryClick(b) || storageSysClick(b) || haSysClick(b) || trClick(b) || apClick(b) || mlClick(b) || (state.screen === "storage" && storageClick(b)) || (state.screen === "engineering" && engClick(b))) return;
+    if ((state.screen === "holodeck" && holo.click(b)) || (state.screen === "lounge" && obl.click(b)) || (state.screen === "listening" && lp.click(b)) || (state.screen === "arboretum" && arb.click(b)) || atm.click(b) || tfw.click(b) || skClick(b) || skAiClick(b) || (state.screen === "systems" && prof.click(b)) || rs.click(b) || astroClick(b) || inboxClick(b) || sciActs(b) || scienceClick(b) || bkClick(b) || briefClick(b) || habitsClick(b) || libraryClick(b) || storageSysClick(b) || haSysClick(b) || trClick(b) || apClick(b) || mlClick(b) || (state.screen === "storage" && storageClick(b)) || (state.screen === "engineering" && engClick(b))) return;
     if (b.dataset.id && state.index[b.dataset.id]) openDetail(state.index[b.dataset.id]);
     else if (b.dataset.kd && state.index["kd:" + b.dataset.kd]) openKeyDate(state.index["kd:" + b.dataset.kd]);
     else if (b.dataset.task) toggleDone(b.dataset.task, b.dataset.day);

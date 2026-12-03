@@ -87,6 +87,8 @@
     if (tar) add(tar, "tarot readings");
     var api2 = apiaryBrief();
     if (api2) add(api2, "apiary");
+    var tfb = tfw.brief();
+    if (tfb) add(tfb, "people");
     var skb = sickbayBrief();
     if (skb) add(skb, "health");
     return parts ? out : out.map(function (x) { return x.t; }).join("\n\n");

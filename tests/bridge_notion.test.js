@@ -88,7 +88,7 @@ assertB.strictEqual(writesN(), pG, 'and nothing was written to Notion');
 console.log('--- the done read is gone (1.53) ---');
 const assert = require('assert');
 assert.strictEqual(get({ action: 'done', key, days: '30' }).error, 'unknown_action', 'Balance\'s read, unused since app 2.88');
-assert.deepStrictEqual(get({ action: 'ping', key }).capabilities, ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup', 'tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation', 'healthkey', 'logsearch']);
+assert.deepStrictEqual(get({ action: 'ping', key }).capabilities, ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup', 'tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation', 'tenforward', 'healthkey', 'logsearch']);
 
 console.log('--- weekly review ---');
 task('i'.repeat(32), 'Picked and finished', '✅ Done', '🔴 High', '🎯 Work Desk', null, '2026-10-07', '2026-10-07T18:00:00.000Z');

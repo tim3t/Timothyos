@@ -209,7 +209,7 @@
   /* Reads asked for at the same moment (returning to the app, REFRESH NOW) travel together as one
      request (bridge 1.13), so Google runs one execution instead of five. Fewer requests, fewer of
      Google's lost answers (HTTP 404). An older bridge doesn't know "batch": then each goes alone. */
-  var BATCHABLE = ["aispend", "events", "tasks", "dates", "week", "reviews", "ledger", "habits", "library", "tarot", "apiary", "meals", "year", "sciencefeeds", "sciencelog"];
+  var BATCHABLE = ["aispend", "events", "tasks", "dates", "week", "reviews", "ledger", "habits", "library", "tarot", "apiary", "meals", "year", "sciencefeeds", "sciencelog", "tenforward"];
   /* Google answers a batch one read after another, so a long batch keeps everything waiting.
      What's on screen first (calendars, tasks, key dates, habits) travels in one batch; the rest
      (reviews, ledger, library, Ask's spend) in a second, at the same time (2.12.1). */

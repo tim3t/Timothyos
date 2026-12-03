@@ -53,6 +53,7 @@ const STATIONS = {
   lounge: { root: '.ob', own: ['ob', 'ob-'] },
   listening: { root: '.lp', own: ['lp', 'lp-'] },
   atmospherics: { root: '.atm', own: ['atm', 'atm-'] },
+  tenforward: { root: '.tf', own: ['tf', 'tf-'] },
 };
 
 async function reachIns(page, id) {

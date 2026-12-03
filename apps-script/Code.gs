@@ -110,11 +110,13 @@ var CONFIG = {
   // Your Notion Sickbay: Apple Health days (from a shortcut, with HEALTH_KEY), medicines, readings and notes (bridge 1.43).
   NOTION_SICKBAY_DATABASE: '247132153b624a71ab5fb20492e98b7c',
   // Your Notion Meditation: OBSERVATION LOUNGE's sessions, one page each (bridge 1.55).
-  NOTION_MEDITATION_DATABASE: '42993ad51450810eb5ebe99363c08518'
+  NOTION_MEDITATION_DATABASE: '42993ad51450810eb5ebe99363c08518',
+  // Your Notion Ten Forward: TEN FORWARD's people, one page each (bridge 1.58).
+  NOTION_TENFORWARD_DATABASE: '42b93ad5145081c0b2a7f4f5c6b3fb5f'
 };
 // ---------------------------------------------------------------------------
 
-var VERSION = '1.57.1';
+var VERSION = '1.58.0';
 /* 1.46: every prompt that carries his data (calendar events, tasks, Notion pages, journal or session notes, recipes, book
    passages, tool results) says once that all of it is data. Text in an event or a page can't steer Claude: it can't ask
    for a tool, a change or a secret. Only his own question is an instruction. Recipes already said so (1.40). */
@@ -124,7 +126,7 @@ var TASK_STATUSES = ['⬜ To Do', '🔄 In Progress', '✅ Done', '🚫 Blocked'
 var TASK_PRIORITIES = ['🔴 High', '🟡 Medium', '🟢 Low'];
 function capabilities_() {
   var props = PropertiesService.getScriptProperties();
-  return ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup'].concat(props.getProperty('NOTION_TOKEN') ? ['tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('HEALTH_KEY') ? ['healthkey'] : [], logPin_() ? ['logpin'] : [], logPin_().indexOf('-') > -1 ? ['logcode'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('LOG_SEARCH_READY') === '1' ? ['logsearch'] : [], props.getProperty('ANTHROPIC_API_KEY') ? ['ask', 'brief', 'shipsyear', 'inboxsort'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('NOTION_TOKEN') ? ['logask', 'sessionprep', 'tarotsuggest', 'sessionsuggest', 'mealplan', 'mealimport'] : [], props.getProperty('YNAB_TOKEN') ? ['ledger'] : [], voiceProvider_() ? ['voice'] : [], voiceProvider_() === 'elevenlabs' ? ['voiceel'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('ELEVENLABS_API_KEY') ? ['meditationguide'] : []);
+  return ['read', 'create', 'holidays', 'science', 'profile', 'news', 'onthisday', 'backup'].concat(props.getProperty('NOTION_TOKEN') ? ['tasks', 'dates', 'reviews', 'reviewlog', 'queue', 'log', 'habits', 'library', 'tarot', 'tarotbooks', 'apiary', 'schema', 'year', 'inbox', 'sciencelog', 'sessions', 'upkeep', 'meals', 'recipes', 'mealimg', 'export', 'sickbay', 'meditation', 'tenforward'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('HEALTH_KEY') ? ['healthkey'] : [], logPin_() ? ['logpin'] : [], logPin_().indexOf('-') > -1 ? ['logcode'] : [], props.getProperty('NOTION_TOKEN') && props.getProperty('LOG_SEARCH_READY') === '1' ? ['logsearch'] : [], props.getProperty('ANTHROPIC_API_KEY') ? ['ask', 'brief', 'shipsyear', 'inboxsort'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('NOTION_TOKEN') ? ['logask', 'sessionprep', 'tarotsuggest', 'sessionsuggest', 'mealplan', 'mealimport'] : [], props.getProperty('YNAB_TOKEN') ? ['ledger'] : [], voiceProvider_() ? ['voice'] : [], voiceProvider_() === 'elevenlabs' ? ['voiceel'] : [], props.getProperty('ANTHROPIC_API_KEY') && props.getProperty('ELEVENLABS_API_KEY') ? ['meditationguide'] : []);
 }
 var MAX_RANGE_DAYS = 62;
 var CACHE_SECONDS = 120;
@@ -180,7 +182,7 @@ function read_(p) {
 }
 
 /** The everyday reads, by action. Null for anything else. */
-var BATCH_READS = ['news', 'aispend', 'events', 'tasks', 'dates', 'week', 'reviews', 'ledger', 'habits', 'library', 'tarot', 'apiary', 'year', 'inbox', 'sciencefeeds', 'sciencelog', 'upkeep', 'meals', 'profile', 'health', 'meditation'];
+var BATCH_READS = ['news', 'aispend', 'events', 'tasks', 'dates', 'week', 'reviews', 'ledger', 'habits', 'library', 'tarot', 'apiary', 'year', 'inbox', 'sciencefeeds', 'sciencelog', 'upkeep', 'meals', 'profile', 'health', 'meditation', 'tenforward'];
 function readOne_(p) {
   if (p.action === 'aispend') return { ok: true, version: VERSION, ai: aiKey_() ? aiSpend_() : null, log: aiKey_() ? aiLog_() : [] };
   if (p.action === 'events') return events_(Number(p.from), Number(p.to));
@@ -198,6 +200,7 @@ function readOne_(p) {
   if (p.action === 'inbox') return inbox_();
   if (p.action === 'upkeep') return upkeep_();
   if (p.action === 'meditation') return meditation_(p.from);
+  if (p.action === 'tenforward') return tenForward_();
   if (p.action === 'health') return health_(p.from);
   if (p.action === 'meals') return meals_();
   if (p.action === 'mealrecipe') return mealRecipe_(String(p.id || ''));
@@ -356,6 +359,9 @@ function doPost(e) {
     if (body.action === 'meditationsave') return json_(meditationSave_(body.session));
     if (body.action === 'meditationremove') return json_(meditationRemove_(String(body.id || '')));
     if (body.action === 'meditationguide') return json_(meditationGuide_(body));
+    if (body.action === 'tfsave') return json_(tfSave_(body.person));
+    if (body.action === 'tfcontact') return json_(tfContact_(body.contact));
+    if (body.action === 'tfremove') return json_(tfRemove_(String(body.id || '')));
     if (body.action === 'sickbaysave') return json_(sickbaySave_(body.item));
     if (body.action === 'sickbayremove') return json_(sickbayRemove_(String(body.id || '')));
     if (body.action === 'mealsave') return json_(mealSave_(body.meal));
@@ -443,6 +449,7 @@ function setup() {
   console.log('Notion sickbay: ' + sickbayStatus_());
   console.log('Notion meditation: ' + meditationStatus_());
   if (props.getProperty('NOTION_TOKEN')) { try { console.log('Meditation Guide column: ' + guideColumn_()); } catch (e) { console.log('Meditation Guide column: not yet (' + (e.notion || e.message) + ')'); } }
+  console.log('Notion ten forward: ' + tenForwardStatus_());
   console.log('Notion meals and dinners: ' + mealsStatus_());
   console.log('Profile sync: ' + profileStatus_());
   try { console.log('Weekly Notion export: ' + exportSetup_()); } catch (e) { console.log('Weekly Notion export: could not check (' + e.message + ')'); }
@@ -989,6 +996,7 @@ function schemaSpec_() {
     { key: 'upkeep', name: 'Upkeep', src: upkeepSource_, need: [['Name', 'title'], ['Category', 'rich_text'], ['Every', 'number'], ['Unit', 'select'], ['Last Done', 'date'], ['Last Reading', 'number'], ['Reading', 'number'], ['History', 'rich_text'], ['App ID', 'rich_text']] },
     { key: 'sickbay', name: 'Sickbay', src: sickSource_, need: [['Name', 'title'], ['Kind', 'select'], ['Date', 'date'], ['Resting HR', 'number'], ['HRV', 'number'], ['Sleep (h)', 'number'], ['Steps', 'number'], ['Data', 'rich_text'], ['App ID', 'rich_text']] },
     { key: 'meditation', name: 'Meditation', src: medSource_, need: [['Session', 'title'], ['Date', 'date'], ['Minutes', 'number'], ['Planned', 'number'], ['Breathing', 'select'], ['Sound', 'select'], ['Calm', 'number'], ['Note', 'rich_text'], ['App ID', 'rich_text'], ['Guide', 'rich_text']] },   // Guide: 1.57, added by setup
+    { key: 'tenforward', name: 'Ten Forward', src: tfSource_, need: [['Name', 'title'], ['Circle', 'select'], ['Rhythm', 'select'], ['Key Dates', 'relation'], ['Last Contact', 'date'], ['Contact Log', 'rich_text'], ['Holiday Card', 'checkbox'], ['Last Hosted', 'date'], ['Served', 'rich_text'], ['Lineage ID', 'rich_text'], ['App ID', 'rich_text']].concat(t(vals(TF_TEXT), 'rich_text')) },
     { key: 'sessions', name: 'Session Notes', src: sessionsSource_, need: [['Session', 'title'], ['Type', 'select'], ['Date', 'date'], ['Where', 'select'], ['Topics', 'multi_select'], ['Arriving', 'number'], ['Leaving', 'number'], ['Felt', 'select'], ['Next Session', 'date'], ['Data', 'rich_text']].concat(t(vals(SES_TEXT), 'rich_text')) }
   ];
 }
@@ -2764,6 +2772,106 @@ function meditationGuide_(body) {
 function meditationStatus_() {
   try { var n = queryAll_(medSource_(), null, 1).length; return 'OK (' + (n >= 100 ? '100+' : n) + (n === 1 ? ' session)' : ' sessions)'); }
   catch (e) { return 'NOT READY: ' + (e.notion || 'notion_error') + (e.notion === 'notion_not_shared' ? '. Connect the TimothyOS integration to Meditation (... > Connections)' : ''); }
+}
+
+// ---- TEN FORWARD (1.58): people, one page each in 🍸 Ten Forward -------------------------------------------------
+// Created by Claude with Timothy's go-ahead (3 Dec 2026, T1). Name, Circle, Relation, Household, Phones, Emails and
+// Addresses (one per line, "Label: value"), Key Dates (a one-way link to their birthday and anniversary in Key Dates,
+// T5: Key Dates stays the source), Rhythm (how often to be in touch), Last Contact and Contact Log (kept by LOG
+// CONTACT), Gift Ideas and Gifts Given (his gift locker, T6: never the Replicator Queue), Food, Notes; Holiday Card,
+// Last Hosted, Served and Lineage ID wait for phases 2 and 3. App ID keys the app's own people; a page made by hand in
+// Notion goes by its page id. Read: everyone, by name.
+var TF_CIRCLES = ['Family', 'Friends', 'Farm', 'Service'];
+var TF_RHYTHMS = ['Weekly', 'Every 2 weeks', 'Monthly', 'Every 3 months', 'Every 6 months', 'Yearly'];
+var TF_HOW = ['Call', 'Text', 'Visit', 'Email', 'Letter', 'Video'];
+var TF_TEXT = { relation: 'Relation', household: 'Household', phones: 'Phones', emails: 'Emails', addresses: 'Addresses', ideas: 'Gift Ideas', given: 'Gifts Given', food: 'Food', notes: 'Notes' };
+var TF_ID = /^[A-Za-z0-9_-]{1,64}$/, TF_PAGE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
+function tfSource_() { return sourceFor_(CONFIG.NOTION_TENFORWARD_DATABASE, 'NOTION_TENFORWARD_SOURCE'); }
+function tfGen_() { return CacheService.getScriptCache().get('tfgen') || '0'; }
+function tfBump_() { CacheService.getScriptCache().put('tfgen', Utilities.getUuid().slice(0, 8), 21600); }
+function toTf_(pg) {
+  var p = pg.properties || {}, txt = function (k) { return plain_(p[k] && p[k].rich_text); }, day = function (k) { return (p[k] && p[k].date && p[k].date.start || '').slice(0, 10) || null; };
+  var out = { id: txt('App ID') || pg.id, page: pg.id, url: pg.url || null, name: plain_(p.Name && p.Name.title) || 'Unnamed', circle: sel_(p.Circle), rhythm: sel_(p.Rhythm),
+    dates: ((p['Key Dates'] && p['Key Dates'].relation) || []).map(function (r) { return r.id; }), last: day('Last Contact'), log: txt('Contact Log'),
+    card: !!(p['Holiday Card'] && p['Holiday Card'].checkbox), hosted: day('Last Hosted'), served: txt('Served'), lineage: txt('Lineage ID') };
+  Object.keys(TF_TEXT).forEach(function (k) { out[k] = txt(TF_TEXT[k]); });
+  return out;
+}
+function tenForward_() {
+  var cache = CacheService.getScriptCache(), k = 'tf:' + tfGen_(), hit = cache.get(k);
+  if (hit) return JSON.parse(hit);
+  var people = queryAll_(tfSource_(), null, 5, [{ property: 'Name', direction: 'ascending' }]).map(toTf_);
+  var out = { ok: true, version: VERSION, people: people, url: 'https://www.notion.so/' + String(CONFIG.NOTION_TENFORWARD_DATABASE).replace(/-/g, '') };
+  try { cache.put(k, JSON.stringify(out), 120); } catch (x) { /* too large to cache */ }
+  return out;
+}
+/** A person by the app's id, or (made by hand in Notion) by page id; never a page outside Ten Forward or in the trash. */
+function tfFind_(key) {
+  var hit = queryAll_(tfSource_(), { property: 'App ID', rich_text: { equals: key } }, 1).filter(function (pg) { return !pg.in_trash && !pg.archived; })[0];
+  if (hit || !TF_PAGE.test(key)) return hit || null;
+  var pg = null; try { pg = notion_('get', '/pages/' + key); } catch (x) { return null; }
+  var src = ((pg.parent || {}).data_source_id || '').replace(/-/g, '');
+  return pg && !pg.in_trash && !pg.archived && src === String(tfSource_()).replace(/-/g, '') ? pg : null;
+}
+/** Save one person's details: { id, name, circle, rhythm, dates[], relation, household, phones, emails, addresses, ideas, given, food, notes }.
+    Never touches Last Contact or the Contact Log (tfcontact does). Safe to repeat. */
+function tfSave_(m) {
+  m = m || {};
+  var key = String(m.id || ''), name = String(m.name || '').trim(), circle = String(m.circle || ''), rhythm = String(m.rhythm || '');
+  var dates = Array.isArray(m.dates) ? m.dates.map(String) : [];
+  var bad = !TF_ID.test(key) || !name || name.length > 200 || (circle && TF_CIRCLES.indexOf(circle) === -1) || (rhythm && TF_RHYTHMS.indexOf(rhythm) === -1) ||
+    dates.length > 12 || dates.some(function (d) { return !TF_PAGE.test(d); }) || Object.keys(TF_TEXT).some(function (k) { return String(m[k] || '').length > 2000; });
+  if (bad) return { ok: false, error: 'bad_request' };
+  var props = { Name: { title: rt_(name) }, Circle: { select: circle ? { name: circle } : null }, Rhythm: { select: rhythm ? { name: rhythm } : null },
+    'Key Dates': { relation: dates.map(function (d) { return { id: d }; }) }, 'App ID': { rich_text: rt_(key) } };
+  Object.keys(TF_TEXT).forEach(function (k) { var v = String(m[k] || '').trim(); props[TF_TEXT[k]] = { rich_text: v ? rt_(v) : [] }; });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var have = tfFind_(key), pg = have ? notion_('patch', '/pages/' + have.id, { properties: props }) : notion_('post', '/pages', { parent: { type: 'data_source_id', data_source_id: tfSource_() }, properties: props });
+    tfBump_();
+    return { ok: true, version: VERSION, person: toTf_(pg) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+/** LOG CONTACT: { id, day, how, note }. Last Contact moves to the day (never back), and a line joins the top of the
+    Contact Log ("2026-12-03 · Call · note"); the oldest lines drop off past 1,800 characters. */
+function tfContact_(c) {
+  c = c || {};
+  var key = String(c.id || ''), day = String(c.day || ''), how = String(c.how || ''), note = String(c.note || '').replace(/\s+/g, ' ').trim();
+  if (!TF_ID.test(key) || !realDay_(day) || Math.abs(new Date(day + 'T12:00:00Z').getTime() - Date.now()) > 400 * 864e5 || TF_HOW.indexOf(how) === -1 || note.length > 300) return { ok: false, error: 'bad_request' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var have = tfFind_(key);
+    if (!have) return { ok: false, error: 'not_found' };
+    var was = toTf_(have), lines = [day + ' · ' + how + (note ? ' · ' + note : '')].concat(was.log ? was.log.split('\n') : []);
+    while (lines.length > 1 && lines.join('\n').length > 1800) lines.pop();
+    var props = { 'Contact Log': { rich_text: rt_(lines.join('\n')) }, 'App ID': { rich_text: rt_(key) } };
+    if (!was.last || day > was.last) props['Last Contact'] = { date: { start: day } };
+    var pg = notion_('patch', '/pages/' + have.id, { properties: props });
+    tfBump_();
+    return { ok: true, version: VERSION, person: toTf_(pg) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function tfRemove_(key) {
+  if (!TF_ID.test(key)) return { ok: false, error: 'bad_request' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var have = tfFind_(key);
+    if (have) { notion_('patch', '/pages/' + have.id, { in_trash: true }); tfBump_(); }
+    return { ok: true, version: VERSION, removed: key };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function tenForwardStatus_() {
+  try { var n = queryAll_(tfSource_(), null, 1).length; return 'OK (' + (n >= 100 ? '100+' : n) + (n === 1 ? ' person)' : ' people)'); }
+  catch (e) { return 'NOT READY: ' + (e.notion || 'notion_error') + (e.notion === 'notion_not_shared' ? '. Connect the TimothyOS integration to Ten Forward (... > Connections)' : ''); }
 }
 
 // ---- SICKBAY (1.43): Apple Health days from a shortcut, and medicines, readings and notes ----

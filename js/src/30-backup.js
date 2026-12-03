@@ -9,7 +9,7 @@
      2.91 (bridge 1.53, Timothy's go 24 Nov): with a bridge that can, MAKE BACKUP also sends the locked file to Google
      Drive ("iPad backups" in the export's folder, the newest 10 kept), so a backup needs no Files dialog. The bridge
      only stores it: the passphrase never leaves the iPad. SAVE TO FILES stays for a copy on the iPad. */
-  var BK_KEYS = ["tos.conn.v1", "tos.nas.v1", "tos.ha.v1", "tos.lounge.v1", "tos.lp.v1", "tos.atmcfg.v1", "tos.mealgot.v1", "tos.mealview.v1", "tos.arb.v1", "tos.sickview.v1", "tos.aisickbay.v1",
+  var BK_KEYS = ["tos.conn.v1", "tos.nas.v1", "tos.ha.v1", "tos.lounge.v1", "tos.lp.v1", "tos.atmcfg.v1", "tos.tfcfg.v1", "tos.mealgot.v1", "tos.mealview.v1", "tos.arb.v1", "tos.sickview.v1", "tos.aisickbay.v1",
     "tos.pins.v1", "tos.ignore.v1", "tos.breaks.v1", "tos.place.v1", "tos.bearings.v1", "tos.log.v1", "tos.habitcfg.v1",
     "tos.upkeep.v1", "tos.upview.v1", "tos.hiverhythm.v1", "tos.newsoff.v1", "tos.hadev.v1", "tos.hagroups.v1", "tos.hascnord.v1", "tos.haroom.v1", "tos.haview.v1", "tos.engtab.v1",
     "tos.nashide.v1", "tos.nassort.v1", "tos.naspref.v1", "tos.nasdir.v1", "tos.plays.v1",
@@ -28,7 +28,7 @@
   /* What's still waiting to be sent, by kind, each list counted by its own shape (2.58.1: SCIENCE's {add, star} counted
      as 2 for ever, so every iPad that had opened SCIENCE couldn't back up from 2.42 on). */
   var BK_QUEUES = [["tos.queue.v1", "capture", "captures"], ["tos.habitq.v1", "habit day", "habit days"], ["tos.tarotq.v1", "tarot change", "tarot changes"], ["tos.apiaryq.v1", "hive change", "hive changes"],
-    ["tos.inboxq.v1", "inbox change", "inbox changes"], ["tos.loungeq.v1", "meditation session", "meditation sessions"], ["tos.sciq.v1", "science log entry", "science log entries"], ["tos.upkeepq.v1", "upkeep change", "upkeep changes"], ["tos.mealq.v1", "meals change", "meals changes"], ["tos.sickbayq.v1", "sickbay change", "sickbay changes"]];
+    ["tos.inboxq.v1", "inbox change", "inbox changes"], ["tos.loungeq.v1", "meditation session", "meditation sessions"], ["tos.sciq.v1", "science log entry", "science log entries"], ["tos.upkeepq.v1", "upkeep change", "upkeep changes"], ["tos.mealq.v1", "meals change", "meals changes"], ["tos.sickbayq.v1", "sickbay change", "sickbay changes"], ["tos.tfq.v1", "ten forward change", "ten forward changes"]];
   function bkCount(k, v) {
     if (!v) return 0;
     if (Array.isArray(v)) return v.length;

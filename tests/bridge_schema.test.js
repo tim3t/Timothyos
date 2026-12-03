@@ -25,7 +25,7 @@ assert.ok(get({ action: 'ping', key }).capabilities.includes('schema'));
 // the schema action: one row per database
 let c0 = nx.calls.length;
 const s = get({ action: 'schema', key, fresh: '1' });
-assert.ok(s.ok); assert.strictEqual(s.dbs.length, 18);   /* 1.36: + Upkeep; 1.39: + Meals, Dinners; 1.43: + Sickbay; 1.55: + Meditation */
+assert.ok(s.ok); assert.strictEqual(s.dbs.length, 19);   /* 1.36: + Upkeep; 1.39: + Meals, Dinners; 1.43: + Sickbay; 1.55: + Meditation; 1.58: + Ten Forward */
 const by = k => s.dbs.find(d => d.key === k);
 assert.deepStrictEqual([by('tasks').missing, by('tasks').wrong], [[], []], 'Master Task List complete (extra columns are fine)');
 assert.deepStrictEqual(by('dates').missing, [{ name: 'Date', type: 'date' }]);
