@@ -139,7 +139,7 @@ LANES=(
   "growth-engineering-3|RELAY_PORT=8130 PORT_8104=8128 PORT_8105=8129|app_e2e63.test.js app_e2e64.test.js app_e2e69.test.js app_e2e70.test.js app_e2e74.test.js app_e2e79.test.js"
   "bridge-sync|-|app_e2e13.test.js app_e2e14.test.js app_e2e15.test.js"
   "log-loom|-|app_e2e22.test.js app_e2e23.test.js app_e2e76.test.js"
-  "stations|-|app_e2e24.test.js app_e2e25.test.js app_e2e104.test.js"
+  "stations|-|app_e2e24.test.js app_e2e25.test.js app_e2e104.test.js app_e2e105.test.js"
   "review|-|app_e2e16.test.js"
   "ask|-|app_e2e17.test.js"
   "review-log|-|app_e2e18.test.js app_e2e45.test.js"
@@ -205,6 +205,7 @@ LANES=(
 #   app_e2e102     OBSERVATION LOUNGE OBSERVE and sights (2.97): nothing on the glass, sound, buttons on a tap, no Standby, four sights named (seeded), no session, STARS ONLY, COMPUTER, leaving
 #   app_e2e103     OBSERVATION LOUNGE SPOKEN GUIDE (2.99, bridge 1.57): VOICE, OPEN greyed, the guide asked with its context, clips placed by length, END stops, saved with its mantra, a late guide, a refusal, an older bridge
 #   app_e2e104     TURBOLIFT (2.100): the shaft on ALL STATIONS, every deck in order as it scrolls (the slim ones too), doors at the bottom, the ding, the drag, none on a phone
+#   app_e2e105     LISTENING POST (2.101): internet relay from a simulated Radio Browser; state read, AM/FM/SW lists, sound or SIMULATED, broken skipped, the small bar
 #   app_e2e96      LOG: an ASK THE LOG answer held for a session, dropped into one, filed once saved
 #   app_e2e97      BACKUP TO GOOGLE DRIVE (2.91, bridge 1.53): MAKE BACKUP sends the locked file by itself, OPEN IN DRIVE, a copy to Files, Drive refusing and SEND AGAIN, older bridge
 #   app_e2e84      SICKBAY (2.74, bridge 1.43; 2.80, bridge 1.47; mock_sickbay :8106): readiness, rings and GOALS, latest-value tiles, chart bars that open days, DAYS (arrived, partial, waiting, missed, stamps, no weight), Condition, SLEEP, RECORDS, SYSTEMS, narrow

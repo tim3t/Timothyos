@@ -855,6 +855,16 @@ Free public feeds about the sky and your surroundings, worked out from your **Lo
 - **EVENT LOG:** anything worth remembering lands here once: military, emergency or low aircraft, bright station passes, storms, M and X flares, nearby or big quakes, alerts, full and new moons, meteor peaks, eclipses, close asteroids, notable birds. The iPad keeps 30 days; **🔭 Science Log** in Notion keeps every one (it waits on the iPad when offline). **☆** stars one in both; starred events show on ASTROMETRICS' key-date line. **ALL DEPARTMENTS** or just the one you're on.
 - **The Bridge line:** on days with something worth knowing (a bright ISS or Tiangong pass tonight, an aurora chance, a nearby M4 quake, a meteor shower peak), one **SCIENCE** line under Condition; never a Condition item. The Morning Briefing mentions the same. **SYSTEMS → SCIENCE** turns the line off.
 
+### LISTENING POST
+
+The station for the shortwave receiver (a Raspberry Pi with an RTL-SDR and a loop antenna). **Until the receiver is rigged it plays radio over the internet**, so the header reads LOCAL RECEIVER OFFLINE · INTERNET RELAY. Open it from **ALL STATIONS → LISTENING POST** (SCIENCE) or **COMPUTER** ("radio", "fm", "shortwave").
+
+- **BAND:** **AM** and **FM** list stations in your state that name their place on the dial (internet-only stations are left out); choose **STATE** once and it's remembered (only the state's name goes to the directory). **SHORTWAVE** lists shortwave broadcasters from anywhere: a few with their shortwave frequency, and international services (BBC World Service and others) whose many frequencies change by season, shown as DIAL NOT LISTED.
+- **The dial:** tap a station to play it; the big figures show where it sits on air (1010 KHZ, 97.7 MHZ). **SEEK** steps to the next station in the band, like a car radio; **LISTEN** and **STOP** start and stop it. A station that won't play says so and moves on to the next.
+- **The viewscreen** draws the station's own sound as a waterfall: audio from 0 to 8 kHz across, newest at the top (voice shows as soft bands low down, music as bright lines). Some stations don't let Bridge read their sound; they still play, and the waterfall is labelled **SIMULATED**.
+- **It keeps playing** as you move around Bridge, with a small bar at the bottom right: tap it to come back, or **STOP**. AUDIO, HOLODECK, RESSIKAN and the OBSERVATION LOUNGE stop it when their own sound starts.
+- **Where the stations come from:** Radio Browser (radio-browser.info), a free community directory of station streams, read again each day. The sound streams straight from each station. No bridge, keys or setup.
+
 ### SICKBAY
 
 Health from your Apple Watch, kept in **🩺 Sickbay** in Notion: **VITALS** (readiness, the last 7 days' activity rings, and resting heart rate, heart rate variability, sleep, steps, breathing rate and cardio fitness, each at its latest value against **your normal**: the middle of your own last 30 days), **SLEEP** (last night's stages in four lanes, the week, the night's details), **DAYS** (2.80: the last 14 days, each one opened whole, with when it arrived) and **RECORDS** (medicines with a daily tick and a refill count, readings by hand, how-you-felt notes, appointments from your calendars, and a 90-day summary for the doctor). Readiness is a simple guide, never a diagnosis.

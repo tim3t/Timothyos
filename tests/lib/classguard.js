@@ -51,6 +51,7 @@ const STATIONS = {
   meals: { root: '.ml', own: ['ml-'] },
   arboretum: { root: '.arb', own: ['arb-'] },
   lounge: { root: '.ob', own: ['ob', 'ob-'] },
+  listening: { root: '.lp', own: ['lp', 'lp-'] },
 };
 
 async function reachIns(page, id) {

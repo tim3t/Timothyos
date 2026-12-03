@@ -470,6 +470,7 @@
     var c = nasConf();
     if (!c) { toast("Set up the NAS RELAY in Systems first"); return; }
     var a = audioEl();
+    if (lp.on()) lp.stop();   /* 2.101: the radio gives way */
     if (pl.path && pl.path !== path) markPlay(false);
     if (pl.path === path) { if (a.paused) a.play().catch(function () {}); return; }
     var r = playOf(path);
@@ -487,7 +488,7 @@
     paintPlayer();
   }
   function skip(sec) { var a = pl.el; if (!a || !pl.path) return; a.currentTime = Math.max(0, Math.min((a.duration || 1e9) - 1, a.currentTime + sec)); paintPlayer(true); }
-  function togglePlay() { var a = pl.el; if (!a || !pl.path) return; if (a.paused) { pl.closed = false; a.play().catch(function () {}); } else a.pause(); }
+  function togglePlay() { var a = pl.el; if (!a || !pl.path) return; if (a.paused) { if (lp.on()) lp.stop(); pl.closed = false; a.play().catch(function () {}); } else a.pause(); }
   function mediaState() {
     if (!("mediaSession" in navigator) || !pl.el) return;
     navigator.mediaSession.playbackState = pl.el.paused ? "paused" : "playing";

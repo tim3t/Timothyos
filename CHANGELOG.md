@@ -2,6 +2,10 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.101.0 · 2026-12-03
+- **LISTENING POST** (Timothy's stub mockup, 3 Dec): the station for the shortwave receiver he is rigging, in the SCIENCE group, playing radio over the internet until the receiver answers. **AM** and **FM** list stations in his state that name a dial frequency; **SHORTWAVE** lists shortwave broadcasters from anywhere. The big dial shows where a station sits on air, **SEEK** steps through the band, and the viewscreen draws the station's own sound as a waterfall (SIMULATED, and labelled so, when a stream won't share its sound). It keeps playing around Bridge with a small bar (STOP there). Station lists come from Radio Browser, a free directory the iPad reads directly, once a day. No bridge update needed.
+- The page's security rules allow the station directory, and audio from any https address (station streams live on many hosts).
+
 ## 2.100.0 · 2026-12-02
 - **TURBOLIFT on ALL STATIONS** (Timothy's idea and mockup, T1, 2 Dec): a slim shaft takes the place of the scroll bar, and a small pixel-art lift car rides it as the list scrolls, "a nod to a Star Trek NES video game of sorts". Each station group is a deck, marked on the shaft wall and named in a tiny pixel readout (DECK 1 TIME, DECK 2 REFLECT…); every deck turns up as you scroll, the slim ones too. At the bottom deck the doors open on a lamp-lit cabin with a crew figure; a tap on the car dings it (the doors cycle, the figure waves); drag it to scroll. Only on the iPad (a phone scrolls the whole page); with Reduce Motion the car moves without stepping.
 - A station tile's IN HERE tag now goes below a long name beside the shaft rather than being cut.

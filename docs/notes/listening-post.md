@@ -1,9 +1,21 @@
-# LISTENING POST (design, not built)
+# LISTENING POST
 
-The first station wired to real listening equipment: a Raspberry Pi 5 with an RTL-SDR, listening to HF. Nothing of it is in the app yet. This file keeps the design agreed in conversation on 3 Dec 2026 so it survives until the hardware is ready. Timothy: "Save all this, it is excellent."
+The first station wired to real listening equipment: a Raspberry Pi 5 with an RTL-SDR, listening to HF. **Since 2.101 the station is in the app on internet relay** (next section); the receiver's design below waits on the hardware. This file keeps the design agreed in conversation on 3 Dec 2026. Timothy: "Save all this, it is excellent."
 
 - **Mockup:** private Artifact https://claude.ai/artifact/MyfJobV4zf3WcHC5MQjcnN, with a copy in the repo at `docs/mockups/listening-post.html` (open it in a browser). Invented signals, stations and transcripts; the waterfall and the static are simulated.
 - **Status:** waiting on Timothy's gates. Gate 1 (the Pi 5 Essentials Kit) was ordered on 3 Dec. Work starts in Bridge only after he has the gear rigged and has confirmed **live, on the iPad, that he can listen and tune to different bands**.
+
+## Internet relay (2.101, built; D91)
+
+`js/src/35-listening.js` (`lp`, CSS `lp-`), test `app_e2e105`. Stub mockup: https://claude.ai/artifact/M81HXZAz8Kz7eyiAiL7mtY (copy `docs/mockups/listening-post-stub.html`).
+
+- **Directory:** Radio Browser, fetched from the iPad (`https://{de1,de2,all}.api.radio-browser.info`, tried in that order, 12 s each; CSP `connect-src` has `*.api.radio-browser.info`). AM and FM come from one search: `countrycode=US&state=<name>&stateExact=true&hidebroken=true&is_https=true`, by listeners, 400. SHORTWAVE: `tag=shortwave` (not exact: exact found one https stream on 3 Dec) plus `byuuid` for the seven broadcasters in `SW_IDS` (dropped if `lastcheckok` is 0). Lists kept in `tos.lpdir.v1` (a copy: LS_COPIES, left out of backups) and read again on entering the station after a day, or when the state changes. Never read from the drawing code (`lp.enter()` from `go()`, the state's change handler, the band tap).
+- **The dial** (`dialOf`): FM 88.1 to 107.9 from name or tags; AM 530 to 1700 in tens, only with "AM" or a call sign (`WTAM 1100`) beside it, never when an FM number is there; shortwave "NNNN kHz" (2,300 to 26,100) or "N.NNN MHz". AM and FM keep only stations with a dial, one per dial place (the most-listened stream first), in dial order, 60 at most. Live check (3 Dec, a sample state): 43 FM, 8 AM; shortwave 9, two with a shortwave dial.
+- **Sound:** two `Audio` elements. `cors` (crossOrigin anonymous) goes through `createMediaElementSource` → analyser (fft 1024) → speakers; `plain` plays a stream that won't share its sound (routed, it would be silent). Both play `VA_SILENT` inside the first LISTEN tap, so a later switch, SEEK or skip may play on the iPad. Order: `cors`, then on an error `plain` (and that station goes straight to plain for the session), then the next untried station in the band with a toast. 15 s without `playing` counts as an error. **Quiet guard:** analyser all zeros for 4 s while the element's time moves (an iPad that can't read a live stream's sound, as older WebKit couldn't) switches to `plain`, SIMULATED.
+- **The viewscreen** is one element kept for the life of the app and moved into each redraw (as the LOUNGE's window), drawn at about 30 frames a second only while the station is on screen and the page visible: audio 0 to 8 kHz across, a row a frame. `#lpScr[data-src]` is idle, tuning, sound or simulated (tests read it); `#lpMeter[data-level]` 0 to 20.
+- **Playing on:** `lp.mini()` (from `render()`) shows `#lpMini` on other screens (`body.lp-pad` makes room). AUDIO's `playPath` and resume, and entering HOLODECK, RESSIKAN or the LOUNGE, call `lp.stop()`; LISTEN pauses AUDIO's player.
+- **Tests:** a fulfilled Playwright route gets past Chromium's CORS check, so `app_e2e105` refuses the private stream's request that carries `Origin` (the analyser's element) with a 403, which is what the app sees from a real stream without the header. Test Chromium has no AAC: tests use an MP3 tone made with ffmpeg.
+- **Not yet proved on his iPad:** Safari reading a live stream through the analyser (the quiet guard covers it), and HLS streams (NHK, ABC, All India Radio) in the `cors` element.
 
 ## The order he set (3 Dec)
 
@@ -14,7 +26,7 @@ The first station wired to real listening equipment: a Raspberry Pi 5 with an RT
 | **2** | AI and the rest: scheduled band sweeps (SCANNER and the conn), captures and LIBRARY, overnight transcription, the nightly DIGEST, HEALTH | After phase 1 works |
 | **3** | Elsewhere in Bridge: a Condition line for a notable night, the digest headline in the Morning Briefing, COMPUTER ("tune 9580", "digest") | Later |
 
-## A stub before the gear (proposed 3 Dec, awaiting his pick)
+## A stub before the gear (proposed and picked 3 Dec; built in 2.101)
 
 He asked to put the station in the app now with something real in it, not an empty "under construction" screen. Sources checked 3 Dec:
 
@@ -22,7 +34,7 @@ He asked to put the station in the app now with something real in it, not an emp
 - **B. Public remote receivers (KiwiSDR, WebSDR):** real off-air HF with a real waterfall, the closest preview of the Pi. Most are `http://` on port 8073 and volunteer-run with session limits, so Bridge can't embed or drive them; links that open them in Safari are the fitting use.
 - **C. The EiBi shortwave schedule (eibispace.de):** a free, seasonal, semicolon CSV of who broadcasts on which frequency, when and in which language. Feeds an ON THE AIR NOW list per band, later the scanner's plan and the digest's labels. Reach (bridge or a copy) and terms to be checked before use.
 - Recommended: A with B as links, C after. Open: whether a station search may name his state to Radio Browser (a public service).
-- **His picks (3 Dec):** sending his state to Radio Browser is fine; engage on stub postulates 1 to 4 (station now in SCIENCE, AM/FM/SHORTWAVE bands, LISTEN with the dial readout, the waterfall from the stream's sound or SIMULATED); **no links that take him out of Bridge** (B dropped). Mockup first: the [full design mockup](https://claude.ai/artifact/MyfJobV4zf3WcHC5MQjcnN) stays the target; the stub's own is https://claude.ai/artifact/M81HXZAz8Kz7eyiAiL7mtY (copy at `docs/mockups/listening-post-stub.html`), with postulates 1 to 6 awaiting his engage.
+- **His picks (3 Dec):** sending his state to Radio Browser is fine; engage on stub postulates 1 to 4 (station now in SCIENCE, AM/FM/SHORTWAVE bands, LISTEN with the dial readout, the waterfall from the stream's sound or SIMULATED); **no links that take him out of Bridge** (B dropped). Mockup first: the [full design mockup](https://claude.ai/artifact/MyfJobV4zf3WcHC5MQjcnN) stays the target; the stub's own is https://claude.ai/artifact/M81HXZAz8Kz7eyiAiL7mtY (copy at `docs/mockups/listening-post-stub.html`); he confirmed its postulates 1 to 6 and it was built in 2.101.
 - **Checked 3 Dec:** a state search returned 200 https stations, about 80 of them with a dial frequency in name or tags (AM like "WTAM 1100", FM like "97.7"); 22 of 25 sampled streams send CORS headers (`*` or Bridge's own origin), so most can feed a Web Audio analyser. To prove on his iPad: Safari's `createMediaElementSource` on a live stream (older WebKit gave silence for streams); the SIMULATED fallback covers it. One sampled stream was a NOAA Weather Radio relay (wxradio.org): a possible WX band later.
 
 ## The hardware and the Pi's side (his brief)
