@@ -8,6 +8,7 @@ Last reviewed: 2026-12-03 (app 2.101.0, bridge 1.57.1), with Timothy: A1 to A3 a
 
 | Item | Where | Notes |
 |---|---|---|
+| TEN FORWARD: pick from the mockup (CREW, LINEAGE, OCCASIONS and HOSPITALITY boards) and answer postulates T1 to T8 | Mockup sent 3 Dec | Storage needs his approval (a Notion database; names never in the repo). Imports: vCard from iPad Contacts, GEDCOM from Ancestry (Trees, Tree Settings, Export tree). Ideas offered: OCCASIONS, GIFT LOCKER, KEEP IN TOUCH, HOSPITALITY, HOLIDAY CARDS, SERVICE contacts, family history in ON THIS DAY, ancestral places |
 | LISTENING POST: rig the gear, then confirm live on the iPad that he can listen and tune across bands | His gates (Pi ordered 3 Dec) | Everything agreed so far is in `docs/notes/listening-post.md` (phases, rules, Q1 to Q4, postulates 1 to 8, the mockup). Then phase 1: TUNER only (waterfall, live tuning, LISTEN); phase 2 adds the AI (sweeps, digest) |
 
 ## Agreed, not started
