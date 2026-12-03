@@ -31,6 +31,7 @@ Personal, LCARS-inspired life dashboard for Timothy, installed as a home-screen 
 | OBSERVATION LOUNGE | `docs/notes/lounge.md` | Meditation: sessions on the clock, the kept window, sound and the low bell, 🧘 Meditation, MEDITATED in HABITS, OBSERVE and the sights, SPOKEN GUIDE |
 | SICKBAY | `docs/notes/sickbay.md` | Health days from the Bridge Health shortcut, HEALTH_KEY, readiness, records |
 | ARBORETUM | `docs/notes/arboretum.md` | The garden map, zones, Quick Glance |
+| LISTENING POST (design only) | `docs/notes/listening-post.md` | The Pi 5 + RTL-SDR station: phases, rules, open questions, postulates, mockup |
 | Known quirks | `docs/notes/quirks.md` | Things that look wrong and are deliberate: read before "fixing" odd behaviour |
 
 **pstack** (Lauren Tan's agent skills, MIT) is copied into `.claude/` (skills, agents, adapter; source and exclusions in `.claude/pstack/README.md`), because cloud sessions don't load plugins. `/poteto-mode` and the others run only when Timothy types them; their TimothyOS overrides keep his approvals first.
