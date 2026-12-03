@@ -45,13 +45,14 @@ const STATIONS = {
   library: { root: '.lb', own: ['lb-'] },
   holodeck: { root: '.hd-arch, .hd', own: ['hd', 'hd-'] },   // the arch, or on air
   engineering: { root: '.eng', own: ['eng-', 'up-', 'scn-', 'ec-', 'hc', 'hc-', 'hm', 'hm-', 'hp-', 'hg-', 'hr-', 'hseg'] },   // its Home Assistant pieces predate eng-
-  apiary: { root: '.ap', own: ['ap-'] },
+  apiary: { root: '.ap', own: ['ap-'], borrows: ['atm-'] },   // ATMOSPHERICS' flying hours (2.102)
   science: { root: '.sci', own: ['sci-', 'sat-'] },
   sickbay: { root: '.sk', own: ['sk-'] },
   meals: { root: '.ml', own: ['ml-'] },
-  arboretum: { root: '.arb', own: ['arb-'] },
+  arboretum: { root: '.arb', own: ['arb-'], borrows: ['atm-'] },   // ATMOSPHERICS' strip on QUICK GLANCE (2.102)
   lounge: { root: '.ob', own: ['ob', 'ob-'] },
   listening: { root: '.lp', own: ['lp', 'lp-'] },
+  atmospherics: { root: '.atm', own: ['atm', 'atm-'] },
 };
 
 async function reachIns(page, id) {

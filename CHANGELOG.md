@@ -2,6 +2,10 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.102.0 · 2026-12-03
+- **ATMOSPHERICS** (Timothy's mockup and A1 to A6, 3 Dec): farm weather with memory, in the SCIENCE group. **SEASON** shows rain against the farm's 30-year normal, frost nights and hard freezes, soil temperature at four depths, growing degree days against last year and bee flying hours, with rain by month, eight weeks of nights and flying hours by week; **YEARS** compares this season with the last five to the same date; **NEXT 7 DAYS** marks frost and hard freezes and counts flying hours. All from Open-Meteo, read by the iPad directly: the season once from 1 January, then only new days. The Bridge's location unless a FARM PLACE is set; the season starts 1 March unless changed.
+- APIARY's yard shows flying hours (this week and the season) and each hive the flying hours since its last check; ARBORETUM's QUICK GLANCE shows the season's figures; the Bridge's FROST WATCH says **HARD FREEZE** at 28°F and under, and its details link to the season. No bridge update needed.
+
 ## 2.101.1 · 2026-12-03
 - **HOLODECK's guide (channel 0) no longer jumps back to channel 1** (Timothy's report, 3 Dec). Every time any channel moved on to its next programme, commercial or ident, the guide redrew all its rows, and that started its roll over at the top; with a dozen channels it happened every few seconds, so the roll never reached the bottom. Now only the row that changed is redrawn, and the roll carries on through it, round to channel 1 after the last.
 - **Swipe the guide up or down** to look for yourself: it goes round either way, past the last row to channel 1 and above channel 1 to the last. The roll waits 10 seconds after your last touch (30 before), then carries on from where you left it. With Reduce Motion on, it still never rolls by itself.

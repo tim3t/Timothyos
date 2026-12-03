@@ -266,7 +266,7 @@
       h += mz("meadow", "arb-meadow", [30, 0, 240, 125]) + mz("z3", "arb-ring z3", [15, 145, 270, 180], "tr") + mz("z2", "arb-ring z2", [55, 172, 190, 128], "tr") + mz("z1", "arb-ring z1", [92, 200, 116, 80], "tr") + mz("pond", "arb-pond", [60, 180, 46, 30]);
       h += '<div class="arb-home" aria-hidden="true" style="' + P(123, 232, 54, 36, 300, 330) + '"></div></div>';
       h += '<button type="button" class="chip" style="--c: var(--chrome-d)" data-arbgz="all" aria-pressed="' + (X.gz === "all") + '">ALL ZONES</button><p class="arb-p muted">Tap a zone to see its jobs only. The numbers are what is still to do this ' + gs.toLowerCase() + ".</p></div>";
-      h += '<div class="arb-gmain"><div class="btnrow" role="group" aria-label="Season">' + chips(SEAS.map(function (s) { return [s, s === cur ? s + " · NOW" : s]; }), "arbgs", function (s) { return s === gs; }, "chrome-d") + "</div>";
+      h += '<div class="arb-gmain">' + atm.glance() + '<div class="btnrow" role="group" aria-label="Season">' + chips(SEAS.map(function (s) { return [s, s === cur ? s + " · NOW" : s]; }), "arbgs", function (s) { return s === gs; }, "chrome-d") + "</div>";
       var rows = jobsIn(D, gs, X.gz);
       if (!rows.length) h += '<div class="empty">No ' + gs.toLowerCase() + " jobs yet" + (X.gz !== "all" ? " in " + zone(X.gz).short : "") + ". On the MAP, open a zone, tap a bed and add its jobs under THROUGH THE YEAR (typical ones are offered).</div>";
       else h += '<div class="arb-cards">' + rows.map(function (r) {

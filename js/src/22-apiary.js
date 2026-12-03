@@ -317,13 +317,14 @@
     html += '<section class="ap-yard" aria-label="The yard"><div class="ap-sky"><div class="ap-quiet">' +
       (rh && !rh.due ? "<span>NEXT CHECK <b>~" + esc(shortDay(rh.next)) + "</b></span>" : rh && rh.winter ? '<span>OUTSIDE LOOK <b class="hold">DUE</b></span>' : "") +
       (hv ? "<span>HIVE CHECK " + esc(hv.label) + ' <b class="' + (hv.go ? "go" : "hold") + '">' + (hv.go ? "GO" : "HOLD") + " · " + esc(hv.text.toUpperCase()) + "</b></span>" : "") +
+      atm.apiaryLine() +   /* 2.102: from ATMOSPHERICS, once it has the season */
       "<span>HONEY " + y + " <b>" + (Math.round(honey * 10) / 10) + " LB</b></span>" +
       (hs.length ? "<span>MITE CHECKS <b class=\"" + (mites >= AP_MITES_YEAR ? "go" : "bad") + "\">" + Math.min(mites, AP_MITES_YEAR) + " OF " + AP_MITES_YEAR + "</b></span>" : "") + "</div>" +
       (yard && yard.data.facing ? '<span class="ap-facing">FACING ' + esc(String(yard.data.facing).toUpperCase()) + "</span>" : "") + '</div><div class="ap-pad">';
     hs.forEach(function (h) {
       var last = apChecks(h.id)[0];
       html += '<button type="button" class="ap-hivebtn" data-aphive="' + esc(h.id) + '" aria-label="' + esc(h.name + (h.queen ? ", queen " + h.queen : "")) + '"><span class="ap-base">' + apStack(h, 1.15, false) + '</span><span class="ap-hname"><b>' + esc(h.name.toUpperCase()) + "</b>" +
-        (h.queen ? "<small>Queen " + esc(h.queen) + "</small>" : "") + "<small>" + (last ? "Checked " + apDay(last.day) + " · " + apAgo(last.day) : "No checks yet") + "</small>" +
+        (h.queen ? "<small>Queen " + esc(h.queen) + "</small>" : "") + "<small>" + (last ? "Checked " + apDay(last.day) + " · " + apAgo(last.day) + atm.hiveLine(last.day) : "No checks yet") + "</small>" +
         (last && last.issue ? '<span class="ap-flag">● ' + esc(last.issue.length > 60 ? last.issue.slice(0, 58) + "…" : last.issue) + "</span>" : "") + (h.pending ? '<span class="ap-flag dim">NOT IN NOTION YET</span>' : "") + "</span></button>";
     });
     html += '<button type="button" class="ap-addslot" data-apact="addhive">+ ADD HIVE<small>a package, a nuc or a split</small></button></div><div class="ap-mat" aria-hidden="true"></div>' +

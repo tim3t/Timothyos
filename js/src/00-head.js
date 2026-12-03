@@ -10,7 +10,7 @@
      Each record carries this browser's mark (tos.deep.v1, in the 5 MB store): when that store is cleared, the old
      records no longer match and are ignored, so the two never disagree. No IndexedDB, or no answer within 3 seconds:
      the app starts with everything in the 5 MB store, as before 2.85. */
-  var dpKeys = ["tos.cache.v1", "tos.meals.v1", "tos.mealrc.v1", "tos.nasart.v1", "tos.sickbay.v1", "tos.astro.v1", "tos.weeks.v1", "tos.library.v1", "tos.tarot.v1", "tos.otd.v1"];
+  var dpKeys = ["tos.cache.v1", "tos.meals.v1", "tos.mealrc.v1", "tos.nasart.v1", "tos.sickbay.v1", "tos.astro.v1", "tos.weeks.v1", "tos.library.v1", "tos.tarot.v1", "tos.otd.v1", "tos.atm.v1"];
   var dpDone = false, dpMark = null;
   function dpGo(db, mem, stale) { if (dpDone) return; dpDone = true; start({ keys: dpKeys, db: db, mem: mem || {}, mark: dpMark, stale: !!stale }); }
   try { dpMark = localStorage.getItem("tos.deep.v1"); } catch (e) { dpMark = null; }

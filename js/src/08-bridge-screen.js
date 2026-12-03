@@ -223,12 +223,12 @@
     else if (hv) html += '<div class="ov-envrow"><span class="k">HIVE CHECK · ' + hv.label + (rh ? (rh.over ? " · OVERDUE" : " · DUE") : "") + '</span><span class="tx"><b>' + hv.text + '</b><small class="ov-extra">' + hv.sub + (rh && rh.last ? " · last checked " + esc(shortDay(rh.last)) : "") + '</small></span><span class="pill ' + (hv.go ? "ok" : "warn") + '">' + (hv.go ? "GO" : "HOLD") + "</span></div>";
     html += skEnvRow();
     if (fr) {
-      var lvl = fr.low <= 32 ? "bad" : fr.low <= 36 ? "warn" : "ok";
+      var lvl = fr.low <= 32 ? "bad" : fr.low <= 36 ? "warn" : "ok", hard = fr.low <= 28;   /* 2.102: 28°F and under is a hard freeze */
       html += '<div class="ov-envrow"><span class="k">FROST WATCH · TONIGHT</span><span class="tx"><b>Low ' + Math.round(fr.low) + "°F around " + fr.at + '</b><small class="ov-extra">' +
-        (lvl === "ok" ? "No frost expected" : lvl === "warn" ? "Near frost. Cover tender plants." : "Frost likely. Protect plants and water lines.") + '</small></span><span class="pill ' + lvl + '">' +
-        (lvl === "ok" ? "NO FROST" : lvl === "warn" ? "NEAR FROST" : "FROST") + "</span></div>";
+        (lvl === "ok" ? "No frost expected" : lvl === "warn" ? "Near frost. Cover tender plants." : hard ? "Hard freeze. Protect plants, water lines and anything that holds water." : "Frost likely. Protect plants and water lines.") + '</small></span><span class="pill ' + lvl + '">' +
+        (lvl === "ok" ? "NO FROST" : lvl === "warn" ? "NEAR FROST" : hard ? "HARD FREEZE" : "FROST") + "</span></div>";
     }
-    return html + '<div class="ov-foot ov-extra">Weather by Open-Meteo · updated ' + esc(stamp(state.wx.fetched)) + "</div>";
+    return html + '<div class="ov-foot ov-extra">Weather by Open-Meteo · updated ' + esc(stamp(state.wx.fetched)) + ' · <button type="button" class="ov-link" data-act="atmo">THE SEASON SO FAR ›</button></div>';   /* 2.102: ATMOSPHERICS keeps the season; the Bridge stays today */
   }
 
 

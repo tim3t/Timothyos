@@ -34,6 +34,7 @@
   --personal: #56c7b8;
   --water: #6fb7e8;     /* 2.71: ARBORETUM's pond */
   --lounge: #8fb7d9;    /* 2.96: OBSERVATION LOUNGE, a dusk blue */
+  --atm-frost: #8fb8e8; /* 2.102: ATMOSPHERICS' frost nights */
   --lift-lamp: #ffe39a; --lift-door: #5d6079; --lift-seam: #3a3d52; --lift-skin: #e8b48a; --lift-shaft: #0b0c12;   /* 2.100: the TURBOLIFT sprite */
   --family: #ffd0e8;    /* 2.67: Family calendar (read-only); pale pink keeps 9+ OKLab ΔE from every area and status colour, red-green blindness included */
   --ok: #7bd88f;
@@ -927,6 +928,7 @@ input:focus { border-color: var(--chrome-b); outline: none; }
 .ov-sub { display: block; font-family: var(--display); font-size: var(--t-label); letter-spacing: var(--ls-label); color: var(--dim); margin: 18px 0 8px; }
 .ov-morenote { font-size: 14px; margin-top: 6px; }
 .ov-foot { margin-top: 12px; font-size: var(--t-sub); color: var(--dim); max-width: 62ch; }
+.ov-link { display: inline-flex; align-items: center; min-height: 48px; padding: 0 4px; border: 0; background: none; color: var(--hero); font: 600 var(--t-label) var(--display); letter-spacing: var(--ls-label); cursor: pointer; }   /* 2.102: THE SEASON SO FAR, to ATMOSPHERICS */
 
 .ov-now { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .ov-state { align-self: center; }
@@ -3865,3 +3867,73 @@ body:has(.ob-win.ob-big) { overflow: hidden; }
 .lp-mstop { border: 0; border-radius: 24px; min-height: 48px; padding: 0 16px; background: var(--hero); color: var(--ink); font: 600 14px var(--display); letter-spacing: .14em; flex: none; cursor: pointer; }
 body.lp-pad .content { padding-bottom: 96px; }
 @media (max-width: 860px) { .lp-stage { grid-template-columns: minmax(0, 1fr); } .lp-wf { height: 220px; } .lp-list { max-height: none; } }
+
+/* ---- ATMOSPHERICS (2.102): farm weather with memory ---- */
+.atm { display: grid; gap: 12px; padding-bottom: 24px; }
+.atm-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.atm-tab { border: 0; min-height: 48px; padding: 0 22px; font: 600 15px var(--display); letter-spacing: .16em; background: var(--panel-2); color: var(--fg); cursor: pointer; }
+.atm-tab.atm-l { border-radius: 24px 0 0 24px; } .atm-tab.atm-r { border-radius: 0 24px 24px 0; }
+.atm-tab[aria-pressed="true"] { background: var(--personal); color: var(--ink); }
+.atm-st { margin: 0; font-size: var(--t-sub); color: var(--dim); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.atm-warn { color: var(--warn); }
+.atm-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.atm-tile { background: var(--panel); border-radius: 0 20px 20px 0; border-left: 8px solid var(--c, var(--hero)); padding: 10px 14px; display: grid; gap: 2px; align-content: start; min-height: 108px; }
+.atm-lab { font: 500 12px var(--display); letter-spacing: .16em; color: var(--dim); }
+.atm-big { display: flex; align-items: baseline; gap: 6px; }
+.atm-big b { font: 600 clamp(30px, 3.4vw, 40px)/1.05 var(--display); }
+.atm-big span { font: 600 15px var(--display); letter-spacing: .12em; color: var(--dim); }
+.atm-tile small { font-size: var(--t-sub); color: var(--dim); }
+.atm-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+.atm-two.atm-r2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.atm-card { background: var(--panel); border-radius: 0 24px 24px 0; border-left: 8px solid var(--c, var(--hero)); padding: 14px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.atm-ch { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.atm-ch h2 { margin: 0; font: 600 20px var(--display); letter-spacing: .12em; }
+.atm-ch span { font: 500 13px var(--display); letter-spacing: .12em; color: var(--dim); }
+.atm-p { margin: 0; font-size: var(--t-sub); color: var(--dim); }
+.atm-p b { color: var(--fg); font-weight: 600; }
+.atm-p b.atm-warn { color: var(--warn); }
+.atm-bars { display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); gap: 6px; align-items: end; height: 160px; border-bottom: 2px solid var(--line); }
+.atm-bars i, .atm-spark i { display: block; border-radius: 4px 4px 0 0; }
+.atm-b { background: var(--c, var(--hero)); }
+.atm-b.atm-part { opacity: .55; }
+.atm-now { background: var(--fg); }
+.atm-mb { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.atm-mb .atm-norm { position: absolute; left: -3px; right: -3px; height: 3px; margin-bottom: -1px; background: var(--fg); border-radius: 2px; }
+.atm-axis { display: grid; grid-template-columns: repeat(var(--n, 10), minmax(0, 1fr)); gap: 6px; text-align: center; font: 500 12px var(--display); letter-spacing: .1em; color: var(--dim); }
+.atm-axis b { display: block; font: 600 15px var(--display); letter-spacing: 0; color: var(--fg); }
+.atm-bees { gap: 2px; height: 120px; }
+.atm-months { display: flex; justify-content: space-between; font: 500 12px var(--display); letter-spacing: .12em; color: var(--dim); }
+.atm-soil { display: grid; grid-template-columns: 82px 58px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 40px; }
+.atm-soil b { font: 600 26px var(--display); }
+.atm-spark { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; align-items: end; height: 32px; }
+.atm-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
+.atm-grid i, .atm-key i { display: block; aspect-ratio: 1; border-radius: 4px; background: #23252f; }
+.atm-grid i.atm-fr, .atm-key i.atm-fr { background: var(--atm-frost); }
+.atm-grid i.atm-hard, .atm-key i.atm-hard { background: var(--fg); }
+.atm-grid i.atm-nd { background: transparent; border: 1px dashed var(--line); }
+.atm-key { display: flex; gap: 16px; flex-wrap: wrap; font: 500 13px var(--display); letter-spacing: .12em; color: var(--dim); }
+.atm-key span { display: inline-flex; align-items: center; gap: 6px; }
+.atm-key i { width: 12px; }
+.atm-tw { overflow-x: auto; }
+.atm-t { width: 100%; border-collapse: collapse; font-size: var(--t-body); }
+.atm-t th, .atm-t td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.atm-t thead th { font: 500 12px var(--display); letter-spacing: .14em; color: var(--dim); }
+.atm-t tbody th { font: 600 16px var(--display); letter-spacing: .08em; }
+.atm-t tr.atm-cur th, .atm-t tr.atm-cur td { color: var(--hero); }
+.atm-tag { margin-left: 6px; padding: 2px 8px; border-radius: 10px; font: 600 12px var(--display); letter-spacing: .12em; background: var(--atm-frost); color: var(--ink); }
+.atm-tag.atm-hardt { background: var(--fg); }
+.atm-find { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.atm-find input, .atm-find select { min-height: 48px; flex: 1 1 200px; border-radius: 24px; border: 1px solid var(--line); background: var(--panel-2); color: var(--fg); padding: 0 14px; font: inherit; }
+.atm-find .atm-lab { flex: 0 0 110px; }
+.atm-found { display: flex; gap: 6px; flex-wrap: wrap; }
+.atm-gl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; margin-bottom: 10px; padding: 10px 14px; border: 0; border-left: 8px solid var(--personal); border-radius: 0 20px 20px 0; background: var(--panel); color: var(--fg); text-align: left; cursor: pointer; }
+.atm-gl small { display: block; font: 500 11px var(--display); letter-spacing: .14em; color: var(--dim); }
+.atm-gl b { font: 600 20px var(--display); }
+@media (max-width: 900px) {
+  .atm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .atm-two, .atm-two.atm-r2 { grid-template-columns: minmax(0, 1fr); }
+  .atm-bars { gap: 3px; }
+  .atm-bees { gap: 1px; }
+  .atm-axis { gap: 3px; font-size: 10px; } .atm-axis b { font-size: 12px; }
+  .atm-gl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

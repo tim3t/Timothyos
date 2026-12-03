@@ -855,6 +855,17 @@ Free public feeds about the sky and your surroundings, worked out from your **Lo
 - **EVENT LOG:** anything worth remembering lands here once: military, emergency or low aircraft, bright station passes, storms, M and X flares, nearby or big quakes, alerts, full and new moons, meteor peaks, eclipses, close asteroids, notable birds. The iPad keeps 30 days; **🔭 Science Log** in Notion keeps every one (it waits on the iPad when offline). **☆** stars one in both; starred events show on ASTROMETRICS' key-date line. **ALL DEPARTMENTS** or just the one you're on.
 - **The Bridge line:** on days with something worth knowing (a bright ISS or Tiangong pass tonight, an aurora chance, a nearby M4 quake, a meteor shower peak), one **SCIENCE** line under Condition; never a Condition item. The Morning Briefing mentions the same. **SYSTEMS → SCIENCE** turns the line off.
 
+### ATMOSPHERICS
+
+Farm weather with memory, in the SCIENCE group. The Bridge's weather is today only; ATMOSPHERICS keeps the season. It reads Open-Meteo directly (no key, nothing to set up), using the Bridge's location unless you set a **FARM PLACE** under **PLACE AND SEASON** at the bottom (type a nearby town, FIND, choose it; USE THE BRIDGE'S goes back). Only rounded coordinates are sent.
+
+- **SEASON:** rain this season against the farm's own 1991 to 2020 normal, frost nights (32°F) and hard freezes (28°F) since 1 July, soil temperature at 2 inches, growing degree days (base 50°F) against last year, and bee flying hours (daylight, 55°F or warmer, wind under 15 mph, dry). Below them: rain by month with the normal as a line, soil at four depths over 14 days, the last eight weeks of nights, and flying hours by week.
+- **YEARS:** this season against the last five, each to the same date: rain, growing degree days, the last spring frost, the first autumn frost and the frost-free days between.
+- **NEXT 7 DAYS:** each day's high and low (FROST or HARD FREEZE marked), rain and flying hours.
+- **SEASON FROM** sets the month the season starts (1 March unless you change it).
+- The first visit reads every day since 1 January, which takes a few seconds; after that only the new days are read, at most every 6 hours (the forecast every hour). The most recent few days come from the forecast until Open-Meteo's archive catches up.
+- **Elsewhere:** APIARY's yard shows flying hours this week and this season, and each hive the flying hours since its last check; ARBORETUM's QUICK GLANCE shows growing degree days, the frost dates, soil and the last 7 days' rain (tap it to open ATMOSPHERICS); the Bridge's FROST WATCH says HARD FREEZE at 28°F and under, and its details link to THE SEASON SO FAR.
+
 ### LISTENING POST
 
 The station for the shortwave receiver (a Raspberry Pi with an RTL-SDR and a loop antenna). **Until the receiver is rigged it plays radio over the internet**, so the header reads LOCAL RECEIVER OFFLINE · INTERNET RELAY. Open it from **ALL STATIONS → LISTENING POST** (SCIENCE) or **COMPUTER** ("radio", "fm", "shortwave").

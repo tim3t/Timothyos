@@ -130,7 +130,7 @@ LANES=(
   "tarot-apiary-1|RELAY_PORT=8112 PORT_8105=8105|app_e2e38.test.js app_e2e39.test.js app_e2e40.test.js app_e2e41.test.js app_e2e42.test.js app_e2e43.test.js app_e2e44.test.js app_e2e46.test.js app_e2e47.test.js app_e2e67.test.js"
   "tarot-apiary-2|RELAY_PORT=8122 PORT_8105=8113|app_e2e48.test.js app_e2e49.test.js app_e2e50.test.js app_e2e51.test.js app_e2e52.test.js app_e2e53.test.js app_e2e55.test.js app_e2e58.test.js app_e2e96.test.js app_e2e65.test.js app_e2e66.test.js app_e2e68.test.js app_e2e71.test.js"
   "meals|RELAY_PORT=8123 PORT_8105=8114|app_e2e72.test.js app_e2e73.test.js app_e2e85.test.js app_e2e86.test.js app_e2e87.test.js app_e2e88.test.js app_e2e89.test.js app_e2e75.test.js"
-  "tarot-apiary-4|RELAY_PORT=8124 PORT_8105=8115|app_e2e77.test.js app_e2e78.test.js app_e2e80.test.js app_e2e97.test.js app_e2e81.test.js app_e2e91.test.js app_e2e92.test.js app_e2e93.test.js app_e2e94.test.js app_e2e101.test.js app_e2e102.test.js app_e2e103.test.js"
+  "tarot-apiary-4|RELAY_PORT=8124 PORT_8105=8115|app_e2e77.test.js app_e2e78.test.js app_e2e80.test.js app_e2e97.test.js app_e2e81.test.js app_e2e91.test.js app_e2e92.test.js app_e2e93.test.js app_e2e94.test.js app_e2e101.test.js app_e2e102.test.js app_e2e103.test.js app_e2e106.test.js"
   "log-storage-1|RELAY_PORT=8110 PORT_8103=8103 PORT_8105=8119|app_e2e26.test.js app_e2e27.test.js app_e2e28.test.js app_e2e29.test.js app_e2e30.test.js"
   "log-storage-2|RELAY_PORT=8127 PORT_8103=8120 PORT_8105=8121|app_e2e31.test.js app_e2e32.test.js app_e2e33.test.js app_e2e82.test.js app_e2e83.test.js"
   "calendars|-|app_e2e.test.js app_e2e6.test.js app_e2e9.test.js app_e2e10.test.js app_e2e11.test.js app_e2e12.test.js"
@@ -205,6 +205,7 @@ LANES=(
 #   app_e2e102     OBSERVATION LOUNGE OBSERVE and sights (2.97): nothing on the glass, sound, buttons on a tap, no Standby, four sights named (seeded), no session, STARS ONLY, COMPUTER, leaving
 #   app_e2e103     OBSERVATION LOUNGE SPOKEN GUIDE (2.99, bridge 1.57): VOICE, OPEN greyed, the guide asked with its context, clips placed by length, END stops, saved with its mantra, a late guide, a refusal, an older bridge
 #   app_e2e104     TURBOLIFT (2.100): the shaft on ALL STATIONS, every deck in order as it scrolls (the slim ones too), doors at the bottom, the ding, the drag, none on a phone
+#   app_e2e106     ATMOSPHERICS (2.102): a simulated Open-Meteo; season reads, SEASON tiles as worked out, YEARS, NEXT 7 DAYS, once a day, farm place, APIARY/ARBORETUM lines, the Bridge's HARD FREEZE
 #   app_e2e105     LISTENING POST (2.101): internet relay from a simulated Radio Browser; state read, AM/FM/SW lists, sound or SIMULATED, broken skipped, the small bar
 #   app_e2e96      LOG: an ASK THE LOG answer held for a session, dropped into one, filed once saved
 #   app_e2e97      BACKUP TO GOOGLE DRIVE (2.91, bridge 1.53): MAKE BACKUP sends the locked file by itself, OPEN IN DRIVE, a copy to Files, Drive refusing and SEND AGAIN, older bridge
