@@ -55,7 +55,7 @@ const tick = async (p, ms) => {
   await p.click('[data-haaddgo]');
   const dev = (await p.evaluate(() => JSON.parse(localStorage.getItem('tos.hadev.v1')))).find(d => d.id === 'vacuum.sample_robo');
   assert.deepStrictEqual([dev.sib.batt, dev.sib.err], ['sensor.sample_robo_battery', 'sensor.sample_robo_vacuum_error']);
-  assert.deepStrictEqual(dev.sib.all, ['sensor.sample_robo_cleaning_area', 'sensor.sample_robo_cleaning_time', 'sensor.sample_robo_filter_time_left', 'sensor.sample_robo_last_clean_end',
+  assert.deepStrictEqual(dev.sib.all, ['binary_sensor.sample_robo_dock_clean_water_box', 'binary_sensor.sample_robo_mop_attached', 'binary_sensor.sample_robo_water_shortage', 'sensor.sample_robo_cleaning_area', 'sensor.sample_robo_cleaning_time', 'sensor.sample_robo_filter_time_left', 'sensor.sample_robo_last_clean_end',
     'sensor.sample_robo_main_brush_time_left', 'sensor.sample_robo_side_brush_time_left', 'sensor.sample_robo_status'], 'its own readings, for SHOW ON THIS CARD');
   const card = () => txt(p, '.ec-vac');
   const on = async sel => !(await p.isDisabled(sel));
@@ -75,6 +75,23 @@ const tick = async (p, ms) => {
   await p.click('[data-havshow="sensor.sample_robo_last_clean_end"]');
   await p.click('[data-havshow="sensor.sample_robo_status"]');
   await until(async () => (await reads()).join(' | ') === 'CLEANING TIME 42 MIN | CLEANING AREA 34.5 M² | FILTER 82 H LEFT | STATUS CHARGING', 8000, 'the chosen readings');
+  // 2.105.1: Roborock's water flags say what they mean (OK, REFILL), never OFF; MOP ATTACHED reads CONNECTED
+  await p.click('[data-havshow="sensor.sample_robo_status"]');
+  await p.click('[data-havshow="binary_sensor.sample_robo_water_shortage"]');
+  await p.click('[data-havshow="binary_sensor.sample_robo_dock_clean_water_box"]');
+  await p.click('[data-havshow="binary_sensor.sample_robo_mop_attached"]');
+  await until(async () => (await reads()).join(' | ') === 'CLEANING TIME 42 MIN | CLEANING AREA 34.5 M² | FILTER 82 H LEFT | WATER SHORTAGE OK | DOCK CLEAN WATER BOX OK | MOP ATTACHED CONNECTED', 8000, 'the water flags, said plainly');
+  await vac('water=on');
+  await p.click('[data-havshow="binary_sensor.sample_robo_water_shortage"]'); await p.click('[data-havshow="binary_sensor.sample_robo_water_shortage"]');   // untick and tick: read again at once
+  await until(async () => (await reads()).includes('WATER SHORTAGE REFILL'), 8000, 'the tank to refill');
+  assert.strictEqual(await p.evaluate(() => [...document.querySelectorAll('.ec-vreads > div')].find(x => x.innerText.includes('WATER SHORTAGE')).querySelector('dd').className), 'tnum ec-vwarn', 'in the warning colour');
+  await p.click('#detailClose'); await p.waitForSelector('#detailSheet', { state: 'hidden' }); await p.waitForTimeout(400);   // the sheet's fade
+  await p.screenshot({ path: __dirname + '/out/eng-vacuum-water.png' });
+  await p.click('.ec-vac .hc-more'); await p.waitForSelector('[data-havshow]');
+  await vac('water=off');
+  await p.click('[data-havshow="binary_sensor.sample_robo_water_shortage"]'); await p.click('[data-havshow="binary_sensor.sample_robo_dock_clean_water_box"]');
+  await p.click('[data-havshow="binary_sensor.sample_robo_mop_attached"]'); await p.click('[data-havshow="sensor.sample_robo_status"]');
+  await until(async () => (await reads()).join(' | ') === 'CLEANING TIME 42 MIN | CLEANING AREA 34.5 M² | FILTER 82 H LEFT | STATUS CHARGING', 8000, 'back as it was');
   await p.click('#detailClose');
   assert.ok((await sensors()).includes('SAMPLE ROBO LAST CLEAN END TODAY 08:27'), 'back in SENSORS, as a time: ' + await sensors());
   assert.ok(await p.evaluate(() => { const v = document.querySelector('.ec-sens .hc-ts .val'); return v && v.scrollWidth <= v.parentElement.clientWidth + 1; }), 'and fits its card');

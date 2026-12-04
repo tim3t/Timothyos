@@ -133,7 +133,7 @@
     if (s.state === "unavailable") return "OFFLINE";
     var c = devCaps(d), a = s.attributes || {};
     if (c.vac) { var vb = vacBatt(d); return vacLook(s.state).w + (vb != null ? " · " + vb + "%" : ""); }
-    if (!c.sw) { if (haDomain(d.id) === "binary_sensor") return String(s.state).toUpperCase(); var rv = haReadVal(s); return rv.v + (rv.u ? " " + rv.u : ""); }
+    if (!c.sw) { if (haDomain(d.id) === "binary_sensor") return haBinWord(d.id, s).v; var rv = haReadVal(s); return rv.v + (rv.u ? " " + rv.u : ""); }
     if (s.state !== "on") return "OFF";
     var p = pctOf(s);
     return "ON" + (c.b && p != null ? " · " + p + "%" : "") + (c.col && /^(hs|xy|rgb)/.test(a.color_mode || "") ? " · COLOR" : c.ct && a.color_mode === "color_temp" && a.color_temp_kelvin ? " · " + a.color_temp_kelvin + " K" : "");
@@ -346,8 +346,25 @@
     var h = Math.floor(m / 60), r = Math.round(m - h * 60);
     return h >= 10 || !r ? Math.round(m / 60) + " H" : h + " H " + r + " MIN";
   }
+  /* 2.105.1: a yes/no sensor said as Home Assistant's own app says it, by its device_class, not as ON / OFF. Roborock's
+     WATER SHORTAGE and DOCK CLEAN WATER BOX are "problem" flags (off = fine), never a level: Roborock reports none.
+     [said when off, said when on, on is a warning] */
+  var HA_BIN = { problem: ["OK", "PROBLEM", 1], battery: ["NORMAL", "LOW", 1], battery_charging: ["NOT CHARGING", "CHARGING"], cold: ["NORMAL", "COLD", 1], heat: ["NORMAL", "HOT", 1],
+    connectivity: ["DISCONNECTED", "CONNECTED"], door: ["CLOSED", "OPEN"], garage_door: ["CLOSED", "OPEN"], opening: ["CLOSED", "OPEN"], window: ["CLOSED", "OPEN"],
+    gas: ["CLEAR", "DETECTED", 1], smoke: ["CLEAR", "DETECTED", 1], carbon_monoxide: ["CLEAR", "DETECTED", 1], moisture: ["DRY", "WET", 1], safety: ["SAFE", "UNSAFE", 1], tamper: ["CLEAR", "TAMPERING", 1],
+    motion: ["CLEAR", "DETECTED"], occupancy: ["CLEAR", "DETECTED"], presence: ["AWAY", "HOME"], moving: ["STILL", "MOVING"], sound: ["CLEAR", "DETECTED"], vibration: ["CLEAR", "DETECTED"],
+    light: ["DARK", "LIGHT"], lock: ["LOCKED", "UNLOCKED"], plug: ["UNPLUGGED", "PLUGGED IN"], power: ["OFF", "ON"], running: ["NOT RUNNING", "RUNNING"], update: ["UP TO DATE", "UPDATE READY"] };
+  function haBinWord(id, s) {
+    var st = String(s ? s.state : ""), a = (s && s.attributes) || {}, w = HA_BIN[a.device_class];
+    if (st !== "on" && st !== "off") return { v: st.toUpperCase().replace(/_/g, " "), warn: false };
+    var nm = (String(id) + " " + (a.friendly_name || "")).toLowerCase();
+    if (a.device_class === "problem" && /water|fluid|tank/.test(nm)) w = /dirty|waste/.test(nm) ? ["OK", "EMPTY IT", 1] : ["OK", "REFILL", 1];   /* a tank: what to do about it */
+    w = w || ["OFF", "ON"];
+    return { v: st === "on" ? w[1] : w[0], warn: st === "on" && !!w[2] };
+  }
   function haReadVal(s) {
     var a = (s && s.attributes) || {}, st = String(s ? s.state : ""), u = a.unit_of_measurement || "";
+    if (s && s.entity_id && haDomain(s.entity_id) === "binary_sensor") { var bw = haBinWord(s.entity_id, s); return { v: bw.v, u: "", warn: bw.warn }; }
     if ((a.device_class === "timestamp" || HA_ISO.test(st)) && !isNaN(Date.parse(st))) return { v: haWhen(st), u: "", ts: true };
     if (/^(s|min|h|d)$/.test(u) && isFinite(parseFloat(st))) return { v: haDur(parseFloat(st), u), u: "" };
     return { v: st, u: u === "m²" || u === "m2" ? "M²" : u };
@@ -411,7 +428,7 @@
     var lab = vacLabel(d, e), rv = haReadVal(s), left = / TIME LEFT$/.test(lab);
     if (left) lab = lab.replace(/ TIME LEFT$/, "");
     var v = rv.ts || isFinite(parseFloat(rv.v)) ? rv.v : String(rv.v).replace(/_/g, " ").toUpperCase();   /* a word Home Assistant keeps in code form (charging, main_brush_jammed) reads as words */
-    return { k: lab, v: v + (rv.u ? " " + rv.u : "") + (left ? " LEFT" : "") };
+    return { k: lab, v: v + (rv.u ? " " + rv.u : "") + (left ? " LEFT" : ""), warn: !!rv.warn };
   }
   function vacSibRead(devs) {   /* resolves once every answer is in (a failure too: the card says what it can without it) */
     var ids = [];
@@ -455,7 +472,7 @@
   function vacReadsHtml(d, dead) {
     if (dead) return "";
     var lines = vacShown(d).map(function (e) { return vacLine(d, e); }).filter(Boolean);
-    return lines.length ? '<dl class="ec-vreads">' + lines.map(function (l) { return "<div><dt>" + esc(l.k) + '</dt><dd class="tnum">' + esc(l.v) + "</dd></div>"; }).join("") + "</dl>" : "";
+    return lines.length ? '<dl class="ec-vreads">' + lines.map(function (l) { return "<div><dt>" + esc(l.k) + '</dt><dd class="tnum' + (l.warn ? " ec-vwarn" : "") + '">' + esc(l.v) + "</dd></div>"; }).join("") + "</dl>" : "";
   }
   /* SHOW ON THIS CARD, in the vacuum's ⋯ sheet: each of its readings with its value now, ticked or not. */
   function vacShowHtml(d) {
@@ -547,7 +564,7 @@
     var cls = "hc hc-" + st + (on ? " on" : "") + (dead && s ? " dead" : "");
     if (st === "reading") {
       var rv = dead ? null : haReadVal(s);   /* 2.92.1: a date and time reads TODAY 17:27, not as Home Assistant sends it */
-      return '<div class="' + cls + (rv && rv.ts ? " hc-ts" : "") + '"><div class="hc-main ro">' + haNm(d) + '<span class="val tnum">' + esc(dead ? txt : rv.v) + (rv && rv.u ? "<small> " + esc(rv.u) + "</small>" : "") +
+      return '<div class="' + cls + (rv && rv.ts ? " hc-ts" : "") + '"><div class="hc-main ro">' + haNm(d) + '<span class="val tnum' + (rv && rv.warn ? " hc-warn" : "") + '">' + esc(dead ? txt : rv.v) + (rv && rv.u ? "<small> " + esc(rv.u) + "</small>" : "") +
         '</span><span class="sub">READING' + since + "</span></div>" + haMore(d) + "</div>";
     }
     if (st === "color") return '<div class="' + cls + '" style="--lc: ' + (lc || "var(--panel-2)") + '"><button type="button" class="hc-main" data-hadev="' + esc(d.id) + '"><span class="bulb" aria-hidden="true"></span>' + haNm(d) + '<span class="sub">' + esc(txt) + "</span></button>" + haMore(d) +

@@ -2165,6 +2165,7 @@ body.nas-pad-min .content { padding-bottom: 72px; }
 .ec-vreads dt { font-family: var(--display); font-size: var(--t-label); letter-spacing: .16em; color: var(--dim); }
 .ec-vreads dd { margin: 0; font-family: var(--display); font-size: 22px; letter-spacing: .06em; color: var(--fg); overflow-wrap: anywhere; }
 @media (max-width: 600px) { .ec-vreads { grid-template-columns: minmax(0, 1fr); } }
+.ec-vreads dd.ec-vwarn, .hc .val.hc-warn { color: var(--warn); }   /* 2.105.1: a yes/no sensor that needs you (REFILL, WET, LOW) */
 .ec-vshow { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
 .ec-vopt { display: grid; justify-items: start; gap: 2px; min-height: 52px; height: auto; padding: 8px 14px; text-align: left; border-radius: 18px; }
 .ec-vopt small { font-family: var(--body); font-size: 14px; letter-spacing: 0; color: var(--dim); }

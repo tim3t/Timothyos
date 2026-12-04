@@ -190,6 +190,10 @@ VAC = {   # 2.92: a simulated Roborock (invented), only while a test asks for it
     "sensor.sample_robo_main_brush_time_left": {"state": "210", "attributes": {"friendly_name": "Sample Robo Main brush time left", "unit_of_measurement": "h", "device_class": "duration"}},
     "sensor.sample_robo_side_brush_time_left": {"state": "95", "attributes": {"friendly_name": "Sample Robo Side brush time left", "unit_of_measurement": "h", "device_class": "duration"}},
     "sensor.sample_robo_status": {"state": "charging", "attributes": {"friendly_name": "Sample Robo Status"}},
+    # 2.105.1: Roborock's water flags are yes/no "problem" sensors (off = fine), not levels
+    "binary_sensor.sample_robo_water_shortage": {"state": "off", "attributes": {"friendly_name": "Sample Robo Water shortage", "device_class": "problem"}},
+    "binary_sensor.sample_robo_dock_clean_water_box": {"state": "off", "attributes": {"friendly_name": "Sample Robo Dock clean water box", "device_class": "problem"}},
+    "binary_sensor.sample_robo_mop_attached": {"state": "on", "attributes": {"friendly_name": "Sample Robo Mop attached", "device_class": "connectivity"}},
 }
 def ha_slug(alias): return "automation." + re.sub(r"[^a-z0-9]+", "_", alias.lower()).strip("_")
 def ha_state(eid):
@@ -343,6 +347,7 @@ class H(BaseHTTPRequestHandler):
             if "state" in q and "vacuum.sample_robo" in HA: HA["vacuum.sample_robo"]["state"] = q["state"][0]
             if "err" in q and "sensor.sample_robo_vacuum_error" in HA: HA["sensor.sample_robo_vacuum_error"]["state"] = q["err"][0]
             if "batt" in q and "sensor.sample_robo_battery" in HA: HA["sensor.sample_robo_battery"]["state"] = q["batt"][0]
+            if "water" in q and "binary_sensor.sample_robo_water_shortage" in HA: HA["binary_sensor.sample_robo_water_shortage"]["state"] = q["water"][0]
             return self.send_json(200, {e: HA[e]["state"] for e in VAC if e in HA})
         if path == "/__haopt":   # tests: ?admin=0|1&delete=0|1
             for k in ("admin", "delete"):
