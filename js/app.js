@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.106.0";
+  var VERSION = "2.107.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -261,6 +261,7 @@
     var t = $("toast");
     t.textContent = msg; toastUndoFn = null;
     t.hidden = false;
+    if (/^Not [a-z ]+: /.test(msg)) sfx.play("refused");   /* 2.107: a write that didn't take ("Not saved: …", "Not changed: …") */
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.hidden = true; }, 3000);
   }
@@ -1234,6 +1235,7 @@
     html += haSection();
     html += logSection();
     html += standbySection();
+    html += sfx.section();
     html += bridgeSection();
     html += captureSection();
     html += notionSection();
@@ -1262,7 +1264,7 @@
     { k: "sources", n: "GOOGLE + NOTION", c: "chrome-c", about: "The calendars, the Notion databases, Claude and YNAB", s: ["CALENDARS", "NOTION", "ASK CLAUDE", "LEDGER"] },
     { k: "stations", n: "STATIONS", c: "chrome-a", about: "Each station's own Notion database and settings", s: ["CAPTAIN'S LOG", "TAROT", "APIARY", "SICKBAY", "MEALS", "INBOX", "SCIENCE"] },
     { k: "home", n: "HOME NETWORK", c: "water", about: "The NAS relay for HOLODECK and AUDIO, and Home Assistant", s: ["NAS RELAY", "HOME ASSISTANT"] },
-    { k: "prefs", n: "PREFERENCES", c: "chrome-b", about: "How the Bridge, CAPTURE and Standby behave on this iPad", s: ["BRIDGE", "CAPTURE", "STANDBY"] }
+    { k: "prefs", n: "PREFERENCES", c: "chrome-b", about: "How the Bridge, CAPTURE, Standby and sounds behave", s: ["BRIDGE", "CAPTURE", "STANDBY", "SOUNDS"] }
   ];
   var sysView = { g: null };
   function sysTitle(sec) { var h = sec.querySelector(".phead h2"); return h ? h.textContent.trim() : ""; }
@@ -1325,6 +1327,7 @@
     ["APIARY", [["rhythm", "Hive check rhythm", ["tos.hiverhythm.v1"]]]],
     ["MEALS", [["meals", "Grocery ticks and items added by hand, PLAN or LOG", ["tos.mealgot.v1", "tos.mealview.v1"]]]],
     ["ARBORETUM", [["arb", "The garden: its name, beds, plantings, jobs and ticks", ["tos.arb.v1"]]]],
+    ["SOUNDS", [["sfx", "Sound effects: off, quiet or full", ["tos.sfx.v1"]]]],
     ["OBSERVATION LOUNGE", [["lounge", "Session length, breathing, sound and bells", ["tos.lounge.v1"]]]],
     ["LISTENING POST", [["lp", "Your state and the band", ["tos.lp.v1"]]]],
     ["TEN FORWARD", [["tenforward", "Which tab and circle it opens on", ["tos.tfcfg.v1"]], ["lineage", "LINEAGE: who you are in the tree, crew links, the view", ["tos.lncfg.v1"]]]],
@@ -2065,6 +2068,7 @@
         if (j.event) addConfirmed(j.event);
         if (j.date) addKeyDate(j.date);
         if (j.note && ib.data && !ib.data.waiting.some(function (n) { return n.id === j.note.id; })) { ib.data.waiting.push(j.note); ibSave(); }
+        if (announce) sfx.play("sent");
         if (announce) toast(next.kind === "note" ? "Note saved to the inbox · " + ibCount() + " waiting" : next.kind === "date" ? "Key date saved to Notion · " + whenLabel(next) : "Saved to " + areaName(next.area) + " · " + whenLabel(next));
         render(true);
         if (queued().length) flushQueue(announce); else if (next.kind !== "date" && next.kind !== "note") refresh(true);
@@ -2562,7 +2566,7 @@
     state.taskBusy[id] = true;
     holdTask(id, next, before, false);
     render(true);
-    if (next === DONE) document.querySelectorAll('.prio[data-task="' + id + '"]').forEach(function (el) { restartClass(el, "justdone"); });
+    if (next === DONE) { document.querySelectorAll('.prio[data-task="' + id + '"]').forEach(function (el) { restartClass(el, "justdone"); }); sfx.play("done"); }
     apiPost({ action: "status", id: id, status: next }).then(function () {
       delete state.taskBusy[id];
       holdTask(id, next, before, true);
@@ -3111,6 +3115,7 @@
     var now = new Date(), today = ymd(now), list = eventsFor(bridgeRange());
     var items = conditions(now, today, list), level = condLevel(items);
     rbPill(level, items.length);
+    sfx.condition(level);
     if (canExport() && (!exs.d || Date.now() - exs.d.fetched > EXPORT_MS)) setTimeout(function () { loadExport(false); }, 0);   /* the export's state, for the condition */
     var brief = briefPanel(now), folded = brief.indexOf('class="br-fold"') > -1;
     var html = '<div class="rb">' + (folded ? "" : brief) + rbAlerts(level, items, today) +
@@ -4489,6 +4494,7 @@
     saveAsk(); renderAsk();
     var turns = askState.msgs.map(function (m) { return { role: m.role, text: m.text }; });
     apiPost({ action: "ask", cid: newCid(), mode: askState.deep ? "deep" : "fast", messages: turns, context: askState.context, ignore: ignoreList, breaks: breakList }, 150000).then(function (j) {
+      sfx.play("answer");
       askState.msgs.push({ role: "assistant", text: j.reply, model: j.model, cost: j.cost, proposals: (j.proposals || []).map(function (p) { p.state = "pending"; return p; }) });
       if (j.spend) { state.aiSpend = j.spend; lsSet(LS_AISPEND, j.spend); }
     }).catch(function (err) {
@@ -5438,6 +5444,7 @@
     logAiCall({ action: "logask", mode: a.deep ? "deep" : "fast", scope: logAiWire(a.scope), messages: turns }).then(function (j) {
       if (lg.pin !== pin || lg.ai !== a) return;
       a.msgs.push({ role: "assistant", text: j.reply, model: j.model, cost: j.cost, q: text });
+      sfx.play("answer");
       if (j.spend) { state.aiSpend = j.spend; lsSet(LS_AISPEND, j.spend); }
     }).catch(function (err) {
       if (lg.ai !== a) return;
@@ -5628,6 +5635,7 @@
      A tap on SAVE also reads SAVED ✓ for a moment. Done in place, never by redrawing, so the keyboard and caret stay. */
   function logSavedFx(manual) {
     var btn = document.querySelector('[data-lact="save"]');
+    if (manual) sfx.play("sent");
     if (manual && btn) {
       btn.textContent = "SAVED ✓"; restartClass(btn, "saved");
       setTimeout(function () { if (btn.isConnected) { btn.textContent = "SAVE"; btn.classList.remove("saved"); } }, 1600);
@@ -7082,6 +7090,7 @@
     S("Ignored events and breaks", "CALENDARS", "hide lunch out of office");
     S("Location, bearings and start screen", "BRIDGE", "weather opens on");
     S("Standby timer", "STANDBY", "dim clock screen");
+    S("Sound effects", "SOUNDS", "sounds chime mute quiet loud effects");
     S("Standby now", "STANDBY", "dim clock sleep", function () { enterStandby(); });
     S("Edit pins", "ALL STATIONS · EDIT PINS", "bar sidebar stations", function () { openLaunch(true); state.pinEdit = true; renderLaunch(); });
     S("Ask spending", "ASK CLAUDE", "cost budget claude");
@@ -7181,6 +7190,7 @@
     loadLibrary(false); loadApiary(false);   /* books and hives are searchable by name; the list fills in as they arrive */
     renderComputer();
     showSheet("cmdScrim");
+    sfx.play("listen");
     $("cmdText").focus();
   }
   /* Open and not on its way out: a sheet closing still shows for 200 ms, and ⌘K then means "open". */
@@ -7466,10 +7476,10 @@
   }
   function habitsClick(b) {
     var key = state.screen === "habits" ? ymd(state.anchor) : ymd(new Date()), d = hDay(key) || {};
-    if (b.dataset.hbool) { var id = b.dataset.hbool, on = !d[id], p = {}; p[id] = on; hb.pop = on ? id : null; setHabit(key, p); return true; }
-    if (b.dataset.hwater) { var k = +b.dataset.hwater; setHabit(key, { water: d.water === k ? k - .5 : k }); return true; }
-    if (b.dataset.hstep) { var nw = Math.max(0, Math.min(12, (d.water || 0) + Number(b.dataset.hstep))); hb.pop = nw >= waterGoal(key) && (d.water || 0) < waterGoal(key) ? "water" : null; setHabit(key, { water: nw }); return true; }
-    if (b.dataset.hcard) { var v = b.dataset.hcard; hb.pop = d.card !== v && v === "kept" ? "card" : null; setHabit(key, { card: d.card === v ? null : v }); return true; }
+    if (b.dataset.hbool) { var id = b.dataset.hbool, on = !d[id], p = {}; p[id] = on; hb.pop = on ? id : null; if (on) sfx.play("done"); setHabit(key, p); return true; }
+    if (b.dataset.hwater) { var k = +b.dataset.hwater, wv = d.water === k ? k - .5 : k; if (wv >= waterGoal(key) && (d.water || 0) < waterGoal(key)) sfx.play("done"); setHabit(key, { water: wv }); return true; }
+    if (b.dataset.hstep) { var nw = Math.max(0, Math.min(12, (d.water || 0) + Number(b.dataset.hstep))); hb.pop = nw >= waterGoal(key) && (d.water || 0) < waterGoal(key) ? "water" : null; if (hb.pop) sfx.play("done"); setHabit(key, { water: nw }); return true; }
+    if (b.dataset.hcard) { var v = b.dataset.hcard; hb.pop = d.card !== v && v === "kept" ? "card" : null; if (hb.pop) sfx.play("done"); setHabit(key, { card: d.card === v ? null : v }); return true; }
     if (b.dataset.hcycle) { setHabit(key, { card: d.card == null ? "kept" : d.card === "kept" ? "swiped" : null }); return true; }
     if (b.dataset.hgoal) { setWaterGoal(Number(b.dataset.hgoal)); render(true); return true; }
     if (b.dataset.hday) { state.anchor = parseYmd(b.dataset.hday); render(true); return true; }
@@ -14175,7 +14185,7 @@
       return true;
     }
     function leave() { if (X.rec) X.rec.mr.stop(); if (X.on) setPower(false); X.capture = false; X.sel = null; X.delAsk = -1; }   /* leaving the station: quiet */
-    return { render: draw, head: head, click: click, leave: leave, card: function (k) { S.card = k === "solo" ? "solo" : "chords"; keep(); } };
+    return { render: draw, head: head, click: click, leave: leave, card: function (k) { S.card = k === "solo" ? "solo" : "chords"; keep(); }, sounding: function () { return !!X.on; } };
   })();
   function renderRessikan() { rs.render(); }
 
@@ -16155,7 +16165,7 @@
      2.91 (bridge 1.53, Timothy's go 24 Nov): with a bridge that can, MAKE BACKUP also sends the locked file to Google
      Drive ("iPad backups" in the export's folder, the newest 10 kept), so a backup needs no Files dialog. The bridge
      only stores it: the passphrase never leaves the iPad. SAVE TO FILES stays for a copy on the iPad. */
-  var BK_KEYS = ["tos.conn.v1", "tos.nas.v1", "tos.ha.v1", "tos.lounge.v1", "tos.lp.v1", "tos.atmcfg.v1", "tos.tfcfg.v1", "tos.lncfg.v1", "tos.mealgot.v1", "tos.mealview.v1", "tos.arb.v1", "tos.sickview.v1", "tos.aisickbay.v1",
+  var BK_KEYS = ["tos.conn.v1", "tos.nas.v1", "tos.ha.v1", "tos.lounge.v1", "tos.sfx.v1", "tos.lp.v1", "tos.atmcfg.v1", "tos.tfcfg.v1", "tos.lncfg.v1", "tos.mealgot.v1", "tos.mealview.v1", "tos.arb.v1", "tos.sickview.v1", "tos.aisickbay.v1",
     "tos.pins.v1", "tos.ignore.v1", "tos.breaks.v1", "tos.place.v1", "tos.bearings.v1", "tos.log.v1", "tos.habitcfg.v1",
     "tos.upkeep.v1", "tos.upview.v1", "tos.hiverhythm.v1", "tos.newsoff.v1", "tos.hadev.v1", "tos.hagroups.v1", "tos.hascnord.v1", "tos.haroom.v1", "tos.haview.v1", "tos.engtab.v1",
     "tos.nashide.v1", "tos.nassort.v1", "tos.naspref.v1", "tos.nasdir.v1", "tos.plays.v1",
@@ -19282,6 +19292,86 @@
     return { html: lnHtml, click: click, crewCard: crewCard, today: today, enter: function () { if (nasConf()) nasLook(true); }, has: function () { return !!T; },
       _parse: parse, _rel: function (x) { return relation(x); } };
   })();
+  /* ---------- SOUND KIT (2.107, D97) ----------
+     Timothy's picks from the 4 Dec listening page (ElevenLabs takes, trimmed and levelled to about -29 LUFS, the
+     page's LEVEL 70): eight short sounds that mark moments, never every tap. arrive (a station opens from his tap),
+     done (a task or priority crossed out, a habit kept), sent (CAPTURE, INBOX and LOG saved), refused (any "Not
+     saved:" style toast: a write that didn't take), listen (COMPUTER opens), answer (an ASK or Log Ask reply),
+     condition (the Bridge's Condition rises: GREEN to YELLOW, YELLOW to RED) and update (UPDATE READY appears).
+     One setting, tos.sfx.v1 = "off" | "quiet" | "full" (QUIET unless set; QUIET plays at half the level), in SYSTEMS
+     → PREFERENCES → SOUNDS, kept alike on both iPads by PROFILE SYNC and kept in backups. Silent while anything else
+     makes sound (the Lounge, HOLODECK, AUDIO, RESSIKAN, LISTENING POST, a voice reading), in Standby and with Bridge
+     in the background. One Web Audio context, made on the first touch (iPadOS lets sound start only from a touch,
+     and reliably only at its end, so touchend and click wake it too); the files are read and decoded once, then
+     played from memory.
+     The audio session is left alone, so the iPad's silent setting mutes these, unless a station with sound of its
+     own has set "playback" this visit. Files in sound/ui, cached by the service worker with the Lounge's. */
+  var LS_SFX = "tos.sfx.v1";
+  var sfx = (function () {
+    var NAMES = ["arrive", "done", "sent", "refused", "listen", "answer", "condition", "update"];
+    var GAIN = { quiet: .5, full: 1 };
+    var A = null, out = null, bufs = {}, loading = null, last = {}, lastAt = 0, born = Date.now(), cond = null;
+    function mode() { var v = lsGet(LS_SFX); return v === "off" || v === "full" ? v : "quiet"; }
+    function busy() {   /* anything else making sound: these give way */
+      try {
+        return !!(obl.busy() || holo.onAir() || (pl.el && !pl.el.paused) || rs.sounding() || lp.on() || br.speaking || as.speaking);
+      } catch (e) { return false; }
+    }
+    function load() {
+      if (loading) return loading;
+      loading = Promise.all(NAMES.map(function (n) {
+        return fetch("sound/ui/" + n + ".mp3").then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.arrayBuffer(); })
+          .then(function (ab) { return new Promise(function (ok, no) { A.decodeAudioData(ab, ok, no); }); })
+          .then(function (b) { bufs[n] = b; }, function () { /* a file missing: that sound stays silent */ });
+      }));
+      return loading;
+    }
+    function wake() {   /* the first touch: the context, resumed inside the touch, and the files */
+      if (mode() === "off") return;
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      try {
+        if (!A) { A = new C(); out = A.createGain(); out.connect(A.destination); }
+        if (A.state === "suspended") A.resume();
+      } catch (e) { A = null; return; }
+      load();
+    }
+    ["pointerdown", "touchend", "click"].forEach(function (t) { document.addEventListener(t, wake, true); });   /* iPadOS unlocks sound on a touch's end; each wake after the first only resumes */
+    function sound(n, g, wait) {
+      var s = A.createBufferSource(), v = A.createGain();
+      s.buffer = bufs[n]; v.gain.value = g; s.connect(v); v.connect(out);
+      s.start(A.currentTime + .01 + wait / 1000);
+    }
+    /* play(name): only when it's allowed now; a file still loading plays if it arrives within half a second. The same
+       sound never twice within 0.6 s; a different one within 0.15 s of the last waits its turn (a "done" and the
+       "refused" that follows it at once are both heard). */
+    function play(n) {
+      var m = mode(), now = Date.now();
+      if (m === "off" || !A || document.hidden || sb.on || busy()) return false;
+      if (now - (last[n] || 0) < 600) return false;
+      var wait = Math.max(0, lastAt + 150 - now);
+      last[n] = now; lastAt = now + wait;
+      if (A.state === "suspended") { try { A.resume(); } catch (e) { /* resumes with the next touch */ } }
+      if (bufs[n]) { sound(n, GAIN[m], wait); return true; }
+      load().then(function () { if (bufs[n] && Date.now() - now < 500 && !busy()) sound(n, GAIN[mode()] || 0, 0); });
+      return true;
+    }
+    /* The Bridge's Condition: a sound when it rises, not when it clears, and never for the first reading. */
+    var RANK = { green: 0, yellow: 1, red: 2 };
+    function condition(level) {
+      var was = cond; cond = level;
+      if (was !== null && RANK[level] > RANK[was] && Date.now() - born > 15000) play("condition");
+    }
+    function section() {
+      var m = mode(), CH = [["off", "OFF"], ["quiet", "QUIET"], ["full", "FULL"]];
+      return "<section>" + phead("SOUNDS", m.toUpperCase()) +
+        '<dl class="kv"><dt>SOUND EFFECTS</dt><dd><div class="chips">' + CH.map(function (c) {
+          return '<button type="button" class="chip" data-sfx="' + c[0] + '" aria-pressed="' + (c[0] === m) + '">' + c[1] + "</button>";
+        }).join("") + "</div></dd></dl>" +
+        '<small class="muted">Short sounds for a few moments: a station opening, a task or habit done, a note or LOG entry saved, a save that didn\'t take, COMPUTER listening, an answer from Claude, the Condition rising, and an update ready. QUIET plays them at half the level. They stay silent while anything else plays, in Standby, and when the iPad\'s silent setting is on. Kept alike on your iPads by PROFILE SYNC.</small></section>';
+    }
+    function set(m) { lsSet(LS_SFX, m); if (m !== "off") { wake(); last.arrive = 0; lastAt = 0; play("arrive"); } }
+    return { play: play, condition: condition, section: section, set: set, mode: mode };
+  })();
   /* ---------- Text boxes grow with their text (2.26.1) ---------- */
   /* Every textarea except the Log's editor (growLog) sizes itself to its text: as you type, after any
      redraw or sheet opening (one pass per frame), and when the window changes width. A box with a
@@ -19390,6 +19480,7 @@
     if (screen === "astrometrics") { as.placed = false; if (state.screen === "astrometrics") { as.y = new Date().getFullYear(); as.cell = null; as.kd = null; } }   /* tapping it again comes back to this year */
     if (state.screen === "astrometrics" && screen !== "astrometrics") { shipQuiet(); as.typeT0 = 0; }
     if (screen === "tarot" && state.screen === "tarot") { tr.view = "home"; tr.arm = null; }   /* tapping TAROT again goes back to its front page */   /* arriving: read the devices fresh */   /* tapping STORAGE again goes back to its front page */
+    if (screen !== state.screen && Date.now() - actAt < 1500) sfx.play("arrive");   /* 2.107: a station opened by his tap */
     state.screen = screen;
     cmdSeen(screen);
     if (screen === "review") state.rvLog = !anchor;
@@ -19538,6 +19629,7 @@
       else if (la === "findback") { lg.find.view = true; render(true); var cur = document.querySelector(".cl-hit.cur"); if (cur) cur.scrollIntoView({ block: "center" }); }
       else if (la === "findstep") { var hi = logHitAt(lg.day) + +b.dataset.dir, hl = logHits(); if (hl[hi]) logPick(hl[hi].date); }
     }
+    else if (b.dataset.sfx) { sfx.set(b.dataset.sfx); render(true); }
     else if (b.dataset.standby !== undefined) { lsSet(LS_STANDBY, +b.dataset.standby); if (+b.dataset.standby) holdAwake(); else letSleep(); noteTouch(); render(true); }
     else if (b.dataset.act === "standbynow") enterStandby();
     else if (b.dataset.sysg) sysPick(b.dataset.sysg);   /* the SYSTEMS index (2.86) */
@@ -19625,7 +19717,7 @@
     lastUpdateCheck = Date.now();
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.version && newer(j.version, VERSION)) { $("updateBtn").hidden = false; } })
+      .then(function (j) { if (j && j.version && newer(j.version, VERSION)) { if ($("updateBtn").hidden) sfx.play("update"); $("updateBtn").hidden = false; } })
       .catch(function () { /* offline: check again later */ });
   }
   /* UPDATE READY (2.43.2): fetch the new version, let it install completely, ask it to take over, and reload only once

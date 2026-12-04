@@ -1,5 +1,5 @@
 
-  var VERSION = "2.106.0";
+  var VERSION = "2.107.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -222,6 +222,7 @@
     var t = $("toast");
     t.textContent = msg; toastUndoFn = null;
     t.hidden = false;
+    if (/^Not [a-z ]+: /.test(msg)) sfx.play("refused");   /* 2.107: a write that didn't take ("Not saved: …", "Not changed: …") */
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.hidden = true; }, 3000);
   }

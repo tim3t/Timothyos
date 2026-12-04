@@ -30,7 +30,7 @@ const slotsText = p => p.$$eval('.rs-slot', l => l.map(b => b.querySelector('.rs
   const acs = p => p.evaluate(() => window.__acs.map(a => a.state));
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8080/');
-  await p.evaluate(([k, u]) => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.start.v1', JSON.stringify('bridge'));
+  await p.evaluate(([k, u]) => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.sfx.v1', JSON.stringify('off'));  /* SOUND KIT off: only this station's sound counted (2.107, e112) */ localStorage.setItem('tos.start.v1', JSON.stringify('bridge'));
     localStorage.setItem('tos.ressikan.v1', JSON.stringify({ card: 'field', key: 9, fx: { echo: .1, space: .5, lofi: .25, wow: .3 }, th: { wave: .3 } })); }, [K, U]);   // a FIELD-era setting: only key and room come across
   await p.reload(); await p.waitForSelector('#allBtn');
 

@@ -298,6 +298,7 @@
     var now = new Date(), today = ymd(now), list = eventsFor(bridgeRange());
     var items = conditions(now, today, list), level = condLevel(items);
     rbPill(level, items.length);
+    sfx.condition(level);
     if (canExport() && (!exs.d || Date.now() - exs.d.fetched > EXPORT_MS)) setTimeout(function () { loadExport(false); }, 0);   /* the export's state, for the condition */
     var brief = briefPanel(now), folded = brief.indexOf('class="br-fold"') > -1;
     var html = '<div class="rb">' + (folded ? "" : brief) + rbAlerts(level, items, today) +

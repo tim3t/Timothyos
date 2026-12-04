@@ -200,6 +200,7 @@
     saveAsk(); renderAsk();
     var turns = askState.msgs.map(function (m) { return { role: m.role, text: m.text }; });
     apiPost({ action: "ask", cid: newCid(), mode: askState.deep ? "deep" : "fast", messages: turns, context: askState.context, ignore: ignoreList, breaks: breakList }, 150000).then(function (j) {
+      sfx.play("answer");
       askState.msgs.push({ role: "assistant", text: j.reply, model: j.model, cost: j.cost, proposals: (j.proposals || []).map(function (p) { p.state = "pending"; return p; }) });
       if (j.spend) { state.aiSpend = j.spend; lsSet(LS_AISPEND, j.spend); }
     }).catch(function (err) {

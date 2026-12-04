@@ -285,6 +285,7 @@
     logAiCall({ action: "logask", mode: a.deep ? "deep" : "fast", scope: logAiWire(a.scope), messages: turns }).then(function (j) {
       if (lg.pin !== pin || lg.ai !== a) return;
       a.msgs.push({ role: "assistant", text: j.reply, model: j.model, cost: j.cost, q: text });
+      sfx.play("answer");
       if (j.spend) { state.aiSpend = j.spend; lsSet(LS_AISPEND, j.spend); }
     }).catch(function (err) {
       if (lg.ai !== a) return;
@@ -475,6 +476,7 @@
      A tap on SAVE also reads SAVED ✓ for a moment. Done in place, never by redrawing, so the keyboard and caret stay. */
   function logSavedFx(manual) {
     var btn = document.querySelector('[data-lact="save"]');
+    if (manual) sfx.play("sent");
     if (manual && btn) {
       btn.textContent = "SAVED ✓"; restartClass(btn, "saved");
       setTimeout(function () { if (btn.isConnected) { btn.textContent = "SAVE"; btn.classList.remove("saved"); } }, 1600);

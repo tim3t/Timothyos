@@ -30,7 +30,7 @@ async function open(b, missing) {
   await p.clock.install({ time: T0 });
   await p.goto('http://localhost:8080/');
   await p.evaluate(([k, u]) => {
-    localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k }));
+    localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.sfx.v1', JSON.stringify('off'));  /* SOUND KIT off: only this station's sound counted (2.107, e112) */
     localStorage.setItem('tos.pins.v1', JSON.stringify(['today', 'lounge'])); localStorage.setItem('tos.standby.v1', '5');
     localStorage.setItem('tos.lounge.v1', JSON.stringify({ len: 15, br: 'box', snd: 'hum', bell: 'none', win: 'stars', voice: 'off' }));
   }, [K, U]);

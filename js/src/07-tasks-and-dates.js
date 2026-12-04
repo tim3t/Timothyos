@@ -308,7 +308,7 @@
     state.taskBusy[id] = true;
     holdTask(id, next, before, false);
     render(true);
-    if (next === DONE) document.querySelectorAll('.prio[data-task="' + id + '"]').forEach(function (el) { restartClass(el, "justdone"); });
+    if (next === DONE) { document.querySelectorAll('.prio[data-task="' + id + '"]').forEach(function (el) { restartClass(el, "justdone"); }); sfx.play("done"); }
     apiPost({ action: "status", id: id, status: next }).then(function () {
       delete state.taskBusy[id];
       holdTask(id, next, before, true);

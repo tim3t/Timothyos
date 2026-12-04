@@ -174,6 +174,7 @@
         if (j.event) addConfirmed(j.event);
         if (j.date) addKeyDate(j.date);
         if (j.note && ib.data && !ib.data.waiting.some(function (n) { return n.id === j.note.id; })) { ib.data.waiting.push(j.note); ibSave(); }
+        if (announce) sfx.play("sent");
         if (announce) toast(next.kind === "note" ? "Note saved to the inbox · " + ibCount() + " waiting" : next.kind === "date" ? "Key date saved to Notion · " + whenLabel(next) : "Saved to " + areaName(next.area) + " · " + whenLabel(next));
         render(true);
         if (queued().length) flushQueue(announce); else if (next.kind !== "date" && next.kind !== "note") refresh(true);

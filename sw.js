@@ -1,12 +1,12 @@
 /* TimothyOS service worker: keeps the app shell available offline.
    Bump VERSION on every release so the iPad picks up new files. */
-var VERSION = "2.106.0";
+var VERSION = "2.107.0";
 var SHELL = "tos-shell-" + VERSION;
 var SHELL_FILES = [
   "./",
   "index.html",
-  "css/app.css?v=2.106.0",
-  "js/app.js?v=2.106.0",
+  "css/app.css?v=2.107.0",
+  "js/app.js?v=2.107.0",
   "manifest.webmanifest",
   "js/vendor/satellite.min.js",
   "js/vendor/astronomy.min.js",
@@ -27,7 +27,8 @@ var SHELL_FILES = [
 ];
 /* 2.106: OBSERVATION LOUNGE's ENGINE HUM, kept in a cache of its own that outlives app versions, so the 1.5 MB comes
    once rather than with every update. Change SOUND's number when these files change. Best effort: a sound file that
-   fails to arrive never stops an update installing (the Lounge then plays its old, synthesized hum). */
+   fails to arrive never stops an update installing (the Lounge then plays its old, synthesized hum). 2.107 adds the
+   SOUND KIT's eight short sounds (sound/ui, about 90 KB); an install adds any file the cache lacks. */
 var SOUND = "tos-sound-1";
 var SOUND_FILES = [
   "sound/lounge/engine-a.mp3",
@@ -41,7 +42,15 @@ var SOUND_FILES = [
   "sound/lounge/bloop-1.mp3",
   "sound/lounge/bloop-2.mp3",
   "sound/lounge/bloop-3.mp3",
-  "sound/lounge/bloop-4.mp3"
+  "sound/lounge/bloop-4.mp3",
+  "sound/ui/arrive.mp3",
+  "sound/ui/done.mp3",
+  "sound/ui/sent.mp3",
+  "sound/ui/refused.mp3",
+  "sound/ui/listen.mp3",
+  "sound/ui/answer.mp3",
+  "sound/ui/condition.mp3",
+  "sound/ui/update.mp3"
 ];
 
 /* A new version installs, then waits (2.43.2). It used to take over at once (skipWaiting on install), which could

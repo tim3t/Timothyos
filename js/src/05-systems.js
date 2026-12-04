@@ -62,6 +62,7 @@
     html += haSection();
     html += logSection();
     html += standbySection();
+    html += sfx.section();
     html += bridgeSection();
     html += captureSection();
     html += notionSection();
@@ -90,7 +91,7 @@
     { k: "sources", n: "GOOGLE + NOTION", c: "chrome-c", about: "The calendars, the Notion databases, Claude and YNAB", s: ["CALENDARS", "NOTION", "ASK CLAUDE", "LEDGER"] },
     { k: "stations", n: "STATIONS", c: "chrome-a", about: "Each station's own Notion database and settings", s: ["CAPTAIN'S LOG", "TAROT", "APIARY", "SICKBAY", "MEALS", "INBOX", "SCIENCE"] },
     { k: "home", n: "HOME NETWORK", c: "water", about: "The NAS relay for HOLODECK and AUDIO, and Home Assistant", s: ["NAS RELAY", "HOME ASSISTANT"] },
-    { k: "prefs", n: "PREFERENCES", c: "chrome-b", about: "How the Bridge, CAPTURE and Standby behave on this iPad", s: ["BRIDGE", "CAPTURE", "STANDBY"] }
+    { k: "prefs", n: "PREFERENCES", c: "chrome-b", about: "How the Bridge, CAPTURE, Standby and sounds behave", s: ["BRIDGE", "CAPTURE", "STANDBY", "SOUNDS"] }
   ];
   var sysView = { g: null };
   function sysTitle(sec) { var h = sec.querySelector(".phead h2"); return h ? h.textContent.trim() : ""; }
@@ -153,6 +154,7 @@
     ["APIARY", [["rhythm", "Hive check rhythm", ["tos.hiverhythm.v1"]]]],
     ["MEALS", [["meals", "Grocery ticks and items added by hand, PLAN or LOG", ["tos.mealgot.v1", "tos.mealview.v1"]]]],
     ["ARBORETUM", [["arb", "The garden: its name, beds, plantings, jobs and ticks", ["tos.arb.v1"]]]],
+    ["SOUNDS", [["sfx", "Sound effects: off, quiet or full", ["tos.sfx.v1"]]]],
     ["OBSERVATION LOUNGE", [["lounge", "Session length, breathing, sound and bells", ["tos.lounge.v1"]]]],
     ["LISTENING POST", [["lp", "Your state and the band", ["tos.lp.v1"]]]],
     ["TEN FORWARD", [["tenforward", "Which tab and circle it opens on", ["tos.tfcfg.v1"]], ["lineage", "LINEAGE: who you are in the tree, crew links, the view", ["tos.lncfg.v1"]]]],

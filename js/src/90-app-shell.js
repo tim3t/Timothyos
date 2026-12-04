@@ -106,6 +106,7 @@
     if (screen === "astrometrics") { as.placed = false; if (state.screen === "astrometrics") { as.y = new Date().getFullYear(); as.cell = null; as.kd = null; } }   /* tapping it again comes back to this year */
     if (state.screen === "astrometrics" && screen !== "astrometrics") { shipQuiet(); as.typeT0 = 0; }
     if (screen === "tarot" && state.screen === "tarot") { tr.view = "home"; tr.arm = null; }   /* tapping TAROT again goes back to its front page */   /* arriving: read the devices fresh */   /* tapping STORAGE again goes back to its front page */
+    if (screen !== state.screen && Date.now() - actAt < 1500) sfx.play("arrive");   /* 2.107: a station opened by his tap */
     state.screen = screen;
     cmdSeen(screen);
     if (screen === "review") state.rvLog = !anchor;
@@ -254,6 +255,7 @@
       else if (la === "findback") { lg.find.view = true; render(true); var cur = document.querySelector(".cl-hit.cur"); if (cur) cur.scrollIntoView({ block: "center" }); }
       else if (la === "findstep") { var hi = logHitAt(lg.day) + +b.dataset.dir, hl = logHits(); if (hl[hi]) logPick(hl[hi].date); }
     }
+    else if (b.dataset.sfx) { sfx.set(b.dataset.sfx); render(true); }
     else if (b.dataset.standby !== undefined) { lsSet(LS_STANDBY, +b.dataset.standby); if (+b.dataset.standby) holdAwake(); else letSleep(); noteTouch(); render(true); }
     else if (b.dataset.act === "standbynow") enterStandby();
     else if (b.dataset.sysg) sysPick(b.dataset.sysg);   /* the SYSTEMS index (2.86) */
@@ -341,7 +343,7 @@
     lastUpdateCheck = Date.now();
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.version && newer(j.version, VERSION)) { $("updateBtn").hidden = false; } })
+      .then(function (j) { if (j && j.version && newer(j.version, VERSION)) { if ($("updateBtn").hidden) sfx.play("update"); $("updateBtn").hidden = false; } })
       .catch(function () { /* offline: check again later */ });
   }
   /* UPDATE READY (2.43.2): fetch the new version, let it install completely, ask it to take over, and reload only once

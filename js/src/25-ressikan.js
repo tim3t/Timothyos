@@ -634,7 +634,7 @@
       return true;
     }
     function leave() { if (X.rec) X.rec.mr.stop(); if (X.on) setPower(false); X.capture = false; X.sel = null; X.delAsk = -1; }   /* leaving the station: quiet */
-    return { render: draw, head: head, click: click, leave: leave, card: function (k) { S.card = k === "solo" ? "solo" : "chords"; keep(); } };
+    return { render: draw, head: head, click: click, leave: leave, card: function (k) { S.card = k === "solo" ? "solo" : "chords"; keep(); }, sounding: function () { return !!X.on; } };
   })();
   function renderRessikan() { rs.render(); }
 

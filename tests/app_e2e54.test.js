@@ -55,8 +55,8 @@ const whole = p => p.evaluate(() => ({
     await p.waitForFunction(mmv => document.querySelector('.topbar span').textContent === 'TIMOTHYOS ' + mmv, mm, { timeout: 10000 });
     w = await whole(p);
     assert.ok(w.css && w.drawn && w.ctl && /Antonio/.test(w.font), v + ' came up whole: ' + JSON.stringify(w));
-    assert.deepStrictEqual((await p.evaluate(() => caches.keys())).sort(), ['tos-shell-' + v, 'tos-sound-1'], 'only the new version cached, and the Lounge\'s sounds (2.106), kept across versions');
-    assert.strictEqual(await p.evaluate(() => caches.open('tos-sound-1').then(c => c.keys()).then(k => k.length)), 12, 'all twelve sound files');
+    assert.deepStrictEqual((await p.evaluate(() => caches.keys())).sort(), ['tos-shell-' + v, 'tos-sound-1'], 'only the new version cached, and the sounds (2.106, 2.107), kept across versions');
+    assert.strictEqual(await p.evaluate(() => caches.open('tos-sound-1').then(c => c.keys()).then(k => k.length)), 20, 'all twenty sound files: the Lounge\'s twelve and the SOUND KIT\'s eight');
     assert.ok(await p.evaluate(val => fetch('sw.js').then(r => r.text()).then(t => t.includes('"' + val + '"')), v));
     assert.ok(await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !r.waiting && !r.installing)), 'nothing left waiting');
   }

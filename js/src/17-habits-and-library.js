@@ -243,10 +243,10 @@
   }
   function habitsClick(b) {
     var key = state.screen === "habits" ? ymd(state.anchor) : ymd(new Date()), d = hDay(key) || {};
-    if (b.dataset.hbool) { var id = b.dataset.hbool, on = !d[id], p = {}; p[id] = on; hb.pop = on ? id : null; setHabit(key, p); return true; }
-    if (b.dataset.hwater) { var k = +b.dataset.hwater; setHabit(key, { water: d.water === k ? k - .5 : k }); return true; }
-    if (b.dataset.hstep) { var nw = Math.max(0, Math.min(12, (d.water || 0) + Number(b.dataset.hstep))); hb.pop = nw >= waterGoal(key) && (d.water || 0) < waterGoal(key) ? "water" : null; setHabit(key, { water: nw }); return true; }
-    if (b.dataset.hcard) { var v = b.dataset.hcard; hb.pop = d.card !== v && v === "kept" ? "card" : null; setHabit(key, { card: d.card === v ? null : v }); return true; }
+    if (b.dataset.hbool) { var id = b.dataset.hbool, on = !d[id], p = {}; p[id] = on; hb.pop = on ? id : null; if (on) sfx.play("done"); setHabit(key, p); return true; }
+    if (b.dataset.hwater) { var k = +b.dataset.hwater, wv = d.water === k ? k - .5 : k; if (wv >= waterGoal(key) && (d.water || 0) < waterGoal(key)) sfx.play("done"); setHabit(key, { water: wv }); return true; }
+    if (b.dataset.hstep) { var nw = Math.max(0, Math.min(12, (d.water || 0) + Number(b.dataset.hstep))); hb.pop = nw >= waterGoal(key) && (d.water || 0) < waterGoal(key) ? "water" : null; if (hb.pop) sfx.play("done"); setHabit(key, { water: nw }); return true; }
+    if (b.dataset.hcard) { var v = b.dataset.hcard; hb.pop = d.card !== v && v === "kept" ? "card" : null; if (hb.pop) sfx.play("done"); setHabit(key, { card: d.card === v ? null : v }); return true; }
     if (b.dataset.hcycle) { setHabit(key, { card: d.card == null ? "kept" : d.card === "kept" ? "swiped" : null }); return true; }
     if (b.dataset.hgoal) { setWaterGoal(Number(b.dataset.hgoal)); render(true); return true; }
     if (b.dataset.hday) { state.anchor = parseYmd(b.dataset.hday); render(true); return true; }

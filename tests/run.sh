@@ -51,6 +51,7 @@ run notes_index.test.js
 run app_names.test.js
 run holo_net.test.js
 run backup_keys.test.js
+run sfx_logic.test.js
 if python3 ../tools/build_site.py --check >/dev/null 2>&1; then echo "PASS  build_site --check"; else echo "FAIL  build_site --check"; python3 ../tools/build_site.py --check 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../tools/ia_fetch.py --selftest >/dev/null 2>&1; then echo "PASS  ia_fetch --selftest"; else echo "FAIL  ia_fetch --selftest"; python3 ../tools/ia_fetch.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../tools/split_ads.py --selftest >/dev/null 2>&1; then echo "PASS  split_ads --selftest"; else echo "FAIL  split_ads --selftest"; python3 ../tools/split_ads.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
@@ -133,7 +134,7 @@ LANES=(
   "meals|RELAY_PORT=8123 PORT_8105=8114|app_e2e72.test.js app_e2e73.test.js app_e2e85.test.js app_e2e86.test.js app_e2e87.test.js app_e2e88.test.js app_e2e89.test.js app_e2e75.test.js"
   "tarot-apiary-4|RELAY_PORT=8124 PORT_8105=8115|app_e2e77.test.js app_e2e78.test.js app_e2e80.test.js app_e2e97.test.js app_e2e81.test.js app_e2e91.test.js app_e2e92.test.js app_e2e93.test.js app_e2e94.test.js app_e2e101.test.js app_e2e102.test.js app_e2e103.test.js app_e2e106.test.js app_e2e107.test.js app_e2e108.test.js"
   "log-storage-1|RELAY_PORT=8110 PORT_8103=8103 PORT_8105=8119|app_e2e26.test.js app_e2e27.test.js app_e2e28.test.js app_e2e29.test.js app_e2e30.test.js"
-  "log-storage-2|RELAY_PORT=8127 PORT_8103=8120 PORT_8105=8121|app_e2e31.test.js app_e2e32.test.js app_e2e33.test.js app_e2e82.test.js app_e2e83.test.js app_e2e111.test.js"
+  "log-storage-2|RELAY_PORT=8127 PORT_8103=8120 PORT_8105=8121|app_e2e31.test.js app_e2e32.test.js app_e2e33.test.js app_e2e82.test.js app_e2e83.test.js app_e2e111.test.js app_e2e112.test.js"
   "calendars|-|app_e2e.test.js app_e2e6.test.js app_e2e9.test.js app_e2e10.test.js app_e2e11.test.js app_e2e12.test.js app_e2e109.test.js"
   "growth-engineering-1|RELAY_PORT=8111 PORT_8104=8104 PORT_8105=8116|app_e2e34.test.js app_e2e35.test.js app_e2e36.test.js app_e2e37.test.js app_e2e95.test.js app_e2e98.test.js app_e2e99.test.js app_e2e100.test.js app_e2e110.test.js app_e2e56.test.js"
   "growth-engineering-2|RELAY_PORT=8126 PORT_8104=8117 PORT_8105=8118|app_e2e57.test.js app_e2e59.test.js app_e2e60.test.js app_e2e61.test.js app_e2e62.test.js"
@@ -213,6 +214,7 @@ LANES=(
 #   app_e2e109     A priority ticked on the Bridge stays ticked when a task-list read that lags the write answers after it (2.105.2)
 #   app_e2e110     HOLODECK programme changes over a slow relay: UP NEXT names what follows, the next plays from the top, never shown mid-jump (2.105.3)
 #   app_e2e111     OBSERVATION LOUNGE ENGINE HUM (2.106): three beds at their own lengths, seamless; beeps and bloops pitched and spaced, never within 6 s; stop; fetched once; the old hum without the files
+#   app_e2e112     SOUND KIT (2.107): arrive, done, refused, listen, answer, sent, update from their files; QUIET half, FULL full, OFF silent; silent under the Lounge; fetched once
 #   app_e2e96      LOG: an ASK THE LOG answer held for a session, dropped into one, filed once saved
 #   app_e2e97      BACKUP TO GOOGLE DRIVE (2.91, bridge 1.53): MAKE BACKUP sends the locked file by itself, OPEN IN DRIVE, a copy to Files, Drive refusing and SEND AGAIN, older bridge
 #   app_e2e84      SICKBAY (2.74, bridge 1.43; 2.80, bridge 1.47; mock_sickbay :8106): readiness, rings and GOALS, latest-value tiles, chart bars that open days, DAYS (arrived, partial, waiting, missed, stamps, no weight), Condition, SLEEP, RECORDS, SYSTEMS, narrow

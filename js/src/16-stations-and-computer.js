@@ -372,6 +372,7 @@
     S("Ignored events and breaks", "CALENDARS", "hide lunch out of office");
     S("Location, bearings and start screen", "BRIDGE", "weather opens on");
     S("Standby timer", "STANDBY", "dim clock screen");
+    S("Sound effects", "SOUNDS", "sounds chime mute quiet loud effects");
     S("Standby now", "STANDBY", "dim clock sleep", function () { enterStandby(); });
     S("Edit pins", "ALL STATIONS · EDIT PINS", "bar sidebar stations", function () { openLaunch(true); state.pinEdit = true; renderLaunch(); });
     S("Ask spending", "ASK CLAUDE", "cost budget claude");
@@ -471,6 +472,7 @@
     loadLibrary(false); loadApiary(false);   /* books and hives are searchable by name; the list fills in as they arrive */
     renderComputer();
     showSheet("cmdScrim");
+    sfx.play("listen");
     $("cmdText").focus();
   }
   /* Open and not on its way out: a sheet closing still shows for 200 ms, and ⌘K then means "open". */
