@@ -226,7 +226,7 @@
       apiPost({ action: "focus", id: i.task_id, day: i.day === "none" ? null : i.day })
         .then(function () { loadTasks(today, true); if (i.day !== "none" && i.day !== today) loadTasks(i.day, true); finish(true, i.day === "none" ? "Unpicked." : "Picked."); }, fail);
     } else if (p.kind === "set_status") {
-      apiPost({ action: "status", id: i.task_id, status: i.status }).then(function () { loadTasks(today, true); finish(true, "Updated in Notion."); }, fail);
+      apiPost({ action: "status", id: i.task_id, status: i.status }).then(function () { holdTask(i.task_id, i.status, null, true); loadTasks(today, true); finish(true, "Updated in Notion."); }, fail);
     } else if (p.kind === "add_key_date") {
       state.queue.push({ kind: "date", cid: newCid(), title: i.title.slice(0, 200), start: i.start, end: i.end && i.end !== i.start ? i.end : null, area: i.life_area || null, type: i.type || null, yearly: !!i.yearly, created: Date.now(), attempts: 0 });
       saveQueue(); flushQueue(true); finish(true, "Saving to Key Dates.");

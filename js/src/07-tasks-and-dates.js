@@ -230,6 +230,20 @@
     src.focus.concat(src.open).forEach(function (t) { if (t.focus === day && !seen[t.id]) { seen[t.id] = 1; focus.push(t); } });
     return { fetched: src.fetched, focus: focus, open: src.open, areas: src.areas, priorities: src.priorities, provisional: true };
   }
+  /* 2.105.2 (Timothy, 4 Dec): a status you set stays in force over the task list for TASK_HOLD_MS after Notion confirms
+     it (and while it's on its way). A read of the list that began before the write, or that Notion answered from a
+     query not yet caught up with it, came back after the write's toast with the old status and put the tick back. */
+  var TASK_HOLD_MS = 2 * 60000, taskHold = {};
+  function holdTask(id, status, prev, sent) { taskHold[id] = { s: status, prev: prev, until: sent ? Date.now() + TASK_HOLD_MS : 0 }; }
+  function holdTasks(data) {
+    var now = Date.now();
+    Object.keys(taskHold).forEach(function (id) { if (taskHold[id].until && taskHold[id].until < now) delete taskHold[id]; });
+    data.focus.concat(data.open).forEach(function (t) {
+      var h = taskHold[t.id];
+      if (h && t.status !== h.s) { t.status = h.s; if (h.prev) t._prev = h.prev; }
+    });
+    return data;
+  }
   function loadTasks(day, force) {
     if (!state.conn || !canPlan()) return;
     if (!state.tasks[day]) { var standIn = tasksStandIn(day); if (standIn) state.tasks[day] = standIn; }
@@ -241,7 +255,7 @@
     if (!force && state.tasksErr && Date.now() - state.tasksErr.at < FRESH_MS) return;
     state.tasksInflight[day] = true;
     return api({ action: "tasks", day: day }).then(function (j) {
-      state.tasks[day] = { fetched: Date.now(), focus: j.focus || [], open: j.open || [], areas: j.areas || [], priorities: j.priorities || [] };
+      state.tasks[day] = holdTasks({ fetched: Date.now(), focus: j.focus || [], open: j.open || [], areas: j.areas || [], priorities: j.priorities || [] });
       state.tasksErr = null;
       saveTasks();
     }).catch(function (err) {
@@ -292,15 +306,18 @@
     t._prev = before;
     t.status = next;
     state.taskBusy[id] = true;
+    holdTask(id, next, before, false);
     render(true);
     if (next === DONE) document.querySelectorAll('.prio[data-task="' + id + '"]').forEach(function (el) { restartClass(el, "justdone"); });
     apiPost({ action: "status", id: id, status: next }).then(function () {
       delete state.taskBusy[id];
+      holdTask(id, next, before, true);
       saveTasks();
       toast(next === DONE ? "Done. Marked Done in Notion." : "Reopened in Notion.");
       render(true);
     }).catch(function (err) {
       delete state.taskBusy[id];
+      delete taskHold[id];
       t.status = before;
       toast("Not changed: " + describeTasks(err));
       render(true);

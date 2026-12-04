@@ -2,6 +2,10 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.105.2 · 2026-12-04
+- **A priority you check off stays checked** (Timothy, 4 Dec: it went grey and struck through, toasted "Done. Marked Done in Notion.", then came back active). Your tap also refreshed the task list when it was over five minutes old, and that read could answer after Notion had confirmed the change but still carry the old status (it set off first, or Notion's search hadn't caught up yet), so it put the old state back on screen. A status you set now stays in force over any read for two minutes after Notion confirms it; reopening works the same way. ASK's task status changes too. Notion was always updated: only the screen was wrong.
+- No bridge update needed.
+
 ## 2.105.1 · 2026-12-04
 - **Yes or no sensors say what they mean** (Timothy's screenshot, 4 Dec: the vacuum's WATER SHORTAGE and DOCK CLEAN WATER BOX read OFF). Roborock reports those as yes or no "problem" flags, not as a level: OFF meant "no problem". They now read **OK**, or **REFILL** in amber when a tank needs water (a dirty or waste water tank says **EMPTY IT**). Every other yes or no sensor reads as Home Assistant's own app says it, by its kind: OPEN or CLOSED, WET or DRY, CONNECTED or DISCONNECTED, DETECTED or CLEAR, LOW or NORMAL, and so on; the ones that need you (a leak, smoke, a low battery, a problem) in amber. On the vacuum's card, in SENSORS, LIST and the ⋯ sheet.
 - No bridge update needed.

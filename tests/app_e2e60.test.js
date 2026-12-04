@@ -6,6 +6,7 @@ const { chromium } = require('playwright');
 const { quiet, settled } = require('./lib/settle');
 const { lane, P8104 } = require('./lib/lane');   // this lane's copy of each simulated server (run.sh)
 const assert = require('assert');
+const until = require('./lib/explain').until(10000, 150);
 const K = 'k'.repeat(64), R = 'http://127.0.0.1:' + (process.env.RELAY_PORT || '8110');
 async function run(MODE) {
   await fetch(R + '/__reset');
@@ -22,7 +23,9 @@ async function run(MODE) {
   await p.click('.nas-row >> text=Show A'); await p.waitForSelector('[data-nasplay]'); await p.click('[data-nasplay="/Podcasts/Show A/ep 1.wav"]');
   await p.waitForFunction(() => { const a = document.getElementById('nasAudio'); return a && !a.paused && a.currentTime > 1; }, null, { timeout: 10000 });
   await p.click('[data-hdgo="arch"]'); await p.click('[data-hdprog="audio"]'); await p.waitForSelector('#nasSeekBig:not([disabled])');
-  const box = await p.locator('#nasSeekBig').boundingBox();
+  /* 2.105.2: the AUDIO screen redraws once more as it comes in, and a box asked for the slider it replaces comes back null
+     (third time on 4 Dec, the diagnostics below showing the new slider laid out, 575 px wide): wait for a box that holds */
+  const box = await until(() => p.locator('#nasSeekBig').boundingBox(), 5000, 'the slider laid out');
   if (!box) { console.error('e60 diagnostics (the slider had no box; watched in BACKLOG):', MODE, JSON.stringify(await p.evaluate(() => { const r = document.getElementById('nasSeekBig'); let e = r, chain = []; while (e && e !== document.body) { const c = getComputedStyle(e); chain.push(e.tagName + '.' + e.className + ' d=' + c.display + ' v=' + c.visibility + ' h=' + e.hidden + ' w=' + e.getBoundingClientRect().width); e = e.parentElement; } return { n: document.querySelectorAll('#nasSeekBig').length, screen: document.querySelector('#title') && document.querySelector('#title').textContent, chain: chain }; }))); }
   const st = () => p.evaluate(() => { const r = document.getElementById('nasSeekBig'), s = r.closest('.nas-scrub'); return { v: +r.value, t: s.querySelector('[data-np="t"]').textContent, cur: Math.round(document.getElementById('nasAudio').currentTime), focus: document.activeElement === r }; });
   const cdp = await ctx.newCDPSession(p), y = box.y + box.height / 2;
