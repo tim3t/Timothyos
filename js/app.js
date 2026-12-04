@@ -9076,7 +9076,7 @@
   }
   function vacPoll() {
     var vs = vacDevs();
-    if (!vs.length || state.screen !== "bridge" || document.hidden || Date.now() - vacAt < VAC_MS) return;
+    if (!vs.length || state.screen !== "bridge" || document.hidden || Date.now() - vacAt < VAC_MS - 5000) return;   /* 2.107: due within 5 s, so a timer a few ms late never skips a whole read */
     vacAt = Date.now();
     var was = JSON.stringify(vacConditions());
     Promise.all([vacSibRead(vs)].concat(vs.map(function (d) { return haFetch("/api/states/" + encodeURIComponent(d.id)).then(function (x) { eng.states[d.id] = x; }, function () { /* tried again in 2 minutes */ }); })))
