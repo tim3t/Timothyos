@@ -135,7 +135,7 @@ LANES=(
   "log-storage-1|RELAY_PORT=8110 PORT_8103=8103 PORT_8105=8119|app_e2e26.test.js app_e2e27.test.js app_e2e28.test.js app_e2e29.test.js app_e2e30.test.js"
   "log-storage-2|RELAY_PORT=8127 PORT_8103=8120 PORT_8105=8121|app_e2e31.test.js app_e2e32.test.js app_e2e33.test.js app_e2e82.test.js app_e2e83.test.js"
   "calendars|-|app_e2e.test.js app_e2e6.test.js app_e2e9.test.js app_e2e10.test.js app_e2e11.test.js app_e2e12.test.js app_e2e109.test.js"
-  "growth-engineering-1|RELAY_PORT=8111 PORT_8104=8104 PORT_8105=8116|app_e2e34.test.js app_e2e35.test.js app_e2e36.test.js app_e2e37.test.js app_e2e95.test.js app_e2e98.test.js app_e2e99.test.js app_e2e100.test.js app_e2e56.test.js"
+  "growth-engineering-1|RELAY_PORT=8111 PORT_8104=8104 PORT_8105=8116|app_e2e34.test.js app_e2e35.test.js app_e2e36.test.js app_e2e37.test.js app_e2e95.test.js app_e2e98.test.js app_e2e99.test.js app_e2e100.test.js app_e2e110.test.js app_e2e56.test.js"
   "growth-engineering-2|RELAY_PORT=8126 PORT_8104=8117 PORT_8105=8118|app_e2e57.test.js app_e2e59.test.js app_e2e60.test.js app_e2e61.test.js app_e2e62.test.js"
   "growth-engineering-3|RELAY_PORT=8130 PORT_8104=8128 PORT_8105=8129|app_e2e63.test.js app_e2e64.test.js app_e2e69.test.js app_e2e70.test.js app_e2e74.test.js app_e2e79.test.js"
   "bridge-sync|-|app_e2e13.test.js app_e2e14.test.js app_e2e15.test.js"
@@ -211,6 +211,7 @@ LANES=(
 #   app_e2e107     TEN FORWARD (2.103, bridge 1.58): crew, a person's card, LOG CONTACT, GIVEN, + NEW CREW with a Key Date, OCCASIONS, KEEP IN TOUCH, edit and remove, a failed save kept, phone, the briefing's PEOPLE
 #   app_e2e108     TEN FORWARD LINEAGE (2.104): the GEDCOM from the NAS and from Files, THIS IS ME, the chart, relations, DESCENDANTS, PLACES, RESEARCH, a crew link, ON THIS DAY, a renumbered re-import, nothing sent to the bridge, phone
 #   app_e2e109     A priority ticked on the Bridge stays ticked when a task-list read that lags the write answers after it (2.105.2)
+#   app_e2e110     HOLODECK programme changes over a slow relay: UP NEXT names what follows, the next plays from the top, never shown mid-jump (2.105.3)
 #   app_e2e96      LOG: an ASK THE LOG answer held for a session, dropped into one, filed once saved
 #   app_e2e97      BACKUP TO GOOGLE DRIVE (2.91, bridge 1.53): MAKE BACKUP sends the locked file by itself, OPEN IN DRIVE, a copy to Files, Drive refusing and SEND AGAIN, older bridge
 #   app_e2e84      SICKBAY (2.74, bridge 1.43; 2.80, bridge 1.47; mock_sickbay :8106): readiness, rings and GOALS, latest-value tiles, chart bars that open days, DAYS (arrived, partial, waiting, missed, stamps, no weight), Condition, SLEEP, RECORDS, SYSTEMS, narrow

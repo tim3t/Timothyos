@@ -546,6 +546,7 @@
       else if (s && s.play && s.play.every(unreadable)) { off(); X.note = why === "format" ? "None of this channel's videos play on this iPad." : "None of this channel's videos would load. Check the NAS and Tailscale, then TUNE IN again."; draw2(); }
       else resume();
     }
+    var SLIP_S = 10, VWAIT_MS = 8000;
     function start(c, seekLive) {
       if (!c) return; if (X.nasWait) { clearTimeout(X.nasWait.t); X.nasWait = null; }   /* a new start (a channel change, or the NAS back) ends the wait */
       if (c.off) { offStart(c); return; }   /* 2.93: signed off until 06:00 */
@@ -555,11 +556,23 @@
       X.wd = setInterval(function () { if (!X.on || X.cur !== c) { clearInterval(X.wd); return; } if (!v.paused && !document.hidden && Date.now() - X.tp > 30000) { hdErr("video stalled", "no progress for 30 s (ready state " + v.readyState + ", network state " + v.networkState + ")", c); if (lvOn() && lvFallback("the video stalled with LEVEL on")) return; failed(c, "timeout"); } }, 5000);
       if (pl.el && !pl.el.paused) pl.el.pause();   /* one at a time: the TV pauses AUDIO */
       lvBegin(c);
+      /* 2.105.3 (Timothy, 4 Dec): the next programme flashed a frame or two and some sound, went black, then played. It
+         started from 0 and then jumped to where the clock said, a second or more in (the last one fell behind while it
+         buffered), and Safari showed the opening, then black while the jump loaded from the NAS. Now a programme that
+         follows another plays from the top while the channel is up to SLIP_S behind its clock (the next change past that
+         catches up); when it must jump (tuning in mid-programme, or catching up) the screen stays dark and play waits
+         until it is there, except in the first tap, where the iPad needs play() at once to allow sound. */
+      var top = seekLive === false && (Date.now() - c.startMs) / 1000 <= SLIP_S, early = top || !v._tosOk, vAt = 0, played = false;
+      var vGo = function () { if (played || X.cur !== c || X.v !== v) return; played = true; var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name !== "AbortError" && X.cur === c) hdErr("video wouldn't start", e.name + (e.message ? " · " + e.message : ""), c); }); };   /* the next tap starts it; AbortError is only the next src replacing this one */
+      clearTimeout(X.vwT); v.classList.toggle("hd-vwait", !top); v.onseeked = null;
+      if (!top) X.vwT = setTimeout(function () { if (X.v === v) v.classList.remove("hd-vwait"); vGo(); }, VWAIT_MS);   /* never dark for good */
+      v.ontimeupdate = function () { if (X.cur === c && !v.seeking && v.currentTime >= vAt - .3 && v.currentTime > 0) { v._tosOk = 1; v.classList.remove("hd-vwait"); clearTimeout(X.vwT); v.ontimeupdate = null; } };
       v.muted = cfg.muted; v.src = url(c.it.f.path);
-      var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name !== "AbortError" && X.cur === c) hdErr("video wouldn't start", e.name + (e.message ? " · " + e.message : ""), c); });   /* the next tap starts it; AbortError is only the next src replacing this one */   /* inside the tap the first time, so the iPad lets it play with sound */
+      if (early) vGo();   /* inside the tap the first time, so the iPad lets it play with sound */
       v.onloadedmetadata = function () { X.meta = true;
         if (isFinite(v.duration) && v.duration > 1) { if (unknown(c.it)) { keepLen(c.it, { s: Math.round(v.duration * 10) / 10, z: c.it.f.size }); X.lv++; } c.dur = v.duration; }   /* playing measures it: the schedule never runs on a guess for what's on */
-        var pos = seekLive !== false ? (Date.now() - c.startMs) / 1000 : Math.max(0, (Date.now() - c.startMs) / 1000); if (pos > .5 && isFinite(v.duration)) v.currentTime = Math.min(pos, Math.max(0, v.duration - 1)); };
+        var pos = top ? 0 : Math.max(0, (Date.now() - c.startMs) / 1000);
+        if (pos > .5 && isFinite(v.duration)) { vAt = Math.min(pos, Math.max(0, v.duration - 1)); v.onseeked = function () { v.onseeked = null; vGo(); }; v.currentTime = vAt; } else vGo(); };
       meta(c); paint();
     }
     /* 2.93 (H3): off air. No video; the screen shows the sign-off card, then the test pattern (tickOnce), and at 06:00
@@ -1179,9 +1192,9 @@
       if (lbg) { var bOn = !!(X.cur && !X.cur.off && !X.cur.it.ad && !idn && (Date.now() - X.tuneAt < BUG_MS + 1500 || Date.now() - X.bugFrom < BUG_MS)); var bid = X.cur ? String(X.cur.c.id) : "";
         if (bOn && lbg.getAttribute("data-ch") !== bid) { lbg.setAttribute("data-ch", bid); lbg.innerHTML = logoOf(X.cur.c).svg; } lbg.classList.toggle("on", bOn); }
       var u = $("hdUpNext");   /* NETWORK: UP NEXT in an episode's last 15 seconds, like a network bumper */
-      if (u && v && X.cur) { var left = (isFinite(v.duration) ? v.duration : X.cur.dur) - (v.currentTime || 0), nx = net(X.cur.c) && !X.cur.it.ad && left < 15 && left > .3 ? after(X.cur) : null;
+      if (u && v && X.cur) { var left = (isFinite(v.duration) ? v.duration : X.cur.dur) - (v.currentTime || 0), nx = net(X.cur.c) && !X.cur.it.ad && left < 15 && left > .3 ? next(X.cur) : null;   /* 2.105.3: next(), as the ident: after() landed back in this episode when its length settled while playing */
         if (nx && nx.brk) nx = pastBreak(nx);   /* before a break: what's on after it */
-        if (nx) { var b = u.querySelector("b"), nm = !nx.it.show ? line(label(nx.it)).toUpperCase() : nx.it.show === X.cur.it.show ? "MORE " + nx.it.show.toUpperCase() : nx.it.show.toUpperCase(); if (b.textContent !== nm) b.textContent = nm; }
+        if (nx) { var b = u.querySelector("b"), nl = label(nx.it), nm = !nx.it.show ? line(nl).toUpperCase() : nx.it.show === X.cur.it.show ? "MORE " + nx.it.show.toUpperCase() + (nl.t ? " · " + nl.t.toUpperCase() : "") : nx.it.show.toUpperCase(); if (b.textContent !== nm) b.textContent = nm; }
         u.hidden = !nx || !!idn; }
     }
     function status() {   /* the parts that change as lengths come in, without redrawing the page */

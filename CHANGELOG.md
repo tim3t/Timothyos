@@ -2,6 +2,11 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.105.3 · 2026-12-04
+- **HOLODECK's UP NEXT names what really comes next** (Timothy, 4 Dec: it often repeated the programme on screen). Lengths are kept to a tenth of a second, so about half of all videos are stored a little longer than they play, and "just after this one" landed back inside it. UP NEXT now steps past it as the ident screen already did; for more of the same show it adds the next episode ("MORE SHOW TWO · S1 E2").
+- **The next programme starts cleanly** (Timothy: a flash of a frame or two and some sound, then black, then the show). Each programme started from 0 and then jumped a second or more in, to where the channel's clock said (the last one had fallen behind while it buffered); Safari showed the opening, then black while the jump loaded from the NAS. Now a programme that follows another plays from its beginning while the channel is up to 10 seconds behind its clock (the next change past that catches up). When it must jump (tuning in mid-programme, or catching up), the screen stays dark and play waits until the video is in place.
+- No bridge update needed.
+
 ## 2.105.2 · 2026-12-04
 - **A priority you check off stays checked** (Timothy, 4 Dec: it went grey and struck through, toasted "Done. Marked Done in Notion.", then came back active). Your tap also refreshed the task list when it was over five minutes old, and that read could answer after Notion had confirmed the change but still carry the old status (it set off first, or Notion's search hadn't caught up yet), so it put the old state back on screen. A status you set now stays in force over any read for two minutes after Notion confirms it; reopening works the same way. ASK's task status changes too. Notion was always updated: only the screen was wrong.
 - No bridge update needed.
