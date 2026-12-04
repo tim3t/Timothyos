@@ -105,12 +105,18 @@ const plain = async (p, n) => { const c = await cells(p, n); return c.length >= 
     if (c.length >= 5 && c.every(x => x.what || x.live) && k === a) return c;   /* 2026-11-12: a block on now during its break names nothing (2.57: no credit in a break) */ if (Date.now() - t > ms) throw new Error('the guide never finished filling in: ' + k); a = k; await p.waitForTimeout(1000); } };
   g = await settled(2);
   assert.ok(g.length >= 5 && g.every(x => [12, 13, 15, 16].includes(mins(x.range))), 'every episode with its break: ' + JSON.stringify(g));
-  const later = g.map(x => x.range + ' ' + x.what);
+  const later = g;
 
   // from the clock: the same guide after a reload
   await p.reload(); await visual();
   await p.waitForFunction(() => ((document.getElementById('hdSum2') || {}).title || '').split('\n').length >= 6, null, { timeout: 15000 });
-  assert.deepStrictEqual((await settled(2)).map(x => x.range + ' ' + x.what), later);
+  // 2026-12-04: the block on now may reach its break between the two reads, and then names nothing (2.57); so every
+  // block's times must match, and its name wherever both reads name it (a nameless block is the one on now).
+  const again = await settled(2);
+  assert.deepStrictEqual(again.map(x => x.range), later.map(x => x.range), 'the same blocks after a reload');
+  again.forEach((x, i) => { const y = later[i];
+    if (x.what && y.what) assert.strictEqual(x.what, y.what, 'the same programme at ' + x.range);
+    else assert.ok((x.what || x.live) && (y.what || y.live), 'only the block on now goes nameless: ' + x.range); });
 
   // a length measured under 2.52.0 (kept with the episodes) moves to the commercials' own store
   const na = await p.evaluate(() => { const l = JSON.parse(localStorage.getItem('tos.hololen.v1')); l['/Video/Commercials/Older One.webm'] = { s: 5, z: 1 }; localStorage.setItem('tos.hololen.v1', JSON.stringify(l)); return Object.keys(JSON.parse(localStorage.getItem('tos.holoadlen.v1'))).length; });

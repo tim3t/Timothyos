@@ -7,6 +7,7 @@ A heading ending in **(needs bridge 1.N)** means that version's new features nee
 - **SYSTEMS → PREFERENCES → SOUNDS: OFF, QUIET or FULL.** QUIET (the default) plays them at half their level; picking QUIET or FULL plays a sample. Kept alike on both iPads by PROFILE SYNC (its new SOUNDS row) and kept in backups. COMPUTER finds it as "Sound effects".
 - They stay silent while anything else makes sound (the Lounge, HOLODECK, AUDIO, RESSIKAN, LISTENING POST, a voice reading the briefing or the Ship's Year), in Standby, and when the iPad's silent setting is on. The same sound never plays twice within 0.6 s; two different ones within 0.15 s take turns. The files (about 90 KB) ship in `sound/ui` and are kept offline with the Lounge's.
 - **The Bridge reads a vacuum every 2 minutes, as meant.** The read was due only once a full 120 seconds had passed, checked every 30 seconds, so a check a few milliseconds early skipped a whole read (150 seconds instead of 120). It now counts as due within 5 seconds. Found when GitHub's test run failed on the vacuum test; that test now also counts Home Assistant reads inside the page, so a busy test machine can't run its clock past a read in progress.
+- Tests: HOLODECK's commercial-break test compared the guide before and after a reload on the real clock; when the programme on now reached its break in between, its name blanked (as it should, 2.57) and the test failed. It now compares every block's times, and names wherever both reads show one.
 - No bridge update needed.
 
 ## 2.106.0 · 2026-12-04
