@@ -9,7 +9,7 @@ const { quiet, settled } = require('./lib/settle');
 const assert = require('assert');
 const fs = require('fs'), path = require('path'), os = require('os'), { spawn, execFileSync } = require('child_process');
 const R = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tos-upd-')), PORT = 8125, URL0 = 'http://localhost:' + PORT + '/';
-for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'version.json', 'css', 'js', 'icons', 'fonts', 'tools/bump_version.py', 'tools/build_app.py']) fs.cpSync(path.join(R, f), path.join(DIR, f), { recursive: true });
+for (const f of ['index.html', 'sw.js', 'manifest.webmanifest', 'version.json', 'css', 'js', 'icons', 'fonts', 'sound', 'tools/bump_version.py', 'tools/build_app.py']) fs.cpSync(path.join(R, f), path.join(DIR, f), { recursive: true });
 let stamp = Date.now() / 1000;
 const publish = v => {   // the test server dates files to the second: move them on, or a same-second change reads as "not modified"
   execFileSync('python3', [path.join(DIR, 'tools/bump_version.py'), v]);
@@ -55,7 +55,8 @@ const whole = p => p.evaluate(() => ({
     await p.waitForFunction(mmv => document.querySelector('.topbar span').textContent === 'TIMOTHYOS ' + mmv, mm, { timeout: 10000 });
     w = await whole(p);
     assert.ok(w.css && w.drawn && w.ctl && /Antonio/.test(w.font), v + ' came up whole: ' + JSON.stringify(w));
-    assert.deepStrictEqual(await p.evaluate(() => caches.keys()), ['tos-shell-' + v], 'only the new version cached');
+    assert.deepStrictEqual((await p.evaluate(() => caches.keys())).sort(), ['tos-shell-' + v, 'tos-sound-1'], 'only the new version cached, and the Lounge\'s sounds (2.106), kept across versions');
+    assert.strictEqual(await p.evaluate(() => caches.open('tos-sound-1').then(c => c.keys()).then(k => k.length)), 12, 'all twelve sound files');
     assert.ok(await p.evaluate(val => fetch('sw.js').then(r => r.text()).then(t => t.includes('"' + val + '"')), v));
     assert.ok(await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !r.waiting && !r.installing)), 'nothing left waiting');
   }

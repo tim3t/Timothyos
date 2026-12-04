@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.105.3";
+  var VERSION = "2.106.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -16975,7 +16975,8 @@
      sessions below. A session runs on the clock (Date.now), so a redraw, a sleep of the screen or a slow iPad never
      changes how long it was: the ring and the words are worked out from the time sat, each frame. The window is one
      element kept for the life of the app and moved into each redraw (as HOLODECK keeps its video), and a background
-     redraw leaves the page alone while a session runs. Sound is made here with Web Audio (no files, works offline);
+     redraw leaves the page alone while a session runs. Sound is made here with Web Audio (works offline); since 2.106
+     ENGINE HUM plays sound files that ship with the app (sound/lounge, made with ElevenLabs), the rest is synthesized;
      the bell is a low, soft tone (his note: the mockup's 528 Hz bell was jarring). Standby is held off and the screen
      kept awake while a session runs. Sessions go to Notion's Meditation through the bridge (1.55), one page each,
      through tos.loungeq.v1 until they land; a session of 5 minutes or more ticks MEDITATED in HABITS for its day.
@@ -17005,7 +17006,7 @@
     var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends", win: "sights", voice: "off" }, lsGet(LS_LOUNGE) || {});
     if (!VOICES[cfg.voice]) cfg.voice = "off";
     if (LENS.indexOf(cfg.len) < 0) cfg.len = 15; if (!BR[cfg.br]) cfg.br = "box"; if (!SND[cfg.snd]) cfg.snd = "hum"; if (!BELLS[cfg.bell]) cfg.bell = "ends"; if (!WINS[cfg.win]) cfg.win = "sights";
-    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, out: null, nodes: [], bowlT: 0, wake: null,
+    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, out: null, nodes: [], bowlT: 0, humT: [0, 0], humP: null, humAc: null, hum: null, humLast: 0, wake: null,
       data: lsGet(LS_LOUNGES), q: Array.isArray(lsGet(LS_LOUNGEQ)) ? lsGet(LS_LOUNGEQ) : [], err: null, inflight: false, flushing: false, retryT: 0, arm: null };
 
     function can() { return state.caps.indexOf("meditation") > -1; }
@@ -17294,15 +17295,88 @@
         });
       } catch (e) { /* no sound this time */ }
     }
-    function soundStart(kind) {
-      var a = audio(); if (!a || kind === "none") return;
+    /* ENGINE HUM (2.106): Timothy's pick from the listening page, "Deep Engine, gentle" (D2), made from ElevenLabs sound
+       effects (docs/notes/lounge.md). Three beds, two engine takes and an air vent, loop for as long as the sit lasts
+       with no timer to keep them going: each is cut to its own length with its end blended into its start, so the three
+       never line up the same way twice, and each drifts slowly in level. Over them, a soft low beep (single or double)
+       every 15 to 30 s and a watery bloop every 45 to 75 s, each at one of three pitches, somewhere left to right, never
+       within 6 s of another. The files carry their own levels, matched to the old hum's loudness. Without the files
+       (offline before they were ever fetched) it plays the old hum instead. */
+    var HUM = { dir: "sound/lounge/", beds: [["engine-a", 27.9, 1.5, .021], ["engine-b", 25.3, 3, .013], ["air", 23.7, 2.5, .017]],   /* file, loop seconds, drift dB, drift Hz */
+      beeps: 5, bloops: 4, XF: 2, BEEP: [15, 30], BLOOP: [45, 75], APART: 6, BEEP_RATE: [.6, .66, .72], BLOOP_RATE: [1, 1.12, 1.25] };
+    function humPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function humLoad(a) {
+      if (X.humP && X.humAc === a) return X.humP;
+      var names = HUM.beds.map(function (b) { return b[0]; }), i;
+      for (i = 1; i <= HUM.beeps; i++) names.push("beep-" + i);
+      for (i = 1; i <= HUM.bloops; i++) names.push("bloop-" + i);
+      X.humAc = a;
+      X.humP = Promise.all(names.map(function (n) {
+        return fetch(HUM.dir + n + ".mp3").then(function (r) { if (!r.ok) throw new Error(n + " " + r.status); return r.arrayBuffer(); })
+          .then(function (ab) { return new Promise(function (ok, no) { a.decodeAudioData(ab, ok, no); }); });   /* the callback form: older iPadOS has no promise */
+      })).then(function (bufs) {
+        var nb = HUM.beds.length;
+        return { beds: bufs.slice(0, nb).map(function (b, k) { return humLoop(a, b, HUM.beds[k][1]); }), beeps: bufs.slice(nb, nb + HUM.beeps), bloops: bufs.slice(nb + HUM.beeps) };
+      });
+      X.humP.catch(function () { X.humP = null; });   /* tried again next time */
+      return X.humP;
+    }
+    /* A bed that loops by itself: the decoder's silent lead-in and tail left off (MP3 adds them), cut to `secs`, and the
+       next XF seconds after the cut blended into its start, so the end runs on into the start with no seam. */
+    function humLoop(a, buf, secs) {
+      var sr = buf.sampleRate, d0 = buf.getChannelData(0), s = 0, e = d0.length, xf = Math.round(HUM.XF * sr);
+      while (s < 4096 && Math.abs(d0[s]) < 1e-4) s++;
+      while (e > d0.length - 4096 && Math.abs(d0[e - 1]) < 1e-4) e--;
+      var n = Math.min(Math.round(secs * sr), e - s - xf), out = a.createBuffer(buf.numberOfChannels, n, sr);
+      for (var c = 0; c < buf.numberOfChannels; c++) {
+        var d = buf.getChannelData(c), o = out.getChannelData(c);
+        for (var i = 0; i < n; i++) o[i] = i < xf ? d[s + i] * Math.sin(i / xf * Math.PI / 2) + d[s + n + i] * Math.cos(i / xf * Math.PI / 2) : d[s + i];
+      }
+      return out;
+    }
+    function humGo(a, out) {
+      humLoad(a).then(function (h) {
+        if (X.out !== out) return;   /* stopped, or another sound chosen, while the files came */
+        X.hum = h;
+        h.beds.forEach(function (buf, k) {
+          var b = HUM.beds[k], src = a.createBufferSource(), g = a.createGain(), l = a.createOscillator(), dg = a.createGain();
+          src.buffer = buf; src.loop = true; g.gain.value = 1; l.frequency.value = b[3]; dg.gain.value = Math.pow(10, b[2] / 20) - 1;
+          l.connect(dg); dg.connect(g.gain); src.connect(g); g.connect(out);
+          src.start(a.currentTime, Math.random() * buf.duration); l.start(); X.nodes.push(src, l);
+        });
+        X.humT = [setTimeout(function () { humBlip(0); }, 6000), setTimeout(function () { humBlip(1); }, (25 + Math.random() * 15) * 1000)];
+      }).catch(function () { if (X.out === out) humSynth(a, out); });
+    }
+    function humBlip(kind) {   /* 0 a beep, 1 a bloop */
+      var a = X.ac, h = X.hum, out = X.out; if (!a || !h || !out || !(X.run || X.obs)) return;
+      var since = (Date.now() - (X.humLast || 0)) / 1000;
+      if (since < HUM.APART) { X.humT[kind] = setTimeout(function () { humBlip(kind); }, (HUM.APART - since) * 1000 + 50); return; }
       try {
-        var out = a.createGain(); out.gain.setValueAtTime(0, a.currentTime); out.gain.linearRampToValueAtTime(1, a.currentTime + 4); out.connect(a.destination); X.out = out;
-        if (kind === "hum") [55, 82.5, 110.2].forEach(function (f, i) {
+        var src = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter(), last = f, pan = a.createStereoPanner ? a.createStereoPanner() : null;
+        src.buffer = humPick(kind ? h.bloops : h.beeps); src.playbackRate.value = humPick(kind ? HUM.BLOOP_RATE : HUM.BEEP_RATE);
+        f.type = "lowpass"; f.frequency.value = kind ? 6000 : 1600; f.Q.value = -3; src.connect(f);
+        if (!kind) { var f2 = a.createBiquadFilter(); f2.type = "lowpass"; f2.frequency.value = 1600; f2.Q.value = -3; f.connect(f2); last = f2; }   /* the beeps' buzzy upper harmonics off */
+        g.gain.value = Math.pow(10, (Math.random() * 4 - 3) / 20); last.connect(g);
+        if (pan) { pan.pan.value = (Math.random() * 2 - 1) * (kind ? .6 : .5); g.connect(pan); pan.connect(out); } else g.connect(out);
+        src.start(a.currentTime + .05); X.humLast = Date.now();
+      } catch (e) { /* a quiet moment instead */ }
+      var gap = kind ? HUM.BLOOP : HUM.BEEP;
+      X.humT[kind] = setTimeout(function () { humBlip(kind); }, (gap[0] + Math.random() * (gap[1] - gap[0])) * 1000);
+    }
+    function humSynth(a, out) {   /* the hum before 2.106: 55, 82.5 and 110.2 Hz with a slow wobble */
+      try {
+        [55, 82.5, 110.2].forEach(function (f, i) {
           var o = a.createOscillator(), gn = a.createGain(), l = a.createOscillator(), lfg = a.createGain();
           o.type = "sine"; o.frequency.value = f; gn.gain.value = [.06, .03, .018][i]; l.frequency.value = .05 + i * .03; lfg.gain.value = gn.gain.value * .6;
           l.connect(lfg); lfg.connect(gn.gain); o.connect(gn); gn.connect(out); o.start(); l.start(); X.nodes.push(o, l);
         });
+      } catch (e) { /* silence, then */ }
+    }
+    function soundStart(kind) {
+      var a = audio(); if (!a || kind === "none") return;
+      try {
+        var out = a.createGain(); out.gain.setValueAtTime(0, a.currentTime); out.gain.linearRampToValueAtTime(1, a.currentTime + 4); out.connect(a.destination); X.out = out;
+        if (kind === "hum") humGo(a, out);
         if (kind === "rain") {
           var len = a.sampleRate * 2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0), last = 0;
           for (var i = 0; i < len; i++) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3; }
@@ -17325,7 +17399,7 @@
       } catch (e) { /* silence, then */ }
     }
     function soundStop() {
-      clearTimeout(X.bowlT);
+      clearTimeout(X.bowlT); clearTimeout(X.humT[0]); clearTimeout(X.humT[1]);
       var a = X.ac, out = X.out, nodes = X.nodes; X.out = null; X.nodes = [];
       if (!a || !out) return;
       try { out.gain.cancelScheduledValues(a.currentTime); out.gain.setValueAtTime(out.gain.value, a.currentTime); out.gain.linearRampToValueAtTime(0, a.currentTime + 2); } catch (e) { /* gone already */ }

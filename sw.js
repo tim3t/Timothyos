@@ -1,12 +1,12 @@
 /* TimothyOS service worker: keeps the app shell available offline.
    Bump VERSION on every release so the iPad picks up new files. */
-var VERSION = "2.105.3";
+var VERSION = "2.106.0";
 var SHELL = "tos-shell-" + VERSION;
 var SHELL_FILES = [
   "./",
   "index.html",
-  "css/app.css?v=2.105.3",
-  "js/app.js?v=2.105.3",
+  "css/app.css?v=2.106.0",
+  "js/app.js?v=2.106.0",
   "manifest.webmanifest",
   "js/vendor/satellite.min.js",
   "js/vendor/astronomy.min.js",
@@ -25,6 +25,24 @@ var SHELL_FILES = [
   "fonts/monoton-latin-400-normal.woff2",
   "fonts/playfair-display-latin-800-normal.woff2"
 ];
+/* 2.106: OBSERVATION LOUNGE's ENGINE HUM, kept in a cache of its own that outlives app versions, so the 1.5 MB comes
+   once rather than with every update. Change SOUND's number when these files change. Best effort: a sound file that
+   fails to arrive never stops an update installing (the Lounge then plays its old, synthesized hum). */
+var SOUND = "tos-sound-1";
+var SOUND_FILES = [
+  "sound/lounge/engine-a.mp3",
+  "sound/lounge/engine-b.mp3",
+  "sound/lounge/air.mp3",
+  "sound/lounge/beep-1.mp3",
+  "sound/lounge/beep-2.mp3",
+  "sound/lounge/beep-3.mp3",
+  "sound/lounge/beep-4.mp3",
+  "sound/lounge/beep-5.mp3",
+  "sound/lounge/bloop-1.mp3",
+  "sound/lounge/bloop-2.mp3",
+  "sound/lounge/bloop-3.mp3",
+  "sound/lounge/bloop-4.mp3"
+];
 
 /* A new version installs, then waits (2.43.2). It used to take over at once (skipWaiting on install), which could
    happen while the page was reloading on UPDATE READY: the old worker was retired with the page's script and style
@@ -32,7 +50,12 @@ var SHELL_FILES = [
    app asks the waiting version to take over and reloads only once it has (or the app is closed and reopened).
    Files are fetched past the browser's HTTP cache so a new version never stores an old copy. */
 self.addEventListener("install", function (event) {
-  event.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(SHELL_FILES.map(function (u) { return new Request(u, { cache: "reload" }); })); }));
+  event.waitUntil(Promise.all([
+    caches.open(SHELL).then(function (c) { return c.addAll(SHELL_FILES.map(function (u) { return new Request(u, { cache: "reload" }); })); }),
+    caches.open(SOUND).then(function (c) {
+      return Promise.all(SOUND_FILES.map(function (u) { return c.match(u).then(function (hit) { return hit || c.add(new Request(u, { cache: "reload" })); }).catch(function () { /* fetched by the Lounge when it needs it */ }); }));
+    }).catch(function () { /* no sound cache: the Lounge fetches the files itself */ })
+  ]));
 });
 
 self.addEventListener("message", function (event) {
@@ -42,7 +65,7 @@ self.addEventListener("message", function (event) {
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== SHELL; }).map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) { return k !== SHELL && k !== SOUND; }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });

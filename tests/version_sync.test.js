@@ -24,4 +24,6 @@ shell.forEach(u => {
   assert.ok(fs.existsSync(path.join(R, file)), 'sw.js caches ' + file + ', which must exist');
   if (q) assert.strictEqual(q, 'v=' + ver, file + ' is cached at this version');
 });
+const sound = JSON.parse(sw.match(/var SOUND_FILES = (\[[\s\S]*?\]);/)[1]);
+for (const file of sound) assert.ok(fs.existsSync(path.join(R, file)), 'sw.js keeps ' + file + ' for the Lounge, which must exist');
 console.log('APP ' + ver + ' IN STEP: app.js, sw.js, index.html, version.json; ' + (shell.length - 1) + ' offline files present');

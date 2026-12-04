@@ -21,6 +21,14 @@ const D = __dirname + '/out/', B = 'http://127.0.0.1:8093';
     await p.click('.cand:not(.isdone):not([aria-pressed="true"]) >> nth=0'); await p.click('#planSave');
     await until(async () => (await p.locator('.prio:not(.done)').count()) > 0, 10000, 'an open priority on the Bridge');
   }
+  // Requests to the bridge still out. A clock jump while one is out is the app's 45 s limit passing: it gives up on it
+  // ("app paused"), as it should after a sleep, and the read the step waited for never lands (seen on a busy machine,
+  // 4 Dec). So a step lets any read out come back before it jumps.
+  let out = 0;
+  p.on('request', q => { if (q.url().startsWith(B)) out++; });
+  const back = q => { if (q.url().startsWith(B)) out--; };
+  p.on('requestfinished', back); p.on('requestfailed', back);
+  const idle = () => until(async () => out === 0, 10000, 'no bridge request out');
   const id = await p.locator('.prio:not(.done)').first().getAttribute('data-task');
   const row = '.prio[data-task="' + id + '"]';
 
@@ -53,9 +61,9 @@ const D = __dirname + '/out/', B = 'http://127.0.0.1:8093';
   lagged = null;   // Notion catches up
 
   // ---- 2: reopen it while a read (begun before the tap) is still out; it answers after the write, saying Done
-  await p.clock.fastForward(3 * 60000);
+  await idle(); await p.clock.fastForward(3 * 60000);
   assert.strictEqual(await p.locator(row + '.done').count(), 1, 'still done once Notion caught up and the hold ended');
-  const r0 = reads; arm(); lagged = '✅ Done';
+  await idle(); const r0 = reads; arm(); lagged = '✅ Done';
   await p.clock.fastForward(3 * 60000);
   await until(async () => reads > r0, 10000, 'a read out before the tap');
   await p.click(row);
@@ -66,8 +74,8 @@ const D = __dirname + '/out/', B = 'http://127.0.0.1:8093';
 
   // ---- 3: the hold ends: six minutes on, a read that says Done (as if changed in Notion itself) is believed
   gate = Promise.resolve(); lagged = '✅ Done';
-  await p.clock.fastForward(6 * 60000);
-  await p.clock.fastForward(60000);   // the Bridge's own refresh reads the list again
+  await idle(); await p.clock.fastForward(6 * 60000);
+  await idle(); await p.clock.fastForward(60000);   // the Bridge's own refresh reads the list again
   await until(async () => (await p.locator(row + '.done').count()) === 1, 10000, 'Notion\'s own change shown once the hold is over');
   await p.unroute(B + '/**');   // the simulated bridge itself still has it open, as the lane found it
   console.log('errors', errs); await b.close();

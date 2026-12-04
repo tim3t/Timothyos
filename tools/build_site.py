@@ -15,7 +15,7 @@ import json, os, re, shutil, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # What the app is made of. Folders are copied whole; js is listed by hand so js/src (the split sources) stays out.
-PARTS = ["index.html", "sw.js", "manifest.webmanifest", "version.json", ".nojekyll", "css", "fonts", "icons", "js/app.js", "js/vendor"]
+PARTS = ["index.html", "sw.js", "manifest.webmanifest", "version.json", ".nojekyll", "css", "fonts", "icons", "js/app.js", "js/vendor", "sound"]
 
 
 def build(out):
@@ -40,6 +40,8 @@ def needed():
     if not sw:
         raise SystemExit("build_site: SHELL_FILES not found in sw.js")
     want = set(re.findall(r'"([^"]+)"', sw.group(1)))
+    snd = re.search(r"SOUND_FILES\s*=\s*\[(.*?)\]", read("sw.js"), re.S)
+    want |= set(re.findall(r'"([^"]+)"', snd.group(1))) if snd else set()
     want |= set(re.findall(r'(?:src|href)="([^"#:]+)"', read("index.html")))
     want |= {i["src"] for i in json.loads(read("manifest.webmanifest")).get("icons", [])}
     want |= {"version.json", "js/app.js", "css/app.css"}

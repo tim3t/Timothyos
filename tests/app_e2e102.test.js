@@ -23,6 +23,8 @@ const med = q => fetch(B + '&action=medmode&' + q).then(r => r.json());
     let a = 20261202; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };   // mulberry32
     window.__osc = []; const st = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function () { window.__osc.push(this.frequency.value); return st.apply(this, arguments); };
+    window.__beds = []; const bs = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function () { if (this.loop) window.__beds.push(this.buffer.duration); return bs.apply(this, arguments); };
   });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.clock.install({ time: T0 });
@@ -51,7 +53,7 @@ const med = q => fetch(B + '&action=medmode&' + q).then(r => r.json());
   assert.strictEqual(await txt(p, '#obCue'), '', 'no READY');
   await new Promise(r => setTimeout(r, 1500));   // the fade runs on real time
   assert.deepStrictEqual(await p.$$eval('#obRing, #obCue, .ob-hud, .ob-bar, .ob-tl', es => es.map(e => getComputedStyle(e).opacity)), ['0', '0', '0', '0', '0'], 'ring, words, clock, bar and buttons all gone');
-  assert.ok((await p.evaluate(() => window.__osc.slice())).some(f => Math.abs(f - 55) < .01), 'ENGINE HUM playing');
+  await until(async () => (await p.evaluate(() => window.__beds.length)) === 3, 10000, 'ENGINE HUM playing: its three beds (2.106)');
   assert.strictEqual(await txt(p, '#title'), 'OBSERVATION LOUNGE');
   assert.ok((await txt(p, '#eyebrow')).includes('OBSERVING'), await txt(p, '#eyebrow'));
   assert.ok((await txt(p, '.ob-set')).includes('STOP OBSERVING'));
@@ -95,6 +97,9 @@ const med = q => fetch(B + '&action=medmode&' + q).then(r => r.json());
   await p.click('[data-obset="win"][data-v="stars"]');
   assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('tos.lounge.v1')).win), 'stars');
   for (let i = 0; i < 8; i++) { await jump(16 * 60000); assert.strictEqual(await sight(), '', 'stars only'); }
+  // Two idle hours with nothing held: Standby is right to come on once its 15 s check runs, and the page clock also
+  // moves with real time, so on a busy machine it has (2.106: it covered the chip below). Wake it, as Timothy would.
+  if (await p.isVisible('#standby')) { await p.keyboard.press('Space'); await run(500); }
   await p.click('[data-obset="win"][data-v="sights"]');
 
   // ---- COMPUTER "observe"; leaving the station stops it

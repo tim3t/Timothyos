@@ -43,6 +43,7 @@ Personal, LCARS-inspired life dashboard for Timothy, installed as a home-screen 
 ```
 iPad app (static, GitHub Pages: https://tim3t.github.io/Timothyos/)
   index.html · css/app.css · js/app.js (one IIFE, built from js/src/ by tools/build_app.py since 2.73.1) · sw.js (offline shell)
+  · sound/lounge (the Lounge's ENGINE HUM files, 2.106, cached apart as tos-sound-N)
   │ HTTPS: POST text/plain JSON {key, action, …} for reads and writes (2.58, bridge 1.38; the key never in a URL)
   ▼
 Google Apps Script "bridge" (apps-script/Code.gs, runs as Timothy's personal Google account)
@@ -68,7 +69,7 @@ iPad app, directly (no bridge): Open-Meteo (weather), Open Library (book search)
 On the NAS, run by hand: tools/ia_fetch.py (public access TV from archive.org into a HOLODECK folder).
 ```
 
-Current versions: **app 2.105.3**, **bridge 1.58.0** (release checklist step 2 keeps this line current).
+Current versions: **app 2.106.0**, **bridge 1.58.0** (release checklist step 2 keeps this line current).
 
 ## Rules
 

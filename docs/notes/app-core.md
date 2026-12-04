@@ -25,6 +25,7 @@ Timothy: "the last 30 calls list moves quickly and if failures occur they disapp
 **Service worker updates** (2.43.2): `sw.js` no longer calls `skipWaiting()` on install (a new version taking over mid-reload left a header over a black screen or unstyled HTML on the iPad); it installs (`cache: "reload"` requests, past the HTTP cache) and waits. UPDATE READY posts `"skipWaiting"` to the waiting worker (after `reg.update()`, retried once, and waiting for `installed`), reloads on `controllerchange`, 15 s at most. Closing and reopening the app activates it too. Keep it this way; `app_e2e54` publishes two versions to a copy of the app on :8125 and checks each comes up whole. Since 2.50 a navigation answered with an error (a host 500 or 404) falls back to the cached app page instead of showing or caching the error; only same-origin GETs are cached (`app_e2e54` runs a server that can be told to fail).
 
 - `sw.js` caches only the app's own page as the offline copy; other pages on the site pass through.
+- **A second cache, `tos-sound-1` (2.106):** the OBSERVATION LOUNGE's sound files (`SOUND_FILES`), kept across versions (`activate` deletes every cache but `SHELL` and `SOUND`), each fetched at install only if it isn't there yet, and best effort, so a missing file never stops an update. Bump the number when the files change.
 
 ## The deep store (app 2.85, A4)
 

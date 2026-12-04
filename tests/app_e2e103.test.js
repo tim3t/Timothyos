@@ -19,6 +19,7 @@ const med = q => fetch(B + '&action=medmode&' + q).then(r => r.json());
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 1180, height: 900 }, timezoneId: 'America/Chicago', serviceWorkers: 'block' });
   await lane(ctx);
+  await ctx.route('**/sound/lounge/**', r => r.fulfill({ status: 404, body: '' }));   // 2.106: the old hum, so only the guide's clips are buffers here
   await ctx.addInitScript(() => {   // every voice clip started: how far ahead of the audio clock, and how long; and each stop
     window.__vs = []; window.__stops = 0;
     const st = AudioBufferSourceNode.prototype.start, sp = AudioBufferSourceNode.prototype.stop;
