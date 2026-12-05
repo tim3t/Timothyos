@@ -34,7 +34,7 @@
     var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends", win: "sights", voice: "off" }, lsGet(LS_LOUNGE) || {});
     if (!VOICES[cfg.voice]) cfg.voice = "off";
     if (LENS.indexOf(cfg.len) < 0) cfg.len = 15; if (!BR[cfg.br]) cfg.br = "box"; if (!SND[cfg.snd]) cfg.snd = "hum"; if (!BELLS[cfg.bell]) cfg.bell = "ends"; if (!WINS[cfg.win]) cfg.win = "sights";
-    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, acT: 0, out: null, nodes: [], bowlT: 0, humT: [0, 0], humP: null, humAc: null, hum: null, humLast: 0, wake: null,
+    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, acT: 0, out: null, nodes: [], bowlT: 0, humT: [0, 0], humP: null, hum: null, humLast: 0, wake: null,
       data: lsGet(LS_LOUNGES), q: Array.isArray(lsGet(LS_LOUNGEQ)) ? lsGet(LS_LOUNGEQ) : [], err: null, inflight: false, flushing: false, retryT: 0, arm: null };
 
     function can() { return state.caps.indexOf("meditation") > -1; }
@@ -313,7 +313,7 @@
         return X.ac;
       } catch (e) { return null; }
     }
-    function acClose() { var a = X.ac; X.ac = null; X.vg = null; X.humP = null; X.humAc = null; X.hum = null; axDrop(a); }
+    function acClose() { var a = X.ac; X.ac = null; X.vg = null; axDrop(a); }
     function acDone() {   /* the sit or OBSERVE is over: the engine closes after the closing bell's 7 s, unless another began */
       clearTimeout(X.acT);
       X.acT = setTimeout(function () { if (!X.run && !X.obs) { acClose(); sfx.renew(); } }, 9000);
@@ -342,11 +342,10 @@
       beeps: 5, bloops: 4, XF: 2, BEEP: [15, 30], BLOOP: [45, 75], APART: 6, BEEP_RATE: [.6, .66, .72], BLOOP_RATE: [1, 1.12, 1.25] };
     function humPick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
     function humLoad(a) {
-      if (X.humP && X.humAc === a) return X.humP;
+      if (X.humP) return X.humP;   /* 2.108.1: decoded once and kept; an AudioBuffer plays in any context, so each sit's fresh one uses them */
       var names = HUM.beds.map(function (b) { return b[0]; }), i;
       for (i = 1; i <= HUM.beeps; i++) names.push("beep-" + i);
       for (i = 1; i <= HUM.bloops; i++) names.push("bloop-" + i);
-      X.humAc = a;
       X.humP = Promise.all(names.map(function (n) {
         return fetch(HUM.dir + n + ".mp3").then(function (r) { if (!r.ok) throw new Error(n + " " + r.status); return r.arrayBuffer(); })
           .then(function (ab) { return new Promise(function (ok, no) { a.decodeAudioData(ab, ok, no); }); });   /* the callback form: older iPadOS has no promise */

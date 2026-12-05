@@ -302,7 +302,7 @@ const vid = p => p.evaluate(() => { const v = document.getElementById('hdVideo')
   // ---- 2.47: ◇ ARCH, AUDIO (STORAGE's screen) and its radio band; one at a time
   await p.click('[data-hd="tune"]'); await p.waitForFunction(() => { const v = document.getElementById('hdVideo'); return v && v.getAttribute('src'); });
   await p.click('[data-hdgo="arch"]'); await p.waitForSelector('.hd-arch');
-  assert.ok(!(await vid(p)).src.includes('/Video/'), 'the arch turns the TV off');
+  const va = await vid(p); assert.ok(!va || !va.src.includes('/Video/'), 'the arch turns the TV off (2.108.1: with LEVEL on, its video element is dropped)');
   assert.ok((await txt(p, '[data-hdprog="visual"]')).includes('CH 1 Mystery Hour'));
   await p.evaluate(r => fetch(r + '/__mkdir?d=' + encodeURIComponent('/Radio Plays')), R);   /* a share added to the relay mid-session (2.48.3) */
   await p.click('[data-hdprog="audio"]'); await p.waitForSelector('.nas-band');
@@ -331,7 +331,7 @@ const vid = p => p.evaluate(() => { const v = document.getElementById('hdVideo')
   // ---- leaving: off (no Picture in Picture here); coming back: TUNE IN again, later in the broadcast
   await p.click('[data-hd="tune"]'); await p.waitForFunction(() => { const v = document.getElementById('hdVideo'); return v && v.getAttribute('src'); });
   await p.click('.elbow'); await p.waitForSelector('.ov-cond');
-  const off = await vid(p); assert.ok(off.paused && !off.src.includes('/Video/'), 'off after leaving: ' + JSON.stringify(off));
+  const off = await vid(p); assert.ok(!off || (off.paused && !off.src.includes('/Video/')), 'off after leaving: ' + JSON.stringify(off));
   await p.click('#allBtn'); await p.click('[data-station="holodeck"]'); await visual(p); await p.waitForSelector('.hd-tune:not([disabled])');
 
   // ---- AUDIO (STORAGE) leaves /Video to VISUAL
