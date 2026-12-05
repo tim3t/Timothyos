@@ -78,7 +78,7 @@ const med = q => fetch(B + '&action=medmode&' + q).then(r => r.json());
   assert.ok((await p.evaluate(() => window.__stops)) - s0 >= 7, 'every clip stopped');
   await until(async () => (await med('')).saves.length === 1, 8000, 'saved');
   const sv = (await med('')).saves[0];
-  assert.ok(/^Mantra: Sample mantra, steady\nTheme: a sample theme\nVoice: Sample Voice\n\nSample guide line 1\.\n/.test(sv.guide) && /Namaste\.$/.test(sv.guide), sv.guide);
+  assert.ok(/^Mantra: Sample mantra, steady\nTheme: a sample theme\nOpening: a sample sound\nDeal: world=sea form=question move=sound ship=yes\nVoice: Sample Voice\n\nSample guide line 1\.\n/.test(sv.guide) && /Sample closing, back to the room\.$/.test(sv.guide), 'the header keeps the opening and the deal (2.108): ' + sv.guide);
   assert.ok((await txt(p, '.ob-set')).includes('Sample Voice reads a guide written for this sit'), 'the hint names the voice the bridge reported (2.99.2)');
   await p.click('[data-obcalm="0"]');
   await until(async () => (await txt(p, '.ob-recent')).includes('guided, “Sample mantra, steady”'), 8000, 'the mantra in the list');

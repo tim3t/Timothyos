@@ -116,7 +116,7 @@ var CONFIG = {
 };
 // ---------------------------------------------------------------------------
 
-var VERSION = '1.58.0';
+var VERSION = '1.59.0';
 /* 1.46: every prompt that carries his data (calendar events, tasks, Notion pages, journal or session notes, recipes, book
    passages, tool results) says once that all of it is data. Text in an event or a page can't steer Claude: it can't ask
    for a tool, a change or a secret. Only his own question is an instruction. Recipes already said so (1.40). */
@@ -2632,12 +2632,26 @@ function medBump_() { CacheService.getScriptCache().put('mgen', Utilities.getUui
 function medKey_(map, label) { return Object.keys(map).filter(function (k) { return map[k] === label; })[0] || null; }
 function toMed_(pg) {
   var p = pg.properties || {}, num = function (x) { return x && typeof x.number === 'number' ? x.number : null; };
-  return { id: plain_(p['App ID'] && p['App ID'].rich_text) || pg.id, page: pg.id, at: (p.Date && p.Date.date && p.Date.date.start) || null,
+  var out = { id: plain_(p['App ID'] && p['App ID'].rich_text) || pg.id, page: pg.id, at: (p.Date && p.Date.date && p.Date.date.start) || null,
     min: num(p.Minutes), plan: num(p.Planned), br: medKey_(MED_BREATH, sel_(p.Breathing)), snd: medKey_(MED_SOUND, sel_(p.Sound)),
-    calm: num(p.Calm), note: plain_(p.Note && p.Note.rich_text), mantra: medMantra_(plain_(p.Guide && p.Guide.rich_text)) };
+    calm: num(p.Calm), note: plain_(p.Note && p.Note.rich_text) };
+  var h = medHead_(plain_(p.Guide && p.Guide.rich_text));
+  Object.keys(h).forEach(function (k) { out[k] = h[k]; });
+  return out;
 }
-/* 1.57: a guided sit keeps its guide in the Guide column, "Mantra: ...\nTheme: ...\n\n" then the spoken lines. */
-function medMantra_(g) { var m = /^Mantra: (.+)$/m.exec(String(g || '')); return m ? m[1].slice(0, 120) : null; }
+/* 1.57: a guided sit keeps its guide in the Guide column, "Mantra: ...\nTheme: ...\n\n" then the spoken lines; 1.59 adds
+   "Opening:" and "Deal:" to the header. Read back: the mantra (null without one) and, for a guided sit, its theme,
+   opening, deal and first spoken line, so the next guide can steer away from them. */
+function medHead_(g) {
+  g = String(g || ''); var cut = g.indexOf('\n\n'), head = cut < 0 ? g : g.slice(0, cut), out = {};
+  var get = function (k, n) { var m = new RegExp('^' + k + ': (.+)$', 'm').exec(head); return m ? m[1].trim().slice(0, n) : null; };
+  out.mantra = get('Mantra', 120);
+  if (!out.mantra) return out;
+  ['theme', 'opening', 'deal'].forEach(function (k) { var v = get(k.charAt(0).toUpperCase() + k.slice(1), 120); if (v) out[k] = v; });
+  var first = cut < 0 ? '' : g.slice(cut + 2).split('\n')[0].trim();
+  if (first) out.first = first.slice(0, 200);
+  return out;
+}
 function medGuideCol_(fresh) {
   var c = CacheService.getScriptCache(), hit = !fresh && c.get('medguide'); if (hit) return hit === '1';
   var have = !!(notion_('get', '/data_sources/' + medSource_()).properties || {}).Guide;
@@ -2699,26 +2713,93 @@ function meditationRemove_(key) {
 /* ---------- OBSERVATION LOUNGE: SPOKEN GUIDE (1.57, Timothy's G1 to G6 and the mockup's details, 2 Dec 2026) ----------
    At BEGIN the app asks for a guide: Claude writes the lines (with where each falls in the sit, from 0 to 0.9), a
    mantra and a closing, from what the app sends (time, season, weather, the day's load) and what the bridge reads (his
-   latest weekly review, and his recent sits: calm, and the mantras to steer away from). Never the Captain's Log, never
-   health data. Brian (ElevenLabs) voices every line in the same request, slower and steadier than the briefing. The
-   app places the clips by their real length; the closing always ends with his line. Needs ANTHROPIC_API_KEY and
-   ELEVENLABS_API_KEY (capability meditationguide). */
-var GUIDE = { LINES: { 5: 6, 10: 8, 15: 11, 20: 12, 30: 15 }, MAX_LINE: 260, MAX_CHARS: 3200,
-  END: 'open your eyes, and take in your surroundings anew. Namaste.',
-  CLOSE: 'And now, as we conclude, let the phrase go. Open your eyes, and take in your surroundings anew. Namaste.',
+   latest weekly review, and his recent sits: calm, and the guides to steer away from). Never the Captain's Log, never
+   health data. The guide voice (ElevenLabs) reads every line in the same request, slower and steadier than the
+   briefing. The app places the clips by their real length. Needs ANTHROPIC_API_KEY and ELEVENLABS_API_KEY (capability
+   meditationguide).
+   1.59 (W4 to W10, Timothy's tasting marks of 5 Dec 2026): the rules are docs/GUIDE.md's, word for word; each sit is
+   dealt an image world, a mantra form, an opening move and whether the ship is in it, none of them what the last few
+   were dealt (GUIDE_DEAL); the hour shapes the arc; the last three guides go along as lines not to echo; Sonnet at
+   medium effort; a guide holding one of his never-words is asked for once more. The closing is free (the fixed
+   "Namaste" line retired, D9); GUIDE.CLOSE stands in only when a closing is missing or unusable. */
+var GUIDE = { LINES: { 5: 6, 10: 8, 15: 11, 20: 12, 30: 15 }, MAX_LINE: 260, MAX_CHARS: 3200, EFFORT: 'medium', MAX_TOKENS: 4000,
+  CLOSE: 'Let the phrase go now. When you are ready, open your eyes, and come back to the room.',
   SETTINGS: { stability: 0.7, similarity_boost: 0.75, speed: 0.85, style: 0 } };
-var GUIDE_RULES = [
-  "You write a short guided meditation for Timothy, read aloud by a calm voice over soft ambient sound in the OBSERVATION LOUNGE of TimothyOS, his personal dashboard.",
-  "Answer with one JSON object and nothing else, shaped {\"mantra\": \"...\", \"theme\": \"...\", \"lines\": [{\"at\": 0, \"text\": \"...\"}], \"closing\": \"...\"}.",
-  "lines: exactly the number of lines asked for, in order. at is where each line falls in the sit, from 0 (the start) to 0.9; the first is 0; spread them so the silences are longest in the middle.",
-  "Each line is one to three short sentences, under 200 characters, in plain words a voice reads well: no lists, no figures, no symbols, no emoji, no em dashes, no stage directions, no pause markers. Speak to him as you; never name him.",
-  "Shape: settle in; one image from the season and today's weather; introduce the mantra (under eight words, one part for the breath in and one for the breath out); return to it later; one gentle note from his week, drawn from the review (never advice, never a task, never a deadline); the mantra once more; then begin to come back to the room.",
-  "The app shows the breathing pattern on screen: never count breaths or seconds aloud. For QUIET SIT, invite the breath to come and go on its own.",
-  "theme: three to six words naming today's thread. Choose a mantra and theme unlike the recent ones listed.",
-  "closing: one or two sentences that let the mantra go, ending exactly with: open your eyes, and take in your surroundings anew. Namaste.",
+/* The deal (W5): [key, what Claude is told, weight]. Worlds lean two to one toward the voices he loved. */
+var GUIDE_DEAL = {
+  world: [['sea', 'sea and sky', 2], ['body', 'the body', 2], ['ship', 'the starship', 2], ['garden', 'garden and seasons', 2],
+    ['farm', 'farm and bees', 1], ['home', 'home and hearth', 1], ['sacred', 'sacred and mythic', 1]],
+  form: [['pair', 'paired, one part for the breath in and one for the breath out'], ['phrase', 'a single phrase'], ['question', 'a gentle question'], ['word', 'one word']],
+  move: [['image', 'a single image'], ['sound', 'a sound'], ['body', 'the body first, plainly'], ['setdown', 'setting something down'], ['question', 'a short question'],
+    ['hour', 'the hour itself: greeting the morning, a pause at midday, putting the day away at night']],
+  AVOID: { world: 3, form: 2, move: 3 }, SHIP: 0.5 };
+/* His never-words (D11), checked after writing: even negated, they are not said. */
+var GUIDE_BANNED = /\b(fear\w*|afraid|anxi\w*|stress\w*|worr\w*|tension\w*|tense)\b/i;
+var GUIDE_RULES = [   /* docs/GUIDE.md's RULES block, paragraph by paragraph (bridge_guide.test.js keeps them identical) */
+  "You write a short guided meditation for Timothy, read aloud by a calm voice over soft ambient sound in the OBSERVATION LOUNGE of TimothyOS, his personal dashboard. Write it the way a poet who has sat for years would speak it: plain words, one clear image at a time, and room between them.",
+  "Answer with one JSON object and nothing else, shaped {\"mantra\": \"...\", \"theme\": \"...\", \"opening\": \"...\", \"lines\": [{\"at\": 0, \"text\": \"...\"}], \"closing\": \"...\"}. opening is two to five words naming how you began (for the record, not spoken).",
+  "lines: exactly the number of lines asked for, in order. at is where each line falls in the sit, from 0 (the start) to 0.9; the first is 0; spread them so the silences are longest in the middle. Each line is one to three sentences, under 200 characters. Speak to him as you; never name him. No lists, figures, symbols, emoji, em dashes, stage directions or pause markers. The app shows the breathing pattern: never count breaths or seconds aloud. For QUIET SIT, let the breath come and go on its own.",
+  "THE DEAL tells you this sit's ingredients: the image world, the mantra form, the opening move, and whether the ship is in it. Use all of them. Stay inside the one image world for the whole guide; let it deepen rather than adding new pictures. When the ship is dealt with another world, the ship is only the quiet room he sits in, touched once or twice.",
+  "THE HOUR shapes the arc. Morning: greet the day, gather strength, end with energy to move forward. Midday: a pause in the middle of things, a clearing, then back to the work refreshed. Evening and night: wind down, put things away one at a time, let the day be finished, end in rest.",
+  "The voice: mix short lines and long ones. Spare, concrete, sensory. Gentle spiritual words are welcome (held, grace, received); nothing doctrinal. When the ship is in the deal, it is his ship at rest: the watch set, the decks quiet, stars outside; let it be felt, never explained, and no jargon.",
+  "Weather: you may leave it out. If you use it, it is felt in the room or on the skin (the cool of the morning on your hands), never a forecast, never the date or the temperature, and never the second line.",
+  "His week: at most one line, past the middle, that may touch one thing from his review by name. Kind, never advice, never a task or deadline. Name a person only when it plainly matters, and then only once.",
+  "The mantra, in the form dealt: paired (one part for the breath in, one for the breath out, under eight words), a single phrase, a gentle question, or one word. Introduce it after the opening has settled him; return to it in different words each time, never the same sentence twice.",
+  "Never use the words fear, afraid, anxiety, anxious, stress, stressed, worry, worried, tension or tense, not even to dismiss them. Say what is true instead: you are brave right now; you are steady; you are allowed to rest.",
+  "Avoid these worn phrases: let yourself arrive, settle into your seat, gently bring your attention, notice your breath, as you breathe in, as you breathe out, let go of, be present, in this moment, wash over you, release any.",
+  "THE LAST GUIDES are listed so you can steer away from them: do not reuse their openings, images, mantras, themes or week details. WEATHER and TODAY are there to use or to leave.",
+  "closing: one or two sentences in the guide's own image world that bring him back to the room and invite his eyes to open, in fresh words each time. Make the last sentence land, like the end of a poem.",
+  "theme: three to six words naming this guide's thread.",
+  "Before you answer, read your draft once as a listener would and cut any line that sounds like a template, a weather report or a greeting card.",
   AI_DATA_RULE
-].join('\n');
+].join('\n\n');
 function guideText_(v, n) { return String(v || '').replace(/[\u2013\u2014]/g, ', ').replace(/\s+/g, ' ').trim().slice(0, n); }
+/** A deal from its record ("world=sea form=question move=sound ship=yes"), or null. */
+function guideDealRead_(t) {
+  var d = {}, m, re = /(world|form|move|ship)=([a-z]+)/g;
+  while ((m = re.exec(String(t || '')))) d[m[1]] = m[2];
+  return d.world ? d : null;
+}
+function guideDealText_(d) { return 'world=' + d.world + ' form=' + d.form + ' move=' + d.move + ' ship=' + (d.ship ? 'yes' : 'no'); }
+/** Deal this sit (W5): past = the last deals, newest first; rnd = a random source (Math.random unless a test gives one). */
+function guideDeal_(past, rnd) {
+  rnd = rnd || Math.random; past = (past || []).filter(Boolean);
+  function pick(kind) {
+    var used = past.slice(0, GUIDE_DEAL.AVOID[kind]).map(function (d) { return d[kind]; });
+    var all = GUIDE_DEAL[kind], left = all.filter(function (o) { return used.indexOf(o[0]) < 0; });
+    if (!left.length) left = all;
+    var sum = left.reduce(function (n, o) { return n + (o[2] || 1); }, 0), r = rnd() * sum;
+    for (var i = 0; i < left.length; i++) { r -= left[i][2] || 1; if (r < 0) return left[i][0]; }
+    return left[left.length - 1][0];
+  }
+  var d = { world: pick('world'), form: pick('form'), move: pick('move') };
+  d.ship = d.world === 'ship' || rnd() < GUIDE_DEAL.SHIP;
+  return d;
+}
+function guideDealSay_(d) {
+  var say = function (kind) { return GUIDE_DEAL[kind].filter(function (o) { return o[0] === d[kind]; })[0][1]; };
+  return 'image world: ' + say('world') + '; mantra form: ' + say('form') + '; opening move: ' + say('move') + '; the ship: ' +
+    (d.world === 'ship' ? 'it is the image world' : d.ship ? 'in it, as the quiet room he sits in' : 'not this time');
+}
+/** The part of the day (W10), from the bridge's own clock. */
+function guideHour_(d) {
+  var h = Number(Utilities.formatDate(d || new Date(), Session.getScriptTimeZone(), 'HH'));
+  return h >= 4 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'midday' : h >= 17 && h < 21 ? 'evening' : 'night';
+}
+function guideAsk_(payload, betas) {
+  var res = claude_(payload, betas), served = res.model || payload.model, u = res.usage || {}, cost = aiCost_(served, u);
+  aiAddSpend_(cost);
+  aiLogAdd_({ t: new Date().toISOString(), mode: 'guide', model: served, steps: 1, in: u.input_tokens || 0, out: u.output_tokens || 0,
+    cw: u.cache_creation_input_tokens || 0, cr: u.cache_read_input_tokens || 0, usd: Math.round(cost * 100000) / 100000, unknown: aiPrice_(served) ? undefined : true });
+  var text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(), g = null;
+  try { g = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (x) { g = null; }
+  return { g: g, text: text, cost: cost };
+}
+/** The first never-word in a guide's spoken text and mantra, or null. */
+function guideBanned_(g) {
+  var all = [g.mantra, g.closing].concat((g.lines || []).map(function (l) { return l && l.text; })).join(' \n ');
+  var m = GUIDE_BANNED.exec(all); return m ? m[1] : null;
+}
 function meditationGuide_(body) {
   if (!aiKey_() || !elKey_()) return { ok: false, error: 'guide_not_configured' };
   var len = Number(body.len), n = GUIDE.LINES[len];
@@ -2727,36 +2808,47 @@ function meditationGuide_(body) {
   if (aiPaused_(spend)) return { ok: false, error: 'ai_budget', spend: spend };
   var vs = voiceSpend_();
   if (vs.today >= VOICE.PER_DAY) return { ok: false, error: 'voice_daily_cap' };
-  var c = body.ctx || {}, ctx = ['NOW: ' + (guideText_(c.when, 120) || 'unknown'), 'WEATHER: ' + (guideText_(c.weather, 160) || 'unknown'), 'TODAY: ' + (guideText_(c.day, 200) || 'unknown'),
+  var c = body.ctx || {}, hour = guideHour_(), ctx = ['NOW: ' + (guideText_(c.when, 120) || 'unknown'), 'THE HOUR: ' + hour,
+    'WEATHER: ' + (guideText_(c.weather, 160) || 'unknown'), 'TODAY: ' + (guideText_(c.day, 200) || 'unknown'),
     'THE SIT: ' + len + ' minutes, ' + MED_BREATH[body.br] + (body.br === 'quiet' ? '' : ' breathing') + ', sound: ' + MED_SOUND[body.snd]];
   try {
     var rv = (reviews_(2).reviews || [])[0];
     if (rv) ctx.push('HIS LATEST WEEKLY REVIEW (week of ' + rv.week + '): intent lines: ' + (guideText_(rv.intents, 400) || 'none') + '; went well: ' + (guideText_(rv.wentWell, 400) || 'none') + '; next focus: ' + (guideText_(rv.nextFocus, 300) || 'none'));
   } catch (x) { /* no review to draw on */ }
-  try {
-    var recent = (meditation_(Utilities.formatDate(new Date(Date.now() - 30 * 864e5), Session.getScriptTimeZone(), 'yyyy-MM-dd')).sessions || []).slice(0, 6);
-    if (recent.length) ctx.push('RECENT SITS (newest first): ' + recent.map(function (s) { return String(s.at).slice(0, 10) + ' ' + s.min + ' min' + (s.calm ? ', calm ' + s.calm + ' of 5' : '') + (s.mantra ? ', mantra "' + s.mantra + '"' : ''); }).join('; '));
-  } catch (x) { /* none to draw on */ }
-  var model = AI.SUMMARY, payload = { model: model, max_tokens: 2000, system: GUIDE_RULES, output_config: { effort: AI.FAST_EFFORT },
+  var recent = [];
+  try { recent = (meditation_(Utilities.formatDate(new Date(Date.now() - 30 * 864e5), Session.getScriptTimeZone(), 'yyyy-MM-dd')).sessions || []).slice(0, 6); } catch (x) { /* none to draw on */ }
+  if (recent.length) ctx.push('RECENT SITS (newest first): ' + recent.map(function (s) { return String(s.at).slice(0, 10) + ' ' + s.min + ' min' + (s.calm ? ', calm ' + s.calm + ' of 5' : ''); }).join('; '));
+  var guided = recent.filter(function (s) { return s.mantra || s.first; }).slice(0, 3);
+  if (guided.length) ctx.push('THE LAST GUIDES (newest first, not to echo): ' + guided.map(function (s, i) {
+    return (i + 1) + ') ' + [s.opening ? 'opened with ' + s.opening : '', s.first ? 'first line "' + s.first + '"' : '', s.theme ? 'theme "' + s.theme + '"' : '', s.mantra ? 'mantra "' + s.mantra + '"' : '']
+      .filter(Boolean).join(', ');
+  }).join('; '));
+  var deal = guideDeal_(recent.map(function (s) { return guideDealRead_(s.deal); }).filter(Boolean));
+  ctx.push('THE DEAL: ' + guideDealSay_(deal));
+  var model = AI.SUMMARY, payload = { model: model, max_tokens: GUIDE.MAX_TOKENS, system: GUIDE_RULES, output_config: { effort: GUIDE.EFFORT },
     messages: [{ role: 'user', content: ctx.join('\n') + '\n\nTASK\nWrite the guide: exactly ' + n + ' lines, then the closing.' }] };
   var betas = [];
   if (/^claude-(sonnet-5-5|opus-5-5)/.test(model)) { payload.fallbacks = 'default'; betas.push('server-side-fallback-2026-07-01'); }
-  var res;
-  try { res = claude_(payload, betas); } catch (e) {
+  var got, cost = 0, word = null;
+  try {
+    got = guideAsk_(payload, betas); cost += got.cost;
+    word = got.g && Array.isArray(got.g.lines) ? guideBanned_(got.g) : null;
+    if (word) {   /* a never-word slipped in: once more, told which */
+      payload.messages = payload.messages.concat([{ role: 'assistant', content: got.text },
+        { role: 'user', content: 'That draft says "' + word + '", a word he never wants to hear, even negated. Write the whole guide again without it or any word like it; say what is true instead.' }]);
+      var again = guideAsk_(payload, betas); cost += again.cost;
+      if (again.g && Array.isArray(again.g.lines)) got = again;
+    }
+  } catch (e) {
     if (!e.ai) throw e;
     return { ok: false, error: e.ai, detail: String(e.message).slice(0, 300), spend: aiSpend_() };
   }
-  var served = res.model || model, u = res.usage || {}, cost = aiCost_(served, u);
-  aiAddSpend_(cost);
-  aiLogAdd_({ t: new Date().toISOString(), mode: 'guide', model: served, steps: 1, in: u.input_tokens || 0, out: u.output_tokens || 0,
-    cw: u.cache_creation_input_tokens || 0, cr: u.cache_read_input_tokens || 0, usd: Math.round(cost * 100000) / 100000, unknown: aiPrice_(served) ? undefined : true });
-  var text = (res.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(), g = null;
-  try { g = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch (x) { g = null; }
+  var g = got.g;
   if (!g || !Array.isArray(g.lines)) return { ok: false, error: 'ai_error', detail: 'no_guide', spend: aiSpend_() };
   var lines = g.lines.map(function (l) { return { at: Math.max(0, Math.min(0.9, Number(l && l.at) || 0)), text: guideText_(l && l.text, GUIDE.MAX_LINE) }; })
-    .filter(function (l) { return l.text; }).sort(function (a, b) { return a.at - b.at; }).slice(0, n + 2);
+    .filter(function (l) { return l.text && !GUIDE_BANNED.test(l.text); }).sort(function (a, b) { return a.at - b.at; }).slice(0, n + 2);
   var closing = guideText_(g.closing, GUIDE.MAX_LINE);
-  if (!/open your eyes, and take in your surroundings anew\. Namaste\.$/i.test(closing)) closing = GUIDE.CLOSE;
+  if (!closing || GUIDE_BANNED.test(closing)) closing = GUIDE.CLOSE;
   if (!lines.length) return { ok: false, error: 'ai_error', detail: 'no_lines', spend: aiSpend_() };
   var texts = lines.map(function (l) { return l.text; }).concat([closing]);
   while (texts.join('').length > GUIDE.MAX_CHARS && lines.length > 1) { lines.splice(lines.length - 2, 1); texts = lines.map(function (l) { return l.text; }).concat([closing]); }
@@ -2765,7 +2857,9 @@ function meditationGuide_(body) {
   var chars = texts.join('').length;
   vs.calls = (vs.calls || 0) + 1; vs.chars = (vs.chars || 0) + chars; vs.today = (vs.today || 0) + 1;
   PropertiesService.getScriptProperties().setProperty('VOICE_SPEND', JSON.stringify(vs));
-  return { ok: true, version: VERSION, mantra: guideText_(g.mantra, 120), theme: guideText_(g.theme, 80), voice: who.name, model: VOICE.EL.MODEL,
+  var mantra = guideText_(g.mantra, 120);
+  return { ok: true, version: VERSION, mantra: GUIDE_BANNED.test(mantra) ? '' : mantra, theme: guideText_(g.theme, 80), opening: guideText_(g.opening, 60), deal: guideDealText_(deal), hour: hour,
+    voice: who.name, model: VOICE.EL.MODEL,
     lines: lines.map(function (l, i) { return { at: l.at, text: l.text, clip: v.clips[i] }; }), closing: { text: closing, clip: v.clips[v.clips.length - 1] },
     cost: Math.round(cost * 10000) / 10000, spend: aiSpend_(), quota: elQuota_() };
 }

@@ -460,7 +460,9 @@
        Asked for at BEGIN; the session starts at once with its sound. When the clips land they're decoded and placed on
        the audio clock by their real length (first line at 45 s, at least 6 s between lines, the closing ending 10 s
        before the bell); a line whose moment has passed is skipped, the closing never is; the sound dips under the
-       voice. END, a timed end or leaving the station stops it. If anything fails: SOUND ONLY TODAY, and why. */
+       voice. END, a timed end or leaving the station stops it. If anything fails: SOUND ONLY TODAY, and why.
+       2.108 (bridge 1.59, docs/GUIDE.md): the guide's opening and deal come back with it and are saved in its header
+       ("Opening:", "Deal:"), so the bridge can deal the next sit something different. */
     function guideCtx() {
       var d = new Date(), mo = d.getMonth(), season = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][mo], out = {};
       out.when = DOWL[d.getDay()].charAt(0) + DOWL[d.getDay()].slice(1).toLowerCase() + " " + hm(d) + ", " + (d.getDate() <= 10 ? "early" : d.getDate() <= 20 ? "mid" : "late") + " " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][mo] + ", " + season;
@@ -497,7 +499,7 @@
         return Promise.all(items.map(function (it) { return guideDecode(it.clip).then(function (b) { it.buf = b; return it; }); })).then(function (got) {
           if (X.run !== r) return;
           if (j.voice) { if (!X.data) X.data = { fetched: 0, sessions: [] }; X.data.voice = String(j.voice).slice(0, 40); lsSet(LS_LOUNGES, X.data); }
-          r.guide = { st: "guided", mantra: j.mantra || "", theme: j.theme || "", text: "Mantra: " + (j.mantra || "") + "\nTheme: " + (j.theme || "") + (j.voice ? "\nVoice: " + j.voice : "") + "\n\n" + got.map(function (it) { return it.text; }).join("\n") };
+          r.guide = { st: "guided", mantra: j.mantra || "", theme: j.theme || "", text: "Mantra: " + (j.mantra || "") + "\nTheme: " + (j.theme || "") + (j.opening ? "\nOpening: " + j.opening : "") + (j.deal ? "\nDeal: " + j.deal : "") + (j.voice ? "\nVoice: " + j.voice : "") + "\n\n" + got.map(function (it) { return it.text; }).join("\n") };
           guidePlace(r, got);
           chrome();
         });

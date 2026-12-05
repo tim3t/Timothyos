@@ -28,7 +28,7 @@ Personal, LCARS-inspired life dashboard for Timothy, installed as a home-screen 
 | AUDIO | `docs/notes/audio.md` | The NAS relay, playback, lengths and tags |
 | RESSIKAN | `docs/notes/ressikan.md` | The music station |
 | MEALS | `docs/notes/meals.md` | Plan, groceries, log and rotation, recipes and COOK, the MEAL LIBRARY and photos |
-| OBSERVATION LOUNGE | `docs/notes/lounge.md` | Meditation: sessions on the clock, the kept window, sound and the low bell, 🧘 Meditation, MEDITATED in HABITS, OBSERVE and the sights, SPOKEN GUIDE |
+| OBSERVATION LOUNGE | `docs/notes/lounge.md` | Meditation: sessions on the clock, the kept window, sound and the low bell, 🧘 Meditation, MEDITATED in HABITS, OBSERVE and the sights, SPOKEN GUIDE (its voice: `docs/GUIDE.md`) |
 | SICKBAY | `docs/notes/sickbay.md` | Health days from the Bridge Health shortcut, HEALTH_KEY, readiness, records |
 | ARBORETUM | `docs/notes/arboretum.md` | The garden map, zones, Quick Glance |
 | ATMOSPHERICS | `docs/notes/atmospherics.md` | Farm weather with memory: Open-Meteo reads, the season year, normals, flying hours, GDD, frost, what APIARY, ARBORETUM and the Bridge borrow |
@@ -69,7 +69,7 @@ iPad app, directly (no bridge): Open-Meteo (weather), Open Library (book search)
 On the NAS, run by hand: tools/ia_fetch.py (public access TV from archive.org into a HOLODECK folder).
 ```
 
-Current versions: **app 2.107.0**, **bridge 1.58.0** (release checklist step 2 keeps this line current).
+Current versions: **app 2.108.0**, **bridge 1.59.0** (release checklist step 2 keeps this line current).
 
 ## Rules
 
