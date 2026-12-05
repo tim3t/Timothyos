@@ -34,6 +34,10 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
   const log = () => p.evaluate(() => JSON.parse(localStorage.getItem('tos.errlog.v1') || '[]'));
   const marked = () => p.evaluate(() => { const l = JSON.parse(localStorage.getItem('tos.hololen.v1') || '{}'); return Object.keys(l).filter(k => l[k].s < 0); });
 
+  // The background length reads (probe) must be done before the NAS drops: one already reading Other Channel's file when
+  // the route goes up finishes anyway, and Chromium shares that file's arriving data with CH ▲'s player, so the channel
+  // plays and nothing fails (GitHub's run of 5 Dec 2026; reproduced by holding that read open across the drop).
+  await until(() => p.evaluate(() => { const l = JSON.parse(localStorage.getItem('tos.hololen.v1') || '{}'); return Object.keys(l).some(k => k.startsWith('/Video/Other Channel/') && l[k].s > 0) && Object.keys(l).filter(k => k.startsWith('/Video/Test Channel/') && l[k].s > 0).length >= 3; }), 30000, 'every channel file measured');
   // ---- the NAS drops out: CH ▲ can't load anything
   await ctx.route(R + '/**', r => r.abort('connectionrefused'));
   await p.click('[data-hd="up"]');

@@ -10,6 +10,7 @@ A heading ending in **(needs bridge 1.N)** means that version's new features nee
 - **Your never-words:** fear, anxiety, stress, worry, tension and their kin are never said, even negated. If one slips in, Claude is asked once more; if it is still there, those lines are left out.
 - **The closing is free:** it brings you back to the room and invites your eyes to open in new words each time. The fixed "Namaste" line is retired, as you chose.
 - Written by Sonnet at medium effort (was low): about 3 cents a guide instead of 2. The guide's opening and deal are kept with it in Notion (the Guide column's header) so the next deal can steer away.
+- Tests: HOLODECK's lost-NAS test cut the NAS while a background length read of the next channel's file could still be under way; that read finished anyway and Chromium shared its data with CH ▲'s player, so the channel played and the test waited for a failure that never came (GitHub's run, 5 Dec; reproduced by holding that read open). It now waits until every file is measured before cutting the NAS.
 - **Bridge 1.59:** `meditationguide` takes its rules from `docs/GUIDE.md` (a test keeps them identical), deals each sit, sends the hour and the last guides, retries once on a never-word and returns `opening`, `deal` and `hour`; `meditation` reads back each guide's theme, opening, deal and first line.
 
 ## 2.107.0 · 2026-12-04
