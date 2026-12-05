@@ -2,18 +2,21 @@
 // Web Audio and fetch. QUIET (the default) at half the level, FULL at full, OFF silent; nothing before the first
 // touch; silent while another station sounds, in Standby or in the background; the same sound never twice within
 // 0.6 s, a different one within 0.15 s waits its turn; the Condition only when it rises, never its first reading or in the first
-// 15 s; each file fetched once; a missing file stays silent.
+// 15 s; each file fetched once; a missing file stays silent. 2.108.1: a fresh engine at the touch after another
+// station's sound ends, after Bridge comes back to the front, on renew(), or when iPadOS left the old one interrupted
+// (logged); the old one closed, the decoded files carried over, never renewed while something else sounds.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
 const a = src.indexOf('  var LS_SFX = '), z = src.indexOf('  })();', a);
 assert.ok(a > 0 && z > a, 'the SOUND KIT is where this test expects it');
 
 let T = 1e12;
-const store = {}, fetched = [], played = [], listeners = {};
+const store = {}, fetched = [], played = [], listeners = {}, ctxs = [], logged = [];
 const env = { obl: false, holo: false, pl: false, rs: false, lp: false, br: false, as: false, sb: false, hidden: false, missing: '' };
 class Ctx {
-  constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; }
+  constructor() { this.state = 'running'; this.currentTime = 0; this.destination = {}; this.sampleRate = 48000; ctxs.push(this); }
   resume() { this.state = 'running'; }
+  close() { this.state = 'closed'; return Promise.resolve(); }
   createGain() { return { gain: { value: 1 }, connect() {} }; }
   createBufferSource() { return { buffer: null, connect(v) { this.to = v; }, start(when) { played.push({ n: this.buffer.n, g: this.to.gain.value, at: T, w: +when.toFixed(3) }); } }; }
   decodeAudioData(ab, ok) { setImmediate(() => ok({ n: ab.n })); }
@@ -21,12 +24,14 @@ class Ctx {
 const document = { get hidden() { return env.hidden; }, addEventListener(t, fn) { listeners[t] = fn; } };
 const fetchSim = (u) => { fetched.push(u); const n = u.split('/').pop().replace('.mp3', '');
   return Promise.resolve(n === env.missing ? { ok: false, status: 404 } : { ok: true, arrayBuffer: () => Promise.resolve({ n }) }); };
-const sfx = new Function('lsGet', 'lsSet', 'obl', 'holo', 'pl', 'rs', 'lp', 'br', 'as', 'sb', 'document', 'fetch', 'window', 'Date', 'phead',
-  src.slice(a, z + 7) + '; return sfx;')(
+const sfx = new Function('lsGet', 'lsSet', 'obl', 'holo', 'pl', 'rs', 'lp', 'br', 'as', 'sb', 'document', 'fetch', 'window', 'Date', 'phead', 'errLog', 'navigator',
+  src.slice(a, z + 7) + '; return { sfx, axLine };')(
   k => (k in store ? store[k] : null), (k, v) => { store[k] = v; },
   { busy: () => env.obl }, { onAir: () => env.holo }, { get el() { return env.pl ? { paused: false } : null; } }, { sounding: () => env.rs }, { on: () => env.lp },
   { get speaking() { return env.br; } }, { get speaking() { return env.as; } }, { get on() { return env.sb; } },
-  document, fetchSim, { AudioContext: Ctx }, { now: () => T }, (t, m) => '<h2>' + t + '</h2><span>' + m + '</span>');
+  document, fetchSim, { AudioContext: Ctx }, { now: () => T }, (t, m) => '<h2>' + t + '</h2><span>' + m + '</span>',
+  (area, what, why, more) => logged.push([area, what, why, more].join(' | ')), { audioSession: { type: 'playback', state: 'active' } });
+const { axLine } = sfx; Object.assign(sfx, sfx.sfx);
 const flush = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
 const step = ms => { T += ms; };
 
@@ -81,5 +86,26 @@ const step = ms => { T += ms; };
   step(50); sfx.set('off'); assert.strictEqual(played.length, 0, 'picking OFF is silent'); assert.strictEqual(store['tos.sfx.v1'], 'off');
   delete store['tos.sfx.v1'];
   assert.strictEqual(fetched.length, 8, 'each file fetched once');
-  console.log('SOUND KIT logic: QUIET/FULL/OFF, first touch, giving way, spacing, the Condition rising, SYSTEMS chips, fetched once: ok');
+
+  // ---- 2.108.1: a fresh engine when the old one may be silent
+  const live = () => ctxs.filter(c => c.state !== 'closed');
+  assert.strictEqual(ctxs.length, 1, 'one engine so far'); const first = ctxs[0];
+  assert.strictEqual(axLine(), 'session playback, active · effects running 48 kHz', 'COPY DIAGNOSTICS: the session and each engine');
+  first.state = 'interrupted'; step(1000);
+  assert.strictEqual(sfx.play('done'), false, 'an interrupted engine plays nothing');
+  listeners.pointerdown(); await flush();
+  assert.strictEqual(ctxs.length, 2, 'the next touch makes a fresh one'); assert.strictEqual(first.state, 'closed', 'and closes the old');
+  assert.strictEqual(logged.length, 1); assert.ok(/^sound \| Sound effects engine renewed \| it was interrupted \| session playback/.test(logged[0]), 'the ERROR LOG says why: ' + logged[0]);
+  step(1000); assert.strictEqual(sfx.play('done'), true, 'and it plays'); assert.strictEqual(played.pop().n, 'done', 'the decoded files carried over');
+  assert.strictEqual(fetched.length, 8, 'no file fetched again');
+  // another station's sound ends (the Lounge here): a fresh one at the next touch, not while it sounds
+  env.obl = true; listeners.pointerdown(); assert.strictEqual(ctxs.length, 2, 'never renewed while the Lounge sounds');
+  env.obl = false; listeners.pointerdown(); assert.strictEqual(ctxs.length, 3, 'a fresh engine once the Lounge is quiet');
+  listeners.pointerdown(); assert.strictEqual(ctxs.length, 3, 'and only once');
+  sfx.renew(); listeners.pointerdown(); assert.strictEqual(ctxs.length, 4, 'renew(): at the next touch');
+  listeners.visibilitychange(); listeners.pointerdown(); assert.strictEqual(ctxs.length, 5, 'back to the front: at the next touch');
+  assert.strictEqual(live().length, 1, 'one engine open at a time');
+  assert.strictEqual(logged.length, 1, 'renewals by plan are not errors');
+  step(1000); assert.strictEqual(sfx.play('sent'), true); assert.strictEqual(played.pop().n, 'sent');
+  console.log('SOUND KIT logic: QUIET/FULL/OFF, first touch, giving way, spacing, the Condition rising, SYSTEMS chips, fetched once, fresh engines: ok');
 })().catch(e => { console.error(e); process.exit(1); });

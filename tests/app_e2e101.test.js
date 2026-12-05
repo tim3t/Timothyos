@@ -4,7 +4,7 @@
 // off, END; afterwards the calm and a line, saved to the same page; 5 minutes or more ticks MEDITATED in HABITS without
 // touching the day's other habits; a timed session ends by itself; under a minute isn't kept; leaving the station
 // ends a session and the question waits; REMOVE; COMPUTER "meditate 10"; the bell is low (Timothy found 528 Hz
-// jarring); phone width. The page clock is installed and moved by hand (a session runs on the clock).
+// jarring); each sit has a sound engine of its own, closed after its bell (2.108.1); phone width. The page clock is installed and moved by hand (a session runs on the clock).
 const { chromium } = require('playwright');
 const { lane, P8105 } = require('./lib/lane');
 const { reachIns } = require('./lib/classguard');
@@ -29,6 +29,8 @@ const habits = async () => (await fetch(B + '&action=habits&from=2026-11-01&to=2
   await ctx.addInitScript(() => {   // every tone made: its pitch, when it starts
     window.__osc = []; const st = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function () { window.__osc.push(this.frequency.value); return st.apply(this, arguments); };
+    const C0 = window.AudioContext; window.__acs = [];   // every sound engine made (2.108.1)
+    window.AudioContext = class extends C0 { constructor(o) { super(o); window.__acs.push(this); } };
   });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.clock.install({ time: T0 });
@@ -81,6 +83,10 @@ const habits = async () => (await fetch(B + '&action=habits&from=2026-11-01&to=2
   await p.click('#obEnd');
   await until(async () => !(await p.isHidden('#obDone')), 5000, 'the question');
   assert.ok(/^SESSION ENDED 6 MIN ✓ MEDITATED IN HABITS How calm do you feel\? 1 2 3 4 5 SKIP$/.test(await txt(p, '#obDone')), await txt(p, '#obDone'));
+  const lounges = () => p.evaluate(() => window.__acs.filter(a => a._axName === 'lounge').map(a => a.state));
+  assert.deepStrictEqual(await lounges(), ['running'], 'one engine for the sit, still open for the closing bell');
+  await run(10000);
+  await until(async () => (await lounges()).join() === 'closed', 5000, 'the sit\'s engine closed once the bell has rung (2.108.1)');
   await until(async () => (await med('')).saves.length === 1, 8000, 'saved at once');
   let s = (await med('')).saves[0];
   assert.deepStrictEqual([s.min, s.plan, s.br, s.snd, s.calm, s.note], [6, 0, 'even', 'rain', null, ''], JSON.stringify(s));
@@ -115,6 +121,7 @@ const habits = async () => (await fetch(B + '&action=habits&from=2026-11-01&to=2
   await p.click('[data-obact="begin"]'); await run(20000); await p.click('#obEnd'); await run(500);
   assert.ok((await txt(p, '#toast')).includes('Under a minute: not kept'));
   assert.ok(await p.isHidden('#obDone')); assert.strictEqual((await med('')).saves.length, 3);
+  assert.ok((await lounges()).length >= 2 && (await lounges())[0] === 'closed', 'a later sit has an engine of its own: ' + await lounges());
 
   // ---- leaving mid-session ends it (its minutes count); the question waits
   await p.click('[data-obact="begin"]'); await p.clock.setSystemTime(await p.evaluate(() => Date.now()) + 3 * 60000 + 5000); await run(1000);   // three minutes of five

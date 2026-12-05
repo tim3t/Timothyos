@@ -545,6 +545,7 @@
           (Object.keys(store.skipped).length ? " · no room to keep: " + Object.keys(store.skipped).map(lsName).join(", ") : "") + (store.dropped ? " · room made " + store.dropped + "×" : "") +
           " · deep store " + (deep.db ? storeMb(u.deep) + " in " + u.deepItems.length + " copies" : "off") + (deep.err ? " · deep store refused a write (" + deep.err + ")" : ""),
         "PROFILE SYNC " + (P.on ? "on" + (P.paused ? ", PAUSED" : "") + " · this iPad: " + (P.name || "unnamed") + " · last " + (P.last ? stamp(P.last) : "never") : "off"),
+        "AUDIO " + axLine(),
         "LINKS NAS relay " + (nasConf() ? "set" : "not set") + " · Home Assistant " + (haConf() ? "set" : "not set") + " · pinned " + ((lsGet(LS_PINS) || []).join(", ") || "none"),
         "", "ERRORS " + (errlog.length ? errlog.length + " kept, newest first" + (errlog.length > 40 ? " (the 40 newest)" : "") : "none logged")];
       return L.concat(errReport().split("\n").slice(4, 44)).map(errScrubLine).join("\n");

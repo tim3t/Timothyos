@@ -404,7 +404,7 @@
     }
     function chime(shape) {   /* three or four soft notes, made here; never while muted */
       if (cfg.muted) return;
-      try { var C = window.AudioContext || window.webkitAudioContext, a = lvS.ac || X.toneAc || (X.toneAc = new C()), t = a.currentTime;
+      try { var a = toneAc(), t = a.currentTime;
         var fr = shape === "neon" || shape === "stripes" ? [523, 659, 784, 1047] : shape === "oval" || shape === "shield" ? [392, 494, 587] : [440, 554, 659];
         fr.forEach(function (f, i) { var o = a.createOscillator(), g = a.createGain(), t0 = t + i * .16; o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.06, t0 + .02); g.gain.exponentialRampToValueAtTime(.0005, t0 + .9); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + 1); });
       } catch (e) { /* no chime, no matter */ }
@@ -587,7 +587,7 @@
     function offTone(on) {   /* the test pattern's tone, quiet; never while muted or away */
       if (!on) { if (X.tone) { try { X.tone.stop(); } catch (e) { /* stopped already */ } X.tone = null; } return; }
       if (X.tone) return;
-      try { var C = window.AudioContext || window.webkitAudioContext, a = lvS.ac || X.toneAc || (X.toneAc = new C()), o = a.createOscillator(), g = a.createGain();
+      try { var a = toneAc(), o = a.createOscillator(), g = a.createGain();
         o.frequency.value = 1000; g.gain.value = .012; o.connect(g); g.connect(a.destination); o.start(); X.tone = o; } catch (e) { /* no tone, no matter */ }
     }
     function signoffHtml(c) {
@@ -609,7 +609,16 @@
       var c = at(cur(), Date.now()); if (!c) return;
       X.on = true; X.tuneAt = Date.now(); X.note = ""; lvS.paused = ""; radioUnlock(); lvRoute(); lvBackup(); burst(); start(c, true); draw2();
     }
-    function off() { gmStop(); offTone(false); clearTimeout(X.offT); clearTimeout(X.rollT); if (X.nasWait) clearTimeout(X.nasWait.t); X.nasWait = null; X.nasCheck = null; lvEnd(true); clearInterval(X.wd); X.big = false; if (fsEl()) fullOff(); X.on = false; X.cur = null; clearTimeout(X.wait); radioStop(); var v = X.v; if (v) { v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode !== X.keep) X.keep.appendChild(v); } }
+    function off() { gmStop(); offTone(false); clearTimeout(X.offT); clearTimeout(X.rollT); if (X.nasWait) clearTimeout(X.nasWait.t); X.nasWait = null; X.nasCheck = null; lvEnd(true); clearInterval(X.wd); X.big = false; if (fsEl()) fullOff(); X.on = false; X.cur = null; clearTimeout(X.wait); radioStop(); var v = X.v; if (v) { v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode !== X.keep) X.keep.appendChild(v); }
+      lvRetire(); sfx.renew(); }
+    function lvRetire() {   /* 2.108.1: TUNE OUT closes LEVEL's engine and the tones' and drops the video element routed into it, so the
+                               next TUNE IN builds them fresh inside its tap: an engine iPadOS left silent is never reused */
+      clearInterval(lvS.t); lvS.t = 0;
+      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; axDrop(a); if (X.v && lvS.v === X.v) { var v = X.v; X.v = null; if (v.parentNode) v.parentNode.removeChild(v); } }
+      lvS.gn = lvS.an = lvS.v = null; lvS.lost = 0; lvS.tries = 0; lvS.told = 0;
+      if (X.bk) { var ob = X.bk; X.bk = null; ob.pause(); ob.removeAttribute("src"); ob.load(); if (ob.parentNode) ob.parentNode.removeChild(ob); }
+      if (X.toneAc) { axDrop(X.toneAc); X.toneAc = null; }
+    }
     /* ---- 2.56.2: the TV's sound when Bridge goes to the background ----
        iPadOS keeps an audio player going when a Home Screen app goes to the background (AUDIO does), but stops an
        inline video. Until 2.53.3 FULL SCREEN used the iPad's own player, which carries on, so leaving the app from full
@@ -710,10 +719,10 @@
     function lvRoute() {   /* inside a tap: the TV's sound through Web Audio, once per video element */
       if (!cfg.level) return;
       var v = vid(); if (lvS.ac && lvS.v === v) { lvWake(); return; }
-      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      if (!(window.AudioContext || window.webkitAudioContext)) return;
       var ac, src;
-      try { ac = new C(); v.crossOrigin = "anonymous"; src = ac.createMediaElementSource(v); }
-      catch (e) { v.removeAttribute("crossorigin"); try { if (ac) ac.close(); } catch (x) { /* never opened */ } errLog("holodeck", "LEVEL couldn't start", (e && e.name) + (e && e.message ? " · " + e.message : ""), ""); return; }   /* no Web Audio here: the TV plays as before */
+      try { ac = axMake("holodeck level"); v.crossOrigin = "anonymous"; src = ac.createMediaElementSource(v); }
+      catch (e) { v.removeAttribute("crossorigin"); axDrop(ac); errLog("holodeck", "LEVEL couldn't start", (e && e.name) + (e && e.message ? " · " + e.message : ""), ""); return; }   /* no Web Audio here: the TV plays as before */
       lvS.ac = ac; lvS.v = v; lvS.lost = 0; lvS.tries = 0;
       try {
         var gn = ac.createGain(), lim = ac.createDynamicsCompressor(), hs = ac.createBiquadFilter(), hp = ac.createBiquadFilter(), an = ac.createAnalyser();
@@ -760,7 +769,7 @@
       lvEnd(false); clearInterval(X.wd); X.bk = null;
       var old = X.v; if (old) { old.pause(); old.removeAttribute("src"); old.load(); if (old.parentNode) old.parentNode.removeChild(old); }
       clearInterval(lvS.t); lvS.t = 0;
-      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; try { a.close(); } catch (e) { /* already closed */ } }
+      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; axDrop(a); }
       lvS.gn = lvS.an = lvS.v = null; lvS.lost = 0; lvS.tries = 0; lvS.told = 0; lvS.g = 0; lvS.paused = why;
       b.pause(); b.id = "hdVideo"; X.v = b;
       X.note = "LEVEL stepped aside (" + why + "), so the TV plays on without it. It tries again at the next TUNE IN.";
@@ -785,7 +794,7 @@
       lvEnd(false);
       var old = X.v; if (old) { old.pause(); old.removeAttribute("src"); old.load(); if (old.parentNode) old.parentNode.removeChild(old); }
       X.v = null; clearInterval(lvS.t); lvS.t = 0;
-      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; try { a.close(); } catch (e) { /* already closed */ } }
+      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; axDrop(a); }
       lvS.gn = lvS.an = lvS.v = null; lvS.lost = 0; lvS.tries = 0; lvS.g = 0;
       vid();
       lvS.paused = ""; lvS.told = 0;
@@ -813,10 +822,15 @@
       if (j >= n || j < -1) j = j >= n ? -1 : n - 1;
       if (j === -1) toGuide(); else switchTo(cfg.chans[j].id);
     }
+    function toneAc() {   /* 2.108.1: LEVEL's engine while it runs, else HOLODECK's own, made fresh after each TUNE OUT or when dead */
+      if (lvS.ac && !axDead(lvS.ac)) return lvS.ac;
+      if (X.toneAc && axDead(X.toneAc)) { axDrop(X.toneAc); X.toneAc = null; }
+      return X.toneAc || (X.toneAc = axMake("holodeck tones"));
+    }
     function burst(len, swell) {   /* a moment of static as the set warms up or changes channel; 2.93: swell rises and falls (the reception change) */
       len = len || .6;
-      try { var C = window.AudioContext || window.webkitAudioContext; if (!C || cfg.muted) return; var a = new C(), b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (swell ? Math.sin(Math.PI * i / d.length) : 1 - i / d.length);
-        var s = a.createBufferSource(), g = a.createGain(); g.gain.value = .12; s.buffer = b; s.connect(g); g.connect(a.destination); s.start(); setTimeout(function () { a.close(); }, 1200); } catch (e) { /* no static, no matter */ }
+      try { var C = window.AudioContext || window.webkitAudioContext; if (!C || cfg.muted) return; var a = axMake("holodeck static"), b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (swell ? Math.sin(Math.PI * i / d.length) : 1 - i / d.length);
+        var s = a.createBufferSource(), g = a.createGain(); g.gain.value = .12; s.buffer = b; s.connect(g); g.connect(a.destination); s.start(); setTimeout(function () { axDrop(a); }, 1200); } catch (e) { /* no static, no matter */ }
     }
 
     /* ---- the screen ---- */

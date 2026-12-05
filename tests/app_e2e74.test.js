@@ -5,7 +5,7 @@
 // LEVEL OFF swaps in a plain video element that plays on; ON routes again. iPadOS keeping the sound (a context that
 // won't resume) hands the show to a plain backup player unlocked in the TUNE IN tap (2.62: LEVEL PAUSED, logged), as
 // does a video that won't load with LEVEL on (not marked); the next TUNE IN levels again; with no backup, TAP FOR SOUND
-// starts afresh. The background radio stays a plain <audio>. SYSTEMS → ERROR LOG lists HOLODECK's lines.
+// starts afresh; 2.108.1: TUNE OUT closes the engine and TUNE IN builds a fresh one. The background radio stays a plain <audio>. SYSTEMS → ERROR LOG lists HOLODECK's lines.
 const { chromium } = require('playwright');
 const { quiet, settled } = require('./lib/settle');
 const { lane, P8105 } = require('./lib/lane');   // this lane's copy of each simulated server (run.sh)
@@ -66,17 +66,20 @@ const louds = p => p.evaluate(() => JSON.parse(localStorage.getItem('tos.hololou
   assert.ok(s1 < s0 - 1, 'and eases down as it hears the loud show: ' + s0 + ' → ' + s1);
 
   // ---- OFF keeps what it heard; tuning in again starts the loud show at its own level
+  await p.evaluate(() => { window.__lvOld = window.__lv; });
   await p.click('#hdPower'); await p.waitForSelector('.hd-tune');
   assert.strictEqual(await lvl(p), 'ON');
-  assert.ok(await p.evaluate(() => window.__lv.state !== 'running'), 'the engine rests while the TV is off');
+  await until(() => p.evaluate(() => window.__lvOld.state === 'closed'), 5000, 'TUNE OUT closes the engine (2.108.1)');
+  assert.strictEqual(await p.evaluate(() => document.querySelectorAll('video#hdVideo[crossorigin]').length), 0, 'and drops the element routed into it');
   L = await louds(p); const ld = L['/Video/Level Test/01 - Loud Show.webm'];
   assert.ok(ld && ld.l > -12 && ld.l < -2, 'the loud show measured near -7: ' + JSON.stringify(ld));
   await p.click('.hd-tune');
   await until(async () => { const x = await vid(p); return x && /Loud Show/.test(x.src) && !x.paused && x.t > .3; });
   const s2 = db(await lvl(p));
   assert.ok(s2 != null && s2 < -6, 'a show heard before starts at its own level, turned down: ' + await lvl(p));
-  assert.ok(await p.evaluate(() => window.__lv.state === 'running'), 'the tap woke the engine');
-  assert.strictEqual(await p.evaluate(() => window.__lvN), 1, 'one engine for the element');
+  assert.ok(await p.evaluate(() => window.__lv !== window.__lvOld && window.__lv.state === 'running'), 'TUNE IN builds a fresh engine, running');
+  assert.strictEqual(await p.evaluate(() => window.__lvN), 2, 'one engine for each TUNE IN');
+  assert.strictEqual((await vid(p)).n, 1, 'one TV element');
 
   // ---- LEVEL OFF: a plain element plays on; ON routes a new one
   await p.click('[data-hd="level"]');
@@ -88,7 +91,7 @@ const louds = p => p.evaluate(() => JSON.parse(localStorage.getItem('tos.hololou
   await p.click('[data-hd="level"]');
   v = await until(async () => { const x = await vid(p); return x && !x.paused && x.t > .3 && x; });
   assert.strictEqual(v.co, 'anonymous'); assert.strictEqual(v.n, 1);
-  assert.strictEqual(await p.evaluate(() => window.__lvN), 2, 'a new engine for the new element');
+  assert.strictEqual(await p.evaluate(() => window.__lvN), 3, 'a new engine for the new element');
   assert.ok(db(await lvl(p)) < -6, 'at the loud show\'s level again: ' + await lvl(p));
 
   // ---- iPadOS keeps the sound: asked again by itself; still kept, LEVEL steps aside to the backup player (2.62)
@@ -110,6 +113,7 @@ const louds = p => p.evaluate(() => JSON.parse(localStorage.getItem('tos.hololou
   v = await until(async () => { const x = await vid(p); return x && !x.paused && x.t > .3 && x; });
   assert.strictEqual(v.co, 'anonymous', 'routed again');
   assert.ok(db(await lvl(p)) != null, 'leveling again: ' + await lvl(p));
+
 
   // ---- no backup (it couldn't be unlocked): TAP FOR SOUND, and the tap starts afresh
   await p.evaluate(() => { const o = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { return this.id === 'hdVideoB' ? Promise.reject(new DOMException('not allowed', 'NotAllowedError')) : o.call(this); }; });

@@ -131,8 +131,8 @@
        leaving the station set it aside, and an interruption mid-play turns SOUND OFF so the next tap starts clean. */
     function start() {
       var C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
-      if (A) { var old = A; A = null; old.onstatechange = null; try { old.close(); } catch (e) { /* already closed */ } }
-      A = new C({ latencyHint: "interactive" }); nbuf = null; soloV = null;
+      if (A) { var old = A; A = null; old.onstatechange = null; axDrop(old); }
+      A = axMake("ressikan", { latencyHint: "interactive" }); nbuf = null; soloV = null;
       A.onstatechange = function () { if (this === A && this.state !== "running" && X.on && !X.quiet) lost(); };
       try { A.resume(); } catch (e) { /* resumes with the first sound */ }
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older iPadOS: the silent setting may mute it */ }

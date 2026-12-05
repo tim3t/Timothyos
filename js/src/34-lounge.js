@@ -34,7 +34,7 @@
     var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends", win: "sights", voice: "off" }, lsGet(LS_LOUNGE) || {});
     if (!VOICES[cfg.voice]) cfg.voice = "off";
     if (LENS.indexOf(cfg.len) < 0) cfg.len = 15; if (!BR[cfg.br]) cfg.br = "box"; if (!SND[cfg.snd]) cfg.snd = "hum"; if (!BELLS[cfg.bell]) cfg.bell = "ends"; if (!WINS[cfg.win]) cfg.win = "sights";
-    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, out: null, nodes: [], bowlT: 0, humT: [0, 0], humP: null, humAc: null, hum: null, humLast: 0, wake: null,
+    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, acT: 0, out: null, nodes: [], bowlT: 0, humT: [0, 0], humP: null, humAc: null, hum: null, humLast: 0, wake: null,
       data: lsGet(LS_LOUNGES), q: Array.isArray(lsGet(LS_LOUNGEQ)) ? lsGet(LS_LOUNGEQ) : [], err: null, inflight: false, flushing: false, retryT: 0, arm: null };
 
     function can() { return state.caps.indexOf("meditation") > -1; }
@@ -302,13 +302,21 @@
     }
 
     /* ---- sound, made here ---- */
+    /* 2.108.1: a fresh engine for each sit or OBSERVE (made in BEGIN's tap), closed once its last bell has rung (acDone), so
+       a context iPadOS left silent is never reused (docs/notes/app-core.md: Sound engines). */
     function audio() {
       try {
-        var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-        X.ac = X.ac || new C(); if (X.ac.state === "suspended") X.ac.resume();
+        if (X.ac && axDead(X.ac)) { errLog("lounge", "Sound engine renewed", "it was " + axDead(X.ac), axLine()); acClose(); }
+        if (!X.ac) { X.ac = axMake("lounge"); if (!X.ac) return null; }
+        if (X.ac.state === "suspended") X.ac.resume();
         try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older iPadOS: the silent setting may mute it */ }
         return X.ac;
       } catch (e) { return null; }
+    }
+    function acClose() { var a = X.ac; X.ac = null; X.vg = null; X.humP = null; X.humAc = null; X.hum = null; axDrop(a); }
+    function acDone() {   /* the sit or OBSERVE is over: the engine closes after the closing bell's 7 s, unless another began */
+      clearTimeout(X.acT);
+      X.acT = setTimeout(function () { if (!X.run && !X.obs) { acClose(); sfx.renew(); } }, 9000);
     }
     /* A low, soft bell (F3, 174.6 Hz) with two faint overtones, through a gentle low-pass: an octave and more below the
        mockup's, which Timothy found jarring. */
@@ -555,7 +563,7 @@
       var r = X.run; if (!r) return;
       var s = sat(), min = r.plan && !early ? r.plan : Math.floor(s / 60);
       X.run = null; clearInterval(X.tk);
-      guideStop(); soundStop(); wakeOff();
+      guideStop(); soundStop(); wakeOff(); acDone();
       noteTouch();   /* the end counts as a touch: Standby (counted from BEGIN) would cover the question at once (2.98, CI) */
       if (r.bell !== "none") bell();
       if (min < 1) { X.done = null; if (X.big) fullOff(); toast("Under a minute: not kept"); render(false); return; }
@@ -584,7 +592,7 @@
     }
     function obsStop(quiet) {
       if (!X.obs) return;
-      X.obs = null; soundStop(); wakeOff();
+      X.obs = null; soundStop(); wakeOff(); acDone();
       if (X.big) fullOff();
       if (!quiet) render(false);
     }

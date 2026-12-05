@@ -324,7 +324,7 @@
   }
   /* A soft synthesized tone: created inside the touch that asked for it, so iPadOS lets it play. */
   function eggAudio() {
-    try { if (!egg.audio) egg.audio = new (window.AudioContext || window.webkitAudioContext)(); if (egg.audio.state === "suspended") egg.audio.resume(); } catch (x) { egg.audio = null; }
+    try { if (!egg.audio) egg.audio = axMake("easter egg"); if (egg.audio.state === "suspended") egg.audio.resume(); } catch (x) { egg.audio = null; }
     return egg.audio;
   }
   function eggKlaxon(n) {

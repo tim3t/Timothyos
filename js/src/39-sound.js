@@ -9,14 +9,39 @@
      makes sound (the Lounge, HOLODECK, AUDIO, RESSIKAN, LISTENING POST, a voice reading), in Standby and with Bridge
      in the background. One Web Audio context, made on the first touch (iPadOS lets sound start only from a touch,
      and reliably only at its end, so touchend and click wake it too); the files are read and decoded once, then
-     played from memory.
+     played from memory. 2.108.1: the context is made afresh at the first touch after another station's sound ends,
+     after Bridge comes back to the front, or when iPadOS has left it interrupted (SOUND ENGINES, below).
      The audio session is left alone, so the iPad's silent setting mutes these, unless a station with sound of its
      own has set "playback" this visit. Files in sound/ui, cached by the service worker with the Lounge's. */
   var LS_SFX = "tos.sfx.v1";
+  /* ---------- SOUND ENGINES (2.108.1) ----------
+     Every Web Audio context the app makes goes through axMake, so COPY DIAGNOSTICS can list them (AUDIO line) and the
+     ERROR LOG can say when one was found dead. iPadOS can leave a context "interrupted", or "running" with its clock
+     stopped, after the audio route changes (headphones, a call, Siri); such a context may never sound again, and a
+     silent "running" one can't be told from a live one. So each station makes a fresh one for each use (a sit, a TUNE
+     IN, the SOUND KIT after another station's sound ends or Bridge comes back to the front) and closes it after, as
+     RESSIKAN has since 2.44.1. */
+  var axAll = [];
+  function axMake(name, opts) {
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    var a = opts ? new C(opts) : new C(); a._axName = name;
+    axAll = axAll.filter(function (x) { return x.state !== "closed"; }); axAll.push(a);
+    return a;
+  }
+  function axDrop(a) { if (!a) return; try { if (a.state !== "closed") { var r = a.close(); if (r && r.catch) r.catch(function () {}); } } catch (e) { /* closed already */ } }
+  function axDead(a) {   /* "" while it can still sound (a suspended one resumes in a touch); otherwise its state */
+    if (!a) return "none";
+    return a.state === "closed" || a.state === "interrupted" ? a.state : "";
+  }
+  function axLine() {
+    var S = navigator.audioSession, ses = S ? (S.type || "?") + (S.state ? ", " + S.state : "") : "not offered";
+    var live = axAll.filter(function (x) { return x.state !== "closed"; });
+    return "session " + ses + " · " + (live.length ? live.map(function (x) { return x._axName + " " + x.state + " " + Math.round(x.sampleRate / 100) / 10 + " kHz"; }).join(", ") : "no engines open");
+  }
   var sfx = (function () {
     var NAMES = ["arrive", "done", "sent", "refused", "listen", "answer", "condition", "update"];
     var GAIN = { quiet: .5, full: 1 };
-    var A = null, out = null, bufs = {}, loading = null, last = {}, lastAt = 0, born = Date.now(), cond = null;
+    var A = null, out = null, bufs = {}, loading = null, last = {}, lastAt = 0, born = Date.now(), cond = null, renewDue = false, wasBusy = false;
     function mode() { var v = lsGet(LS_SFX); return v === "off" || v === "full" ? v : "quiet"; }
     function busy() {   /* anything else making sound: these give way */
       try {
@@ -30,13 +55,20 @@
           .then(function (ab) { return new Promise(function (ok, no) { A.decodeAudioData(ab, ok, no); }); })
           .then(function (b) { bufs[n] = b; }, function () { /* a file missing: that sound stays silent */ });
       }));
+      loading.then(function () { if (!NAMES.some(function (n) { return bufs[n]; })) loading = null; });   /* nothing came (offline): tried again at the next touch */
       return loading;
     }
-    function wake() {   /* the first touch: the context, resumed inside the touch, and the files */
+    function wake() {   /* the first touch: the context, resumed inside the touch, and the files. 2.108.1: a fresh one after another
+                           station's sound has ended (renew), or when the old one is dead; the decoded sounds carry over. */
       if (mode() === "off") return;
-      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      var b = busy(); if (wasBusy && !b) renewDue = true; wasBusy = b;   /* another station's sound just ended */
+      var why = A && !b ? axDead(A) : "";
+      if (A && (renewDue || why) && !b) {
+        if (why) errLog("sound", "Sound effects engine renewed", "it was " + why, axLine());
+        axDrop(A); A = null; out = null; renewDue = false;
+      }
       try {
-        if (!A) { A = new C(); out = A.createGain(); out.connect(A.destination); }
+        if (!A) { A = axMake("effects"); if (!A) return; out = A.createGain(); out.connect(A.destination); }
         if (A.state === "suspended") A.resume();
       } catch (e) { A = null; return; }
       load();
@@ -53,6 +85,7 @@
     function play(n) {
       var m = mode(), now = Date.now();
       if (m === "off" || !A || document.hidden || sb.on || busy()) return false;
+      if (axDead(A)) { renewDue = true; return false; }   /* dead: a fresh engine at the next touch */
       if (now - (last[n] || 0) < 600) return false;
       var wait = Math.max(0, lastAt + 150 - now);
       last[n] = now; lastAt = now + wait;
@@ -76,5 +109,9 @@
         '<small class="muted">Short sounds for a few moments: a station opening, a task or habit done, a note or LOG entry saved, a save that didn\'t take, COMPUTER listening, an answer from Claude, the Condition rising, and an update ready. QUIET plays them at half the level. They stay silent while anything else plays, in Standby, and when the iPad\'s silent setting is on. Kept alike on your iPads by PROFILE SYNC.</small></section>';
     }
     function set(m) { lsSet(LS_SFX, m); if (m !== "off") { wake(); last.arrive = 0; lastAt = 0; play("arrive"); } }
-    return { play: play, condition: condition, section: section, set: set, mode: mode };
+    /* renew(): another station's sound has ended (a sit, the TV, RESSIKAN), or Bridge came back to the front: the next
+       touch makes a fresh engine, in case iPadOS left this one silent. */
+    function renew() { renewDue = true; }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) renewDue = true; });
+    return { play: play, condition: condition, section: section, set: set, mode: mode, renew: renew };
   })();

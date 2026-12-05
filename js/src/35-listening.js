@@ -128,7 +128,7 @@
     function ctx() {
       try {
         if (!X.ac) {
-          X.ac = new (window.AudioContext || window.webkitAudioContext)();
+          X.ac = axMake("listening post");
           X.an = X.ac.createAnalyser(); X.an.fftSize = 1024; X.an.smoothingTimeConstant = 0.5;
           var src = X.ac.createMediaElementSource(X.cors); src.connect(X.an); X.an.connect(X.ac.destination);
         }

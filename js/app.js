@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.108.0";
+  var VERSION = "2.108.1";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -1718,6 +1718,7 @@
           (Object.keys(store.skipped).length ? " · no room to keep: " + Object.keys(store.skipped).map(lsName).join(", ") : "") + (store.dropped ? " · room made " + store.dropped + "×" : "") +
           " · deep store " + (deep.db ? storeMb(u.deep) + " in " + u.deepItems.length + " copies" : "off") + (deep.err ? " · deep store refused a write (" + deep.err + ")" : ""),
         "PROFILE SYNC " + (P.on ? "on" + (P.paused ? ", PAUSED" : "") + " · this iPad: " + (P.name || "unnamed") + " · last " + (P.last ? stamp(P.last) : "never") : "off"),
+        "AUDIO " + axLine(),
         "LINKS NAS relay " + (nasConf() ? "set" : "not set") + " · Home Assistant " + (haConf() ? "set" : "not set") + " · pinned " + ((lsGet(LS_PINS) || []).join(", ") || "none"),
         "", "ERRORS " + (errlog.length ? errlog.length + " kept, newest first" + (errlog.length > 40 ? " (the 40 newest)" : "") : "none logged")];
       return L.concat(errReport().split("\n").slice(4, 44)).map(errScrubLine).join("\n");
@@ -6642,7 +6643,7 @@
   }
   /* A soft synthesized tone: created inside the touch that asked for it, so iPadOS lets it play. */
   function eggAudio() {
-    try { if (!egg.audio) egg.audio = new (window.AudioContext || window.webkitAudioContext)(); if (egg.audio.state === "suspended") egg.audio.resume(); } catch (x) { egg.audio = null; }
+    try { if (!egg.audio) egg.audio = axMake("easter egg"); if (egg.audio.state === "suspended") egg.audio.resume(); } catch (x) { egg.audio = null; }
     return egg.audio;
   }
   function eggKlaxon(n) {
@@ -12656,7 +12657,7 @@
     }
     function chime(shape) {   /* three or four soft notes, made here; never while muted */
       if (cfg.muted) return;
-      try { var C = window.AudioContext || window.webkitAudioContext, a = lvS.ac || X.toneAc || (X.toneAc = new C()), t = a.currentTime;
+      try { var a = toneAc(), t = a.currentTime;
         var fr = shape === "neon" || shape === "stripes" ? [523, 659, 784, 1047] : shape === "oval" || shape === "shield" ? [392, 494, 587] : [440, 554, 659];
         fr.forEach(function (f, i) { var o = a.createOscillator(), g = a.createGain(), t0 = t + i * .16; o.type = "triangle"; o.frequency.value = f; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.06, t0 + .02); g.gain.exponentialRampToValueAtTime(.0005, t0 + .9); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + 1); });
       } catch (e) { /* no chime, no matter */ }
@@ -12839,7 +12840,7 @@
     function offTone(on) {   /* the test pattern's tone, quiet; never while muted or away */
       if (!on) { if (X.tone) { try { X.tone.stop(); } catch (e) { /* stopped already */ } X.tone = null; } return; }
       if (X.tone) return;
-      try { var C = window.AudioContext || window.webkitAudioContext, a = lvS.ac || X.toneAc || (X.toneAc = new C()), o = a.createOscillator(), g = a.createGain();
+      try { var a = toneAc(), o = a.createOscillator(), g = a.createGain();
         o.frequency.value = 1000; g.gain.value = .012; o.connect(g); g.connect(a.destination); o.start(); X.tone = o; } catch (e) { /* no tone, no matter */ }
     }
     function signoffHtml(c) {
@@ -12861,7 +12862,16 @@
       var c = at(cur(), Date.now()); if (!c) return;
       X.on = true; X.tuneAt = Date.now(); X.note = ""; lvS.paused = ""; radioUnlock(); lvRoute(); lvBackup(); burst(); start(c, true); draw2();
     }
-    function off() { gmStop(); offTone(false); clearTimeout(X.offT); clearTimeout(X.rollT); if (X.nasWait) clearTimeout(X.nasWait.t); X.nasWait = null; X.nasCheck = null; lvEnd(true); clearInterval(X.wd); X.big = false; if (fsEl()) fullOff(); X.on = false; X.cur = null; clearTimeout(X.wait); radioStop(); var v = X.v; if (v) { v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode !== X.keep) X.keep.appendChild(v); } }
+    function off() { gmStop(); offTone(false); clearTimeout(X.offT); clearTimeout(X.rollT); if (X.nasWait) clearTimeout(X.nasWait.t); X.nasWait = null; X.nasCheck = null; lvEnd(true); clearInterval(X.wd); X.big = false; if (fsEl()) fullOff(); X.on = false; X.cur = null; clearTimeout(X.wait); radioStop(); var v = X.v; if (v) { v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode !== X.keep) X.keep.appendChild(v); }
+      lvRetire(); sfx.renew(); }
+    function lvRetire() {   /* 2.108.1: TUNE OUT closes LEVEL's engine and the tones' and drops the video element routed into it, so the
+                               next TUNE IN builds them fresh inside its tap: an engine iPadOS left silent is never reused */
+      clearInterval(lvS.t); lvS.t = 0;
+      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; axDrop(a); if (X.v && lvS.v === X.v) { var v = X.v; X.v = null; if (v.parentNode) v.parentNode.removeChild(v); } }
+      lvS.gn = lvS.an = lvS.v = null; lvS.lost = 0; lvS.tries = 0; lvS.told = 0;
+      if (X.bk) { var ob = X.bk; X.bk = null; ob.pause(); ob.removeAttribute("src"); ob.load(); if (ob.parentNode) ob.parentNode.removeChild(ob); }
+      if (X.toneAc) { axDrop(X.toneAc); X.toneAc = null; }
+    }
     /* ---- 2.56.2: the TV's sound when Bridge goes to the background ----
        iPadOS keeps an audio player going when a Home Screen app goes to the background (AUDIO does), but stops an
        inline video. Until 2.53.3 FULL SCREEN used the iPad's own player, which carries on, so leaving the app from full
@@ -12962,10 +12972,10 @@
     function lvRoute() {   /* inside a tap: the TV's sound through Web Audio, once per video element */
       if (!cfg.level) return;
       var v = vid(); if (lvS.ac && lvS.v === v) { lvWake(); return; }
-      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      if (!(window.AudioContext || window.webkitAudioContext)) return;
       var ac, src;
-      try { ac = new C(); v.crossOrigin = "anonymous"; src = ac.createMediaElementSource(v); }
-      catch (e) { v.removeAttribute("crossorigin"); try { if (ac) ac.close(); } catch (x) { /* never opened */ } errLog("holodeck", "LEVEL couldn't start", (e && e.name) + (e && e.message ? " · " + e.message : ""), ""); return; }   /* no Web Audio here: the TV plays as before */
+      try { ac = axMake("holodeck level"); v.crossOrigin = "anonymous"; src = ac.createMediaElementSource(v); }
+      catch (e) { v.removeAttribute("crossorigin"); axDrop(ac); errLog("holodeck", "LEVEL couldn't start", (e && e.name) + (e && e.message ? " · " + e.message : ""), ""); return; }   /* no Web Audio here: the TV plays as before */
       lvS.ac = ac; lvS.v = v; lvS.lost = 0; lvS.tries = 0;
       try {
         var gn = ac.createGain(), lim = ac.createDynamicsCompressor(), hs = ac.createBiquadFilter(), hp = ac.createBiquadFilter(), an = ac.createAnalyser();
@@ -13012,7 +13022,7 @@
       lvEnd(false); clearInterval(X.wd); X.bk = null;
       var old = X.v; if (old) { old.pause(); old.removeAttribute("src"); old.load(); if (old.parentNode) old.parentNode.removeChild(old); }
       clearInterval(lvS.t); lvS.t = 0;
-      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; try { a.close(); } catch (e) { /* already closed */ } }
+      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; axDrop(a); }
       lvS.gn = lvS.an = lvS.v = null; lvS.lost = 0; lvS.tries = 0; lvS.told = 0; lvS.g = 0; lvS.paused = why;
       b.pause(); b.id = "hdVideo"; X.v = b;
       X.note = "LEVEL stepped aside (" + why + "), so the TV plays on without it. It tries again at the next TUNE IN.";
@@ -13037,7 +13047,7 @@
       lvEnd(false);
       var old = X.v; if (old) { old.pause(); old.removeAttribute("src"); old.load(); if (old.parentNode) old.parentNode.removeChild(old); }
       X.v = null; clearInterval(lvS.t); lvS.t = 0;
-      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; try { a.close(); } catch (e) { /* already closed */ } }
+      if (lvS.ac) { var a = lvS.ac; lvS.ac = null; a.onstatechange = null; axDrop(a); }
       lvS.gn = lvS.an = lvS.v = null; lvS.lost = 0; lvS.tries = 0; lvS.g = 0;
       vid();
       lvS.paused = ""; lvS.told = 0;
@@ -13065,10 +13075,15 @@
       if (j >= n || j < -1) j = j >= n ? -1 : n - 1;
       if (j === -1) toGuide(); else switchTo(cfg.chans[j].id);
     }
+    function toneAc() {   /* 2.108.1: LEVEL's engine while it runs, else HOLODECK's own, made fresh after each TUNE OUT or when dead */
+      if (lvS.ac && !axDead(lvS.ac)) return lvS.ac;
+      if (X.toneAc && axDead(X.toneAc)) { axDrop(X.toneAc); X.toneAc = null; }
+      return X.toneAc || (X.toneAc = axMake("holodeck tones"));
+    }
     function burst(len, swell) {   /* a moment of static as the set warms up or changes channel; 2.93: swell rises and falls (the reception change) */
       len = len || .6;
-      try { var C = window.AudioContext || window.webkitAudioContext; if (!C || cfg.muted) return; var a = new C(), b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (swell ? Math.sin(Math.PI * i / d.length) : 1 - i / d.length);
-        var s = a.createBufferSource(), g = a.createGain(); g.gain.value = .12; s.buffer = b; s.connect(g); g.connect(a.destination); s.start(); setTimeout(function () { a.close(); }, 1200); } catch (e) { /* no static, no matter */ }
+      try { var C = window.AudioContext || window.webkitAudioContext; if (!C || cfg.muted) return; var a = axMake("holodeck static"), b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), d = b.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (swell ? Math.sin(Math.PI * i / d.length) : 1 - i / d.length);
+        var s = a.createBufferSource(), g = a.createGain(); g.gain.value = .12; s.buffer = b; s.connect(g); g.connect(a.destination); s.start(); setTimeout(function () { axDrop(a); }, 1200); } catch (e) { /* no static, no matter */ }
     }
 
     /* ---- the screen ---- */
@@ -13682,8 +13697,8 @@
        leaving the station set it aside, and an interruption mid-play turns SOUND OFF so the next tap starts clean. */
     function start() {
       var C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
-      if (A) { var old = A; A = null; old.onstatechange = null; try { old.close(); } catch (e) { /* already closed */ } }
-      A = new C({ latencyHint: "interactive" }); nbuf = null; soloV = null;
+      if (A) { var old = A; A = null; old.onstatechange = null; axDrop(old); }
+      A = axMake("ressikan", { latencyHint: "interactive" }); nbuf = null; soloV = null;
       A.onstatechange = function () { if (this === A && this.state !== "running" && X.on && !X.quiet) lost(); };
       try { A.resume(); } catch (e) { /* resumes with the first sound */ }
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older iPadOS: the silent setting may mute it */ }
@@ -17016,7 +17031,7 @@
     var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends", win: "sights", voice: "off" }, lsGet(LS_LOUNGE) || {});
     if (!VOICES[cfg.voice]) cfg.voice = "off";
     if (LENS.indexOf(cfg.len) < 0) cfg.len = 15; if (!BR[cfg.br]) cfg.br = "box"; if (!SND[cfg.snd]) cfg.snd = "hum"; if (!BELLS[cfg.bell]) cfg.bell = "ends"; if (!WINS[cfg.win]) cfg.win = "sights";
-    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, out: null, nodes: [], bowlT: 0, humT: [0, 0], humP: null, humAc: null, hum: null, humLast: 0, wake: null,
+    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, acT: 0, out: null, nodes: [], bowlT: 0, humT: [0, 0], humP: null, humAc: null, hum: null, humLast: 0, wake: null,
       data: lsGet(LS_LOUNGES), q: Array.isArray(lsGet(LS_LOUNGEQ)) ? lsGet(LS_LOUNGEQ) : [], err: null, inflight: false, flushing: false, retryT: 0, arm: null };
 
     function can() { return state.caps.indexOf("meditation") > -1; }
@@ -17284,13 +17299,21 @@
     }
 
     /* ---- sound, made here ---- */
+    /* 2.108.1: a fresh engine for each sit or OBSERVE (made in BEGIN's tap), closed once its last bell has rung (acDone), so
+       a context iPadOS left silent is never reused (docs/notes/app-core.md: Sound engines). */
     function audio() {
       try {
-        var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-        X.ac = X.ac || new C(); if (X.ac.state === "suspended") X.ac.resume();
+        if (X.ac && axDead(X.ac)) { errLog("lounge", "Sound engine renewed", "it was " + axDead(X.ac), axLine()); acClose(); }
+        if (!X.ac) { X.ac = axMake("lounge"); if (!X.ac) return null; }
+        if (X.ac.state === "suspended") X.ac.resume();
         try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) { /* older iPadOS: the silent setting may mute it */ }
         return X.ac;
       } catch (e) { return null; }
+    }
+    function acClose() { var a = X.ac; X.ac = null; X.vg = null; X.humP = null; X.humAc = null; X.hum = null; axDrop(a); }
+    function acDone() {   /* the sit or OBSERVE is over: the engine closes after the closing bell's 7 s, unless another began */
+      clearTimeout(X.acT);
+      X.acT = setTimeout(function () { if (!X.run && !X.obs) { acClose(); sfx.renew(); } }, 9000);
     }
     /* A low, soft bell (F3, 174.6 Hz) with two faint overtones, through a gentle low-pass: an octave and more below the
        mockup's, which Timothy found jarring. */
@@ -17537,7 +17560,7 @@
       var r = X.run; if (!r) return;
       var s = sat(), min = r.plan && !early ? r.plan : Math.floor(s / 60);
       X.run = null; clearInterval(X.tk);
-      guideStop(); soundStop(); wakeOff();
+      guideStop(); soundStop(); wakeOff(); acDone();
       noteTouch();   /* the end counts as a touch: Standby (counted from BEGIN) would cover the question at once (2.98, CI) */
       if (r.bell !== "none") bell();
       if (min < 1) { X.done = null; if (X.big) fullOff(); toast("Under a minute: not kept"); render(false); return; }
@@ -17566,7 +17589,7 @@
     }
     function obsStop(quiet) {
       if (!X.obs) return;
-      X.obs = null; soundStop(); wakeOff();
+      X.obs = null; soundStop(); wakeOff(); acDone();
       if (X.big) fullOff();
       if (!quiet) render(false);
     }
@@ -17804,7 +17827,7 @@
     function ctx() {
       try {
         if (!X.ac) {
-          X.ac = new (window.AudioContext || window.webkitAudioContext)();
+          X.ac = axMake("listening post");
           X.an = X.ac.createAnalyser(); X.an.fftSize = 1024; X.an.smoothingTimeConstant = 0.5;
           var src = X.ac.createMediaElementSource(X.cors); src.connect(X.an); X.an.connect(X.ac.destination);
         }
@@ -19305,14 +19328,39 @@
      makes sound (the Lounge, HOLODECK, AUDIO, RESSIKAN, LISTENING POST, a voice reading), in Standby and with Bridge
      in the background. One Web Audio context, made on the first touch (iPadOS lets sound start only from a touch,
      and reliably only at its end, so touchend and click wake it too); the files are read and decoded once, then
-     played from memory.
+     played from memory. 2.108.1: the context is made afresh at the first touch after another station's sound ends,
+     after Bridge comes back to the front, or when iPadOS has left it interrupted (SOUND ENGINES, below).
      The audio session is left alone, so the iPad's silent setting mutes these, unless a station with sound of its
      own has set "playback" this visit. Files in sound/ui, cached by the service worker with the Lounge's. */
   var LS_SFX = "tos.sfx.v1";
+  /* ---------- SOUND ENGINES (2.108.1) ----------
+     Every Web Audio context the app makes goes through axMake, so COPY DIAGNOSTICS can list them (AUDIO line) and the
+     ERROR LOG can say when one was found dead. iPadOS can leave a context "interrupted", or "running" with its clock
+     stopped, after the audio route changes (headphones, a call, Siri); such a context may never sound again, and a
+     silent "running" one can't be told from a live one. So each station makes a fresh one for each use (a sit, a TUNE
+     IN, the SOUND KIT after another station's sound ends or Bridge comes back to the front) and closes it after, as
+     RESSIKAN has since 2.44.1. */
+  var axAll = [];
+  function axMake(name, opts) {
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    var a = opts ? new C(opts) : new C(); a._axName = name;
+    axAll = axAll.filter(function (x) { return x.state !== "closed"; }); axAll.push(a);
+    return a;
+  }
+  function axDrop(a) { if (!a) return; try { if (a.state !== "closed") { var r = a.close(); if (r && r.catch) r.catch(function () {}); } } catch (e) { /* closed already */ } }
+  function axDead(a) {   /* "" while it can still sound (a suspended one resumes in a touch); otherwise its state */
+    if (!a) return "none";
+    return a.state === "closed" || a.state === "interrupted" ? a.state : "";
+  }
+  function axLine() {
+    var S = navigator.audioSession, ses = S ? (S.type || "?") + (S.state ? ", " + S.state : "") : "not offered";
+    var live = axAll.filter(function (x) { return x.state !== "closed"; });
+    return "session " + ses + " · " + (live.length ? live.map(function (x) { return x._axName + " " + x.state + " " + Math.round(x.sampleRate / 100) / 10 + " kHz"; }).join(", ") : "no engines open");
+  }
   var sfx = (function () {
     var NAMES = ["arrive", "done", "sent", "refused", "listen", "answer", "condition", "update"];
     var GAIN = { quiet: .5, full: 1 };
-    var A = null, out = null, bufs = {}, loading = null, last = {}, lastAt = 0, born = Date.now(), cond = null;
+    var A = null, out = null, bufs = {}, loading = null, last = {}, lastAt = 0, born = Date.now(), cond = null, renewDue = false, wasBusy = false;
     function mode() { var v = lsGet(LS_SFX); return v === "off" || v === "full" ? v : "quiet"; }
     function busy() {   /* anything else making sound: these give way */
       try {
@@ -19326,13 +19374,20 @@
           .then(function (ab) { return new Promise(function (ok, no) { A.decodeAudioData(ab, ok, no); }); })
           .then(function (b) { bufs[n] = b; }, function () { /* a file missing: that sound stays silent */ });
       }));
+      loading.then(function () { if (!NAMES.some(function (n) { return bufs[n]; })) loading = null; });   /* nothing came (offline): tried again at the next touch */
       return loading;
     }
-    function wake() {   /* the first touch: the context, resumed inside the touch, and the files */
+    function wake() {   /* the first touch: the context, resumed inside the touch, and the files. 2.108.1: a fresh one after another
+                           station's sound has ended (renew), or when the old one is dead; the decoded sounds carry over. */
       if (mode() === "off") return;
-      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      var b = busy(); if (wasBusy && !b) renewDue = true; wasBusy = b;   /* another station's sound just ended */
+      var why = A && !b ? axDead(A) : "";
+      if (A && (renewDue || why) && !b) {
+        if (why) errLog("sound", "Sound effects engine renewed", "it was " + why, axLine());
+        axDrop(A); A = null; out = null; renewDue = false;
+      }
       try {
-        if (!A) { A = new C(); out = A.createGain(); out.connect(A.destination); }
+        if (!A) { A = axMake("effects"); if (!A) return; out = A.createGain(); out.connect(A.destination); }
         if (A.state === "suspended") A.resume();
       } catch (e) { A = null; return; }
       load();
@@ -19349,6 +19404,7 @@
     function play(n) {
       var m = mode(), now = Date.now();
       if (m === "off" || !A || document.hidden || sb.on || busy()) return false;
+      if (axDead(A)) { renewDue = true; return false; }   /* dead: a fresh engine at the next touch */
       if (now - (last[n] || 0) < 600) return false;
       var wait = Math.max(0, lastAt + 150 - now);
       last[n] = now; lastAt = now + wait;
@@ -19372,7 +19428,11 @@
         '<small class="muted">Short sounds for a few moments: a station opening, a task or habit done, a note or LOG entry saved, a save that didn\'t take, COMPUTER listening, an answer from Claude, the Condition rising, and an update ready. QUIET plays them at half the level. They stay silent while anything else plays, in Standby, and when the iPad\'s silent setting is on. Kept alike on your iPads by PROFILE SYNC.</small></section>';
     }
     function set(m) { lsSet(LS_SFX, m); if (m !== "off") { wake(); last.arrive = 0; lastAt = 0; play("arrive"); } }
-    return { play: play, condition: condition, section: section, set: set, mode: mode };
+    /* renew(): another station's sound has ended (a sit, the TV, RESSIKAN), or Bridge came back to the front: the next
+       touch makes a fresh engine, in case iPadOS left this one silent. */
+    function renew() { renewDue = true; }
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) renewDue = true; });
+    return { play: play, condition: condition, section: section, set: set, mode: mode, renew: renew };
   })();
   /* ---------- Text boxes grow with their text (2.26.1) ---------- */
   /* Every textarea except the Log's editor (growLog) sizes itself to its text: as you type, after any
