@@ -9,6 +9,7 @@ Last reviewed: 2026-12-03 (app 2.101.0, bridge 1.57.1), with Timothy: A1 to A3 a
 | Item | Where | Notes |
 |---|---|---|
 | LISTENING POST: rig the gear, then confirm live on the iPad that he can listen and tune across bands | His gates (Pi ordered 3 Dec) | Everything agreed so far is in `docs/notes/listening-post.md` (phases, rules, Q1 to Q4, postulates 1 to 8, the mockup). Then phase 1: TUNER only (waterfall, live tuning, LISTEN); phase 2 adds the AI (sweeps, digest) |
+| HOLODECK movie channel: pick M1, M2 or M3 (asked 5 Dec) | His choice | YouTube Movies titles (the linked one is a licensed studio film on the YouTube Movies channel) are DRM-protected, so yt-fetch/yt-dlp can't save them, and Premium's downloads stay inside the YouTube app. Offered: **M1** (recommended) archive.org's Feature Films collection (`feature_films`, about 30,700 items; public domain classics) with `tools/ia_fetch.py --collection feature_films --query '*' --years any --strict --group none`, listed first without `--go`, into one Movies folder for a channel; **M2** M1 hand-picked with `--ids`; **M3** films he already owns as files on the NAS. Commercial breaks work on any channel. |
 
 ## Agreed, not started
 
