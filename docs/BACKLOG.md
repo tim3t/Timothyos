@@ -9,7 +9,7 @@ Last reviewed: 2026-12-03 (app 2.101.0, bridge 1.57.1), with Timothy: A1 to A3 a
 | Item | Where | Notes |
 |---|---|---|
 | LISTENING POST: rig the gear, then confirm live on the iPad that he can listen and tune across bands | His gates (Pi ordered 3 Dec) | Everything agreed so far is in `docs/notes/listening-post.md` (phases, rules, Q1 to Q4, postulates 1 to 8, the mockup). Then phase 1: TUNER only (waterfall, live tuning, LISTEN); phase 2 adds the AI (sweeps, digest) |
-| HOLODECK movie channel: M2 chosen (5 Dec); waiting on Timothy to run it | His NAS | Everything (why not YouTube Movies, the 20 picks F1 to F20 with their ids, the `ia-movies` compose, steps 1 to 6, what to check) is in `docs/notes/holodeck.md` under **Movie channel**. If it goes well: a README note under Public access TV. |
+| HOLODECK movie channel: batch 1 (F1 to F20) fetched and playing (5 Dec; the first run's volume line lacked `:/out`, fixed). Batch 2 (B1 to B20, 9.8 GB, the shock films welcome) given; more batches of 20 as he likes | His NAS | Batches, ids, the compose and the lessons in `docs/notes/holodeck.md` under Movie channel. When he's happy, a short README note under Public access TV; G1 (ia_fetch refusing `--go` when /out isn't a mounted folder) offered, not chosen |
 
 ## Agreed, not started
 
