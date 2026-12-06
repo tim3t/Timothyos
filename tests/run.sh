@@ -213,7 +213,7 @@ LANES=(
 #   app_e2e108     TEN FORWARD LINEAGE (2.104): the GEDCOM from the NAS and from Files, THIS IS ME, the chart, relations, DESCENDANTS, PLACES, RESEARCH, a crew link, ON THIS DAY, a renumbered re-import, nothing sent to the bridge, phone
 #   app_e2e109     A priority ticked on the Bridge stays ticked when a task-list read that lags the write answers after it (2.105.2)
 #   app_e2e110     HOLODECK programme changes over a slow relay: UP NEXT names what follows, the next plays from the top, never shown mid-jump (2.105.3)
-#   app_e2e111     OBSERVATION LOUNGE ENGINE HUM (2.106): three beds at their own lengths, seamless; beeps and bloops pitched and spaced, never within 6 s; stop; fetched once; the old hum without the files
+#   app_e2e111     OBSERVATION LOUNGE ENGINE HUM (2.106): six beds at their own lengths (engine, air, and the machine bed since 2.109), seamless; beeps pitched and spaced, never within 6 s, no bloops; stop; fetched once; the old hum without the files
 #   app_e2e112     SOUND KIT (2.107): arrive, done, refused, listen, answer, sent, update from their files; QUIET half, FULL full, OFF silent; silent under the Lounge; fetched once
 #   app_e2e96      LOG: an ASK THE LOG answer held for a session, dropped into one, filed once saved
 #   app_e2e97      BACKUP TO GOOGLE DRIVE (2.91, bridge 1.53): MAKE BACKUP sends the locked file by itself, OPEN IN DRIVE, a copy to Files, Drive refusing and SEND AGAIN, older bridge

@@ -53,7 +53,7 @@ const med = q => fetch(B + '&action=medmode&' + q).then(r => r.json());
   assert.strictEqual(await txt(p, '#obCue'), '', 'no READY');
   await new Promise(r => setTimeout(r, 1500));   // the fade runs on real time
   assert.deepStrictEqual(await p.$$eval('#obRing, #obCue, .ob-hud, .ob-bar, .ob-tl', es => es.map(e => getComputedStyle(e).opacity)), ['0', '0', '0', '0', '0'], 'ring, words, clock, bar and buttons all gone');
-  await until(async () => (await p.evaluate(() => window.__beds.length)) === 3, 10000, 'ENGINE HUM playing: its three beds (2.106)');
+  await until(async () => (await p.evaluate(() => window.__beds.length)) === 6, 10000, 'ENGINE HUM playing: its six beds (2.106, 2.109)');
   assert.strictEqual(await txt(p, '#title'), 'OBSERVATION LOUNGE');
   assert.ok((await txt(p, '#eyebrow')).includes('OBSERVING'), await txt(p, '#eyebrow'));
   assert.ok((await txt(p, '.ob-set')).includes('STOP OBSERVING'));

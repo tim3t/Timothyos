@@ -2,6 +2,11 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.109.0 · 2026-12-06
+- **ENGINE HUM: a diagnostic machine runs under the engine.** Your three picks from the machine listening page (FAX HANDSHAKE 2, MODEM MURMUR 1, SCANNER SWEEP 2) play together as one bed, about 10 dB under the engine and air: in the background, but audible. Each loops at its own length and drifts slowly, so one comes forward while another recedes, and they never line up the same way twice. The soft low beeps stay.
+- **The watery bloops are gone.**
+- The Lounge's sound files are fetched afresh once with this update (about 2.5 MB, then kept across versions as before).
+
 ## 2.108.1 · 2026-12-05
 - **Sound no longer stays lost after a sit.** The Lounge, HOLODECK and the sound effects each kept one sound engine for the whole visit, and woke it only from a pause. iPadOS can leave an engine stuck and silent when the sound moves (headphones, a call, Siri), and a stuck one was then used again and again: the silence you heard after the guided sit, through mute, TUNE OUT and TUNE IN, until Bridge was reopened. Now each makes a fresh engine for each use, as RESSIKAN has since 2.44.1: every sit and OBSERVE gets its own (closed after the closing bell), every TUNE IN builds HOLODECK's sound anew, and the sound effects start a fresh one at your next tap after another station's sound ends or Bridge comes back to the front.
 - **Sound effects coming and going:** they also stay silent by design while anything else plays and in Standby; with the iPad on silent they are heard only after a station with sound of its own has played this visit. If a first touch came while offline, they now try their files again at the next touch.

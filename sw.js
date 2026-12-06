@@ -1,12 +1,12 @@
 /* TimothyOS service worker: keeps the app shell available offline.
    Bump VERSION on every release so the iPad picks up new files. */
-var VERSION = "2.108.1";
+var VERSION = "2.109.0";
 var SHELL = "tos-shell-" + VERSION;
 var SHELL_FILES = [
   "./",
   "index.html",
-  "css/app.css?v=2.108.1",
-  "js/app.js?v=2.108.1",
+  "css/app.css?v=2.109.0",
+  "js/app.js?v=2.109.0",
   "manifest.webmanifest",
   "js/vendor/satellite.min.js",
   "js/vendor/astronomy.min.js",
@@ -28,8 +28,9 @@ var SHELL_FILES = [
 /* 2.106: OBSERVATION LOUNGE's ENGINE HUM, kept in a cache of its own that outlives app versions, so the 1.5 MB comes
    once rather than with every update. Change SOUND's number when these files change. Best effort: a sound file that
    fails to arrive never stops an update installing (the Lounge then plays its old, synthesized hum). 2.107 adds the
-   SOUND KIT's eight short sounds (sound/ui, about 90 KB); an install adds any file the cache lacks. */
-var SOUND = "tos-sound-1";
+   SOUND KIT's eight short sounds (sound/ui, about 90 KB); an install adds any file the cache lacks. 2.109 swaps the
+   four bloops for three machine beds (about 1 MB), so the cache starts afresh as tos-sound-2. */
+var SOUND = "tos-sound-2";
 var SOUND_FILES = [
   "sound/lounge/engine-a.mp3",
   "sound/lounge/engine-b.mp3",
@@ -39,10 +40,9 @@ var SOUND_FILES = [
   "sound/lounge/beep-3.mp3",
   "sound/lounge/beep-4.mp3",
   "sound/lounge/beep-5.mp3",
-  "sound/lounge/bloop-1.mp3",
-  "sound/lounge/bloop-2.mp3",
-  "sound/lounge/bloop-3.mp3",
-  "sound/lounge/bloop-4.mp3",
+  "sound/lounge/mach-fax.mp3",
+  "sound/lounge/mach-modem.mp3",
+  "sound/lounge/mach-scan.mp3",
   "sound/ui/arrive.mp3",
   "sound/ui/done.mp3",
   "sound/ui/sent.mp3",
