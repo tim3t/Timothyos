@@ -14,6 +14,8 @@ Last reviewed: 2026-12-03 (app 2.101.0, bridge 1.57.1), with Timothy: A1 to A3 a
 | Sound after a sit (5 Dec): 2.108.1 makes every sound engine fresh for each use. If silence comes back, send SYSTEMS → COPY DIAGNOSTICS (its AUDIO line) and the ERROR LOG, and say whether headphones were in use and whether reopening Bridge brought the sound back | His iPad | `docs/notes/app-core.md` → Sound engines |
 | OBSERVATION LOUNGE's OPEN MEDITATION IN NOTION opened a LOG entry (5 Dec). The link's id was checked against Notion and is the 🧘 Meditation database, so the app sends him to the right place; the Notion app may be reopening the page it last showed. His checks: long-press the link, Copy, paste into Safari; and does OPEN TEN FORWARD IN NOTION (the same kind of link) land right? | His iPad | No code change until his result |
 
+| ENGINE HUM: bloops out, a quiet diagnostic machine as a fourth bed (6 Dec, P1 to P3 and option A agreed). Listening page published (Lounge Machine Bed: 12 ElevenLabs takes, fax, teleprinter, tape, computer, modem, scanner, each about 12 dB under the hum, filtered above 3.5 kHz); waiting on his stars | His iPad | Then build: drop `bloop-*` and `humBlip(1)`, add the picked take as a fourth bed in `HUM.beds` (`docs/notes/lounge.md` → ENGINE HUM), bump `SOUND` in sw.js |
+
 ## Agreed, not started
 
 | Item | Gate | Notes |
