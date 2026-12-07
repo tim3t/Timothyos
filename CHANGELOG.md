@@ -2,6 +2,11 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.109.1 · 2026-12-07
+- **A sit is never cut short by PROFILE SYNC.** When your other iPad changes a shared setting, Bridge restarts to take it in, but only once the iPad has been left alone for 45 seconds. A sit is exactly that, and the check didn't know the OBSERVATION LOUNGE, so a setting from MOBILE restarted Bridge 2.5 minutes into your sit. It now waits for anything that is sounding (a sit, OBSERVE, HOLODECK, AUDIO, RESSIKAN, the radio, a voice reading) and takes the change in afterwards.
+- **After such a restart Bridge opens where you were,** not on the Bridge screen.
+- **It says what changed:** the toast names the setting ("Updated from MOBILE: Hive check rhythm"), and the ERROR LOG keeps a PROFILE SYNC line with the setting, when the other iPad changed it and when it arrived. These lines are notes, not trouble: they never turn the ERROR LOG red.
+
 ## 2.109.0 · 2026-12-06
 - **ENGINE HUM: a diagnostic machine runs under the engine.** Your three picks from the machine listening page (FAX HANDSHAKE 2, MODEM MURMUR 1, SCANNER SWEEP 2) play together as one bed, about 10 dB under the engine and air: in the background, but audible. Each loops at its own length and drifts slowly, so one comes forward while another recedes, and they never line up the same way twice. The soft low beeps stay.
 - **The watery bloops are gone.**

@@ -130,7 +130,7 @@ PY
 # A lane is: name|environment|tests…   Comments name what each test covers.
 LANES=(
   "tarot-apiary-1|RELAY_PORT=8112 PORT_8105=8105|app_e2e38.test.js app_e2e39.test.js app_e2e40.test.js app_e2e41.test.js app_e2e42.test.js app_e2e43.test.js app_e2e44.test.js app_e2e46.test.js app_e2e47.test.js app_e2e67.test.js"
-  "tarot-apiary-2|RELAY_PORT=8122 PORT_8105=8113|app_e2e48.test.js app_e2e49.test.js app_e2e50.test.js app_e2e51.test.js app_e2e52.test.js app_e2e53.test.js app_e2e55.test.js app_e2e58.test.js app_e2e96.test.js app_e2e65.test.js app_e2e66.test.js app_e2e68.test.js app_e2e71.test.js"
+  "tarot-apiary-2|RELAY_PORT=8122 PORT_8105=8113|app_e2e48.test.js app_e2e49.test.js app_e2e50.test.js app_e2e51.test.js app_e2e52.test.js app_e2e53.test.js app_e2e55.test.js app_e2e58.test.js app_e2e96.test.js app_e2e65.test.js app_e2e66.test.js app_e2e113.test.js app_e2e68.test.js app_e2e71.test.js"
   "meals|RELAY_PORT=8123 PORT_8105=8114|app_e2e72.test.js app_e2e73.test.js app_e2e85.test.js app_e2e86.test.js app_e2e87.test.js app_e2e88.test.js app_e2e89.test.js app_e2e75.test.js"
   "tarot-apiary-4|RELAY_PORT=8124 PORT_8105=8115|app_e2e77.test.js app_e2e78.test.js app_e2e80.test.js app_e2e97.test.js app_e2e81.test.js app_e2e91.test.js app_e2e92.test.js app_e2e93.test.js app_e2e94.test.js app_e2e101.test.js app_e2e102.test.js app_e2e103.test.js app_e2e106.test.js app_e2e107.test.js app_e2e108.test.js"
   "log-storage-1|RELAY_PORT=8110 PORT_8103=8103 PORT_8105=8119|app_e2e26.test.js app_e2e27.test.js app_e2e28.test.js app_e2e29.test.js app_e2e30.test.js"
@@ -195,6 +195,7 @@ LANES=(
 #   app_e2e67      BRIEFING: hive rhythm (rest day, due, the APIARY editor), upkeep due, Politico headlines with links, off, a failed feed
 #   app_e2e66      EMOJI: captured whole, kept on the Loom, the minute redraw waits while you write
 #   app_e2e65      PROFILE SYNC: two iPads (HUB, MOBILE), name, turn on, nothing secret sent, join with MERGE, SYNC NOW, a row kept local, AUDIO picked up, Upkeep in Notion, pause, missing channel folder asked once
+#   app_e2e113     PROFILE SYNC waits for a sit (2.109.1): a change from MOBILE mid-sit is kept and noted, no restart until after, then back on the Lounge naming the setting
 #   app_e2e34      GROWTH: renamed area, Growth calendar linked: Today, Horizon, Balance, Capture, Review
 #   app_e2e35      HOLIDAYS: beside Key Dates, never counted, filter, hide, Systems row
 #   app_e2e36      BREAKS: whole-title breaks shown despite ignored Out of office, never counted as work

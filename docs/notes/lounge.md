@@ -17,6 +17,7 @@ Working notes for Claude. App 2.96, bridge 1.55, D86. Code: `js/src/34-lounge.js
 - **Sound.** Web Audio. ENGINE HUM since 2.106 is sound files (next section); rain, bowls and the bell are made on the iPad: rain (brown-ish noise, low-passed), bowls (196 to 294 Hz with 2.76 and 5.4 partials, every 8 to 14 s). **The bell is low on purpose:** 174.6 Hz with faint 349.2 and 482 Hz overtones through a 1.2 kHz low-pass, 7 s decay. Timothy found the mockup's 528 Hz bell jarring; e101 asserts no tone above 600 Hz. **Each sit or OBSERVE has its own AudioContext** (2.108.1): made at BEGIN, closed 9 s after the end (`acDone`), never reused (app-core.md: Sound engines).
 - **Settings** `tos.lounge.v1` `{len, br, snd, bell}`: PROFILE SYNC row `lounge`, `BK_KEYS`. Sessions read back: `tos.lounges.v1` (a copy).
 - **COMPUTER:** "Meditate now" plus "Meditate N minutes" for each length (words include the number, so "meditate 10" finds it). The bar shows the station as **LOUNGE** (`bar` in `STATIONS`).
+- **PROFILE SYNC never restarts the app during a sit or OBSERVE** (2.109.1: it cut one short at 2.5 minutes, since a sit is 45 s untouched): `obl.busy()` is in `soundingNow()`; a change from the other iPad waits until after (systems.md).
 - **Breathing order** comes from `BR_ORDER`: an object's own key order puts `"478"` first.
 
 ## ENGINE HUM from sound files (2.106, D96)

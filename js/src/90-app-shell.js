@@ -404,7 +404,8 @@
   }
 
   state.lastAuto = Date.now();
-  render(false);
+  var profBack = prof.back();   /* 2.109.1: after a PROFILE SYNC restart, the screen you were on, not the start screen */
+  if (profBack) go(profBack); else render(false);
   refresh(false);
   flushQueue(false);
   setTimeout(function () { checkForUpdate(true); }, 3000);

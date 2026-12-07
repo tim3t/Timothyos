@@ -120,6 +120,7 @@
     var x = lsGet(LS_NETDAY); if (x && x.f > 0 && x.d === ymd(new Date(e.l || e.t))) { x.f--; lsSet(LS_NETDAY, x); }
   }
   function recovered(e) { return e.s === "bridge" && (e.rec || 0) >= (e.n || 1); }
+  function errNote(e) { return e.s === "profile"; }   /* 2.109.1: a note, not trouble (what PROFILE SYNC brought in): never counted, never red */
   /* A failed attempt that is tried again isn't a failure yet: the log shows it as RETRIED. */
   function markRetried(err) { if (err && err.netEntry) { err.netEntry.retried = true; lsSet(LS_NETLOG, netlog); } if (err && err.errEntry) { err.errEntry.rt = (err.errEntry.rt || 0) + 1; lsSet(LS_ERRLOG, errlog); } }
 
@@ -133,7 +134,7 @@
      COPY REPORT puts it all on the clipboard, with versions, to paste to Claude. Left out of backups. */
   var LS_ERRLOG = "tos.errlog.v1", LS_NETDAY = "tos.netday.v1";
   var errlog = lsGet(LS_ERRLOG) || [], errView = { f: "all", all: false, clr: 0 };
-  var ERR_SRC = { bridge: "BRIDGE", holodeck: "HOLODECK", audio: "AUDIO", engineering: "ENGINEERING", page: "PAGE", rules: "PAGE RULES", voice: "VOICE" };
+  var ERR_SRC = { bridge: "BRIDGE", holodeck: "HOLODECK", audio: "AUDIO", engineering: "ENGINEERING", page: "PAGE", rules: "PAGE RULES", voice: "VOICE", profile: "PROFILE SYNC" };
   function errScrub(x) {
     return String(x == null ? "" : x).replace(/([?&#](?:k|key|pin|token|code|auth)=)[^&\s"']+/gi, "$1•••").replace(/(Bearer\s+)\S+/gi, "$1•••").replace(/[A-Za-z0-9_\-]{32,}/g, "•••").slice(0, 400);
   }
@@ -163,11 +164,11 @@
   function errList() { return errlog.filter(function (e) { return errView.f === "all" || e.s === errView.f; }).slice().reverse(); }
   function errSection() {
     var day = lsGet(LS_NETDAY), today = day && day.d === ymd(new Date()) ? day : null, now = Date.now();
-    var recent = errlog.filter(function (e) { return now - (e.l || e.t) < 864e5 && !recovered(e); }).length;   /* recovered ones aren't counted as trouble */
+    var recent = errlog.filter(function (e) { return now - (e.l || e.t) < 864e5 && !recovered(e) && !errNote(e); }).length;   /* recovered ones aren't counted as trouble */
     var srcs = Object.keys(ERR_SRC).filter(function (k) { return errlog.some(function (e) { return e.s === k; }); });
     if (errView.f !== "all" && srcs.indexOf(errView.f) === -1) errView.f = "all";
     var list = errList(), shown = errView.all ? list : list.slice(0, 25);
-    var h = '<section id="sec-errlog">' + phead("ERROR LOG", errlog.length ? (recent ? recent + " IN 24 H · " : "") + errlog.length + " KEPT" : "NOTHING LOGGED", errlog.some(function (e) { return now - (e.l || e.t) < 864e5 && !recovered(e) && !(e.s === "bridge" && e.rt >= e.n); }) ? "bad" : "") +
+    var h = '<section id="sec-errlog">' + phead("ERROR LOG", errlog.length ? (recent ? recent + " IN 24 H · " : "") + errlog.length + " KEPT" : "NOTHING LOGGED", errlog.some(function (e) { return now - (e.l || e.t) < 864e5 && !recovered(e) && !errNote(e) && !(e.s === "bridge" && e.rt >= e.n); }) ? "bad" : "") +
       '<p class="el-day tnum">' + (today ? "<b>BRIDGE TODAY</b> " + today.n + (today.n === 1 ? " request" : " requests") + " · " + (today.f ? '<span class="errtxt">' + today.f + " failed</span>" : "none failed") + " · slowest " + (today.max / 1000).toFixed(1) + " s" : "<b>BRIDGE TODAY</b> no requests yet") + "</p>";
     if (srcs.length > 1) h += '<div class="el-f" role="group" aria-label="Show">' + ["all"].concat(srcs).map(function (k) { return '<button type="button" class="chip" data-elf="' + k + '" aria-pressed="' + (errView.f === k) + '">' + (k === "all" ? "ALL" : ERR_SRC[k]) + "</button>"; }).join("") + "</div>";
     h += '<div class="el-list" id="errList">' + (shown.length ? shown.map(function (e) {

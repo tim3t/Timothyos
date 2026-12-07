@@ -256,7 +256,7 @@ const vid = p => p.evaluate(() => { const v = document.getElementById('hdVideo')
   await p.waitForFunction(() => { const v = document.getElementById('hdVideo'); return v && !v.paused && v.currentTime > 0; }, null, { timeout: 10000 });
   await p.waitForSelector('#hdUpNext:not([hidden])', { timeout: 8000 });
   const up = await p.evaluate(() => ({ t: document.getElementById('hdUpNext').innerText.replace(/\s+/g, ' ').trim(), credit: document.getElementById('hdCredit').innerText }));
-  assert.ok(/^UP NEXT (MORE )?(ANGRY TEST|SHOW TWO|THIRD SHOW)$/.test(up.t), 'UP NEXT names a show: ' + up.t);
+  assert.ok(/^UP NEXT ((ANGRY TEST|SHOW TWO|THIRD SHOW)|MORE (ANGRY TEST|SHOW TWO|THIRD SHOW)( · [A-Z0-9 ]+)?)$/.test(up.t), 'UP NEXT names a show (MORE and the episode\'s title when it goes on after a break, 2.105.3): ' + up.t);
   assert.ok(SHOWS.some(n => up.credit.startsWith(n)), 'the credit leads with the show: ' + up.credit);
   await p.click('.hd-chan[aria-current="true"] [data-hdstyle$="|order"]');
   await p.waitForFunction(() => /in order/.test((document.querySelector('.hd-chan[aria-current="true"] [id^="hdInfo"]') || {}).textContent || ''), null, { timeout: 10000 });

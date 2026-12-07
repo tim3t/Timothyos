@@ -167,7 +167,7 @@
     var M = Object.assign({ on: false, name: "", paused: false, at: {}, by: {}, sent: {}, off: {}, h: {}, last: 0, rev: 0 }, lsGet(LS_PROFILE) || {});
     var KEY = {}, LABEL = {};
     PROF_GROUPS.forEach(function (g) { g[1].forEach(function (r) { LABEL[r[0]] = r[1]; r[2].forEach(function (k) { KEY[k] = r[0]; }); }); });
-    var X = { busy: false, t: 0, due: 0, err: "", join: null, applying: false, pending: false, from: "", touch: 0 };
+    var X = { busy: false, t: 0, due: 0, err: "", join: null, applying: false, pending: false, from: "", what: [], touch: 0 };
     var PLAYS = "tos.plays.v1", UNION = ["tos.ignore.v1", "tos.breaks.v1", "tos.bearings.v1", "tos.nashide.v1"];
     function save() { lsSet(LS_PROFILE, M); }
     function me() { return M.name || ""; }
@@ -223,24 +223,39 @@
         if ((r.at || 0) <= (M.at[k] || 0)) return;
         var was = raw(k);
         put(k, r.v, r.at, r.by);
-        if (!same(was, r.v)) { changed.push(k); X.from = r.by || X.from; }   /* the same value, newer: nothing to show */
+        if (!same(was, r.v)) { changed.push(k); X.from = r.by || X.from; noteIn(k, r); }   /* the same value, newer: nothing to show */
       });
       if (changed.length) { X.pending = true; reloadWhenSafe(asked); }
       return changed;
     }
+    /* 2.109.1: what came in, and when the other iPad changed it, kept in the ERROR LOG, so a restart nobody expected
+       can be traced (a change made there hours ago, or one its own Bridge wrote by itself on opening). */
+    function noteIn(k, r) {
+      var row = LABEL[KEY[k]] || k;
+      if (X.what.indexOf(row) < 0) X.what.push(row);
+      try { errLog("profile", "Updated from " + (r.by || "your other iPad"), row, k + " · changed there " + whenStr(r.at) + " · arrived " + whenStr(Date.now()) + " · open here: " + state.screen); } catch (e) { /* the log is best effort */ }
+    }
+    function whenStr(t) {
+      var d = new Date(t || 0), z2 = function (n) { return (n < 10 ? "0" : "") + n; };
+      return d.getFullYear() + "-" + z2(d.getMonth() + 1) + "-" + z2(d.getDate()) + " " + z2(d.getHours()) + ":" + z2(d.getMinutes());
+    }
+    function whatStr() { var w = X.what; return w.length ? ": " + w.slice(0, 2).join(", ") + (w.length > 2 ? " and " + (w.length - 2) + " more" : "") : ""; }
     document.addEventListener("pointerdown", function () { X.touch = Date.now(); }, true);
     function safe(asked) {
       if (document.hidden || typing() || state.screen === "log") return false;
       if (!asked && Date.now() - X.touch < 45000) return false;   /* in use right now: wait until it's been left a moment */
-      if (pl.el && !pl.el.paused) return false;
-      if (holo.onAir()) return false;
+      if (soundingNow()) return false;   /* 2.109.1: a sit, OBSERVE, HOLODECK, AUDIO, RESSIKAN, the radio or a voice: never under it */
       return !document.querySelector(".scrim:not([hidden]), .hd-modal, .pf-modal");
     }
     function reloadWhenSafe(asked) {
       if (!X.pending || !safe(asked)) return;
       var last = 0; try { last = Number(sessionStorage.getItem("tos.profreload") || 0); } catch (e) { /* private window */ }
       if (Date.now() - last < 20000) return;   /* never a reload loop */
-      try { sessionStorage.setItem("tos.profreload", String(Date.now())); sessionStorage.setItem("tos.profmsg", X.from ? "Updated from " + X.from : "Updated from your other iPad"); } catch (e) { /* fine */ }
+      try {
+        sessionStorage.setItem("tos.profreload", String(Date.now()));
+        sessionStorage.setItem("tos.profmsg", (X.from ? "Updated from " + X.from : "Updated from your other iPad") + whatStr());
+        sessionStorage.setItem("tos.profscreen", state.screen);   /* 2.109.1: it opens again where you were */
+      } catch (e) { /* fine */ }
       location.reload();
     }
     function markAll(at) { Object.keys(KEY).forEach(function (k) { if (synced(k) && raw(k) !== null) { M.at[k] = at || M.at[k] || Date.now(); M.by[k] = me(); M.sent[k] = 0; } }); }
@@ -378,7 +393,11 @@
       topbar();
       try { var msg = sessionStorage.getItem("tos.profmsg"); if (msg) { sessionStorage.removeItem("tos.profmsg"); toast(msg); } } catch (e) { /* fine */ }
     }, 400);
-    return { section: section, click: click, kick: kick, me: me, sync: sync, on: function () { return M.on; } };
+    function back() {   /* the screen a PROFILE SYNC restart left, once, if it was a station (never LOG, which asks for its PIN) */
+      var id = ""; try { id = sessionStorage.getItem("tos.profscreen") || ""; sessionStorage.removeItem("tos.profscreen"); } catch (e) { /* private window */ }
+      return id && id !== "log" && id !== state.screen && station(id) ? id : "";
+    }
+    return { section: section, click: click, kick: kick, me: me, sync: sync, back: back, on: function () { return M.on; } };
   })();
 
   /* Recent bridge requests: how long each took and how it ended. */

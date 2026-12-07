@@ -38,16 +38,20 @@
     var live = axAll.filter(function (x) { return x.state !== "closed"; });
     return "session " + ses + " · " + (live.length ? live.map(function (x) { return x._axName + " " + x.state + " " + Math.round(x.sampleRate / 100) / 10 + " kHz"; }).join(", ") : "no engines open");
   }
+  /* Anything making sound right now: a sit or OBSERVE, HOLODECK on air, AUDIO playing, RESSIKAN, the radio, a voice
+     reading. The sound effects give way to it, and since 2.109.1 PROFILE SYNC never restarts the app under it (it had
+     a shorter list of its own, without the Lounge, and cut a sit short). A new station that makes sound joins here. */
+  function soundingNow() {
+    try {
+      return !!(obl.busy() || holo.onAir() || (pl.el && !pl.el.paused) || rs.sounding() || lp.on() || br.speaking || as.speaking);
+    } catch (e) { return false; }
+  }
   var sfx = (function () {
     var NAMES = ["arrive", "done", "sent", "refused", "listen", "answer", "condition", "update"];
     var GAIN = { quiet: .5, full: 1 };
     var A = null, out = null, bufs = {}, loading = null, last = {}, lastAt = 0, born = Date.now(), cond = null, renewDue = false, wasBusy = false;
     function mode() { var v = lsGet(LS_SFX); return v === "off" || v === "full" ? v : "quiet"; }
-    function busy() {   /* anything else making sound: these give way */
-      try {
-        return !!(obl.busy() || holo.onAir() || (pl.el && !pl.el.paused) || rs.sounding() || lp.on() || br.speaking || as.speaking);
-      } catch (e) { return false; }
-    }
+    function busy() { return soundingNow(); }   /* anything else making sound: these give way */
     function load() {
       if (loading) return loading;
       loading = Promise.all(NAMES.map(function (n) {
