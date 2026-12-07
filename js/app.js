@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.110.0";
+  var VERSION = "2.110.1";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -923,7 +923,7 @@
     $("askBtn").innerHTML = "ASK" + (linked && !canAsk() ? "<small>SETUP</small>" : "");
     if (!linked && state.screen !== "systems") { e.textContent = "FIRST RUN"; t.textContent = "LINK CALENDARS"; }
     else if (state.screen === "bridge") {
-      e.textContent = rbWatchName(now) + " · " + hm(now) + (hiddenNote() ? " · " + hiddenNote() : "");   /* 2.110: the watch, set by renderBridge */
+      rbSetEyebrow(now);   /* 2.110: the watch, set by renderBridge; 2.110.1 its strip */
       t.textContent = DOWL[now.getDay()] + " " + p2(now.getDate()) + " " + MON[now.getMonth()];
     }
     else if (state.screen === "today") {
@@ -3185,6 +3185,16 @@
   function rbWatchName(now) {
     return minsOf(now) < BRIEF_FROM ? "NIGHT WATCH" : state.rbWatch === "morning" ? "MORNING WATCH" : state.rbWatch === "evening" ? "EVENING WATCH" : "DAY WATCH";
   }
+  /* The watch strip (2.110.1, Timothy's option B): MORNING · DAY · EVENING as three LCARS blocks above the date, the current
+     one lit in its colour; before 06:00 none is lit and NIGHT WATCH is spelt out. The words live in CSS (data-l), so the
+     eyebrow's text stays "MORNING WATCH · 08:10" for VoiceOver and the tests. */
+  var RB_WATCHES = [["morning", "MORNING"], ["day", "DAY"], ["evening", "EVENING"]];
+  function rbEyebrow(now) {
+    var night = minsOf(now) < BRIEF_FROM, w = night ? "" : state.rbWatch || "day";
+    return '<span class="wt-strip" aria-hidden="true">' + RB_WATCHES.map(function (x) { return '<i class="wt-b wt-' + x[0] + (x[0] === w ? " wt-on" : "") + '" data-l="' + x[1] + '"></i>'; }).join("") + "</span>" +
+      '<span class="wt-name' + (night ? "" : " wt-hide") + '">' + rbWatchName(now) + " · </span>" + hm(now) + (hiddenNote() ? " · " + esc(hiddenNote()) : "");
+  }
+  function rbSetEyebrow(now) { var eb = $("eyebrow"), h = rbEyebrow(now); if (eb && eb.innerHTML !== h) eb.innerHTML = h; }
   function rbCard(cls, panel, c, inner) { return '<section class="rb-card' + (cls ? " " + cls : "") + '" data-panel="' + panel + '" style="--c: var(--' + c + ')">' + inner + "</section>"; }
   function renderBridge() {
     var now = new Date(), today = ymd(now), list = eventsFor(bridgeRange());
@@ -3212,7 +3222,7 @@
     c.innerHTML = '<div class="rb rb-' + w + '">' + html + "</div>";
     if (c.scrollTop !== sc) c.scrollTop = sc;
     if ((window.scrollY || 0) !== sy) window.scrollTo({ top: sy, left: 0, behavior: "instant" });
-    var eb = $("eyebrow"); if (eb && state.screen === "bridge") eb.textContent = rbWatchName(now) + " · " + hm(now) + (hiddenNote() ? " · " + hiddenNote() : "");
+    if (state.screen === "bridge") rbSetEyebrow(now);
     /* when the condition changes, the pill's color crossfades from the old one */
     var cEl = $("condPill");
     if (cEl && state.lastCond && state.lastCond !== level) { cEl.style.setProperty("--prev", "var(--" + { green: "ok", yellow: "warn", red: "bad" }[state.lastCond] + ")"); restartClass(cEl, "changed"); }

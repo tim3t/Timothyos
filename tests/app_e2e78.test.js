@@ -6,6 +6,7 @@
 //   pins), ORDERS OF THE DAY beside SHIP'S STATUS; the "no priorities" alert is left to ORDERS (each thing once).
 // EVENING (18:30): STAND DOWN (the orders left with DONE and MOVE TO TOMORROW, the dinner question, habits, OPEN LOG) beside
 //   TOMORROW (its first event, PICK TOMORROW'S ORDERS) and a shorter SHIP'S STATUS.
+// The header's watch strip (2.110.1): MORNING · DAY · EVENING, the current one lit; none before 06:00, NIGHT WATCH spelt out.
 // Every watch: LCARS frames (a coloured bar that bends down the left, no grey card), the quiet bank (lit only with
 // something to say), one screen at 1180 x 820 without what needs you (W1), no rule from elsewhere reaching in; in
 // portrait and at phone width the columns stack, never sideways.
@@ -22,6 +23,14 @@ const TODAY = ymdIn(new Date()), TOMORROW = ymdIn(new Date(Date.parse(TODAY + 'T
 const hourIn = d => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', hour12: false }).format(d);
 const at = (hh, mm) => ['-06:00', '-05:00'].map(o => new Date(TODAY + 'T' + hh + ':' + mm + ':00' + o)).find(d => hourIn(d) === hh);   // today, Chicago time
 const BANK = ['BRIEFING', 'SCIENCE', 'TAROT', 'ON THIS DAY'];
+// the watch strip (2.110.1): three blocks above the date, the current one lit; the words are CSS, so the text stays the same
+const strip = async (p, want) => {
+  const w = await p.$$eval('#eyebrow .wt-b', bs => bs.map(x => [x.dataset.l, x.classList.contains('wt-on'), getComputedStyle(x).backgroundColor]));
+  assert.deepStrictEqual(w.map(x => x[0]), ['MORNING', 'DAY', 'EVENING'], 'three blocks');
+  assert.deepStrictEqual(w.filter(x => x[1]).map(x => x[0]), want ? [want] : [], 'lit: ' + want);
+  if (want) assert.ok(w.find(x => x[1])[2] !== 'rgba(0, 0, 0, 0)' && w.filter(x => !x[1]).every(x => x[2] === 'rgba(0, 0, 0, 0)'), 'the lit block is filled, the others outlined: ' + JSON.stringify(w));
+  assert.strictEqual(await p.$eval('#eyebrow .wt-name', e => e.getBoundingClientRect().width > 1), !want, want ? 'the name is read aloud, not shown twice' : 'NIGHT WATCH spelt out');
+};
 
 (async () => {
   await fetch(B + '&action=mealmode&cap=1&reset=1&seed=1&tonight=m-tacos');
@@ -65,6 +74,7 @@ const BANK = ['BRIEFING', 'SCIENCE', 'TAROT', 'ON THIS DAY'];
   let { ctx, p } = await open(1180, 820, '08', '10');
   let tag = 'morning: ';
   assert.strictEqual(await txt(p, '#eyebrow'), 'MORNING WATCH · 08:10');
+  await strip(p, 'MORNING');
   assert.ok(await p.$('.rb.rb-morning'), tag + 'the morning layout');
   let set = await txt(p, '.rb-set');
   assert.ok(/^SET THE DAY 0 OF \d DONE BEARING (Steady hands|Open door) /.test(set) && set.includes('SET AN INTENT') && set.includes("PICK TODAY'S ORDERS"), set);
@@ -85,6 +95,7 @@ const BANK = ['BRIEFING', 'SCIENCE', 'TAROT', 'ON THIS DAY'];
   await p.click('.cand:not(.isdone):not([aria-pressed="true"]) >> nth=0'); await p.click('#planSave');
   await until(async () => (await txt(p, '#eyebrow')).startsWith('DAY WATCH · '), 10000, 'the day watch, once every step is done');
   assert.ok(await p.$('.rb.rb-day [data-panel="prio"] .prio'), 'ORDERS with the pick');
+  await strip(p, 'DAY');   // the strip moves with it
   assert.strictEqual(await p.inputValue('.rb-mission #logIntent'), 'Sample intent for the day', 'the intent moves to the bar');
   await ctx.close();
 
@@ -92,6 +103,7 @@ const BANK = ['BRIEFING', 'SCIENCE', 'TAROT', 'ON THIS DAY'];
   ({ ctx, p } = await open(1180, 820, '13', '05'));
   tag = 'day: ';
   assert.strictEqual(await txt(p, '#eyebrow'), 'DAY WATCH · 13:05');
+  await strip(p, 'DAY');
   assert.ok(/^BEARING (Steady hands|Open door) INTENT$/.test(await txt(p, '.rb-mission')) && await p.$('.rb-mission #logIntent'), tag + 'BEARING and INTENT, whole, under the header: ' + await txt(p, '.rb-mission'));
   const b1 = await txt(p, '.rb-mission .ov-bearing span'); await p.click('.rb-mission .ov-bearing'); await settled(p, 300);
   assert.notStrictEqual(await txt(p, '.rb-mission .ov-bearing span'), b1, tag + 'BEARING rotates on a tap');
@@ -122,6 +134,7 @@ const BANK = ['BRIEFING', 'SCIENCE', 'TAROT', 'ON THIS DAY'];
   ({ ctx, p } = await open(1180, 820, '18', '30'));
   tag = 'evening: ';
   assert.strictEqual(await txt(p, '#eyebrow'), 'EVENING WATCH · 18:30');
+  await strip(p, 'EVENING');
   assert.deepStrictEqual(await p.$$eval('.rb-mission .rb-mk', l => l.map(x => x.textContent)), ['BEARING', 'YOU SET OUT TO']);
   const sd = await txt(p, '.rb-sd .phead'), tm = await txt(p, '.rb-tm .phead');
   assert.ok(/^STAND DOWN (\d+ TO SECURE|SECURED)$/.test(sd), sd);
@@ -149,6 +162,12 @@ const BANK = ['BRIEFING', 'SCIENCE', 'TAROT', 'ON THIS DAY'];
   await p.setViewportSize({ width: 400, height: 860 }); await settled(p, 400);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 401), 'phone: no sideways scroll');
   await p.screenshot({ path: D + 'bridge-evening-phone.png', fullPage: true });
+  await ctx.close();
+
+  // ---- night: before 06:00 no block is lit, and NIGHT WATCH is spelt out
+  ({ ctx, p } = await open(1180, 820, '05', '20'));
+  assert.strictEqual(await txt(p, '#eyebrow'), 'NIGHT WATCH · 05:20');
+  await strip(p, null);
   await ctx.close();
 
   // ---- portrait: the day watch's columns stack in the same order

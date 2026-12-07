@@ -2,6 +2,9 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.110.1 · 2026-12-07
+- **The watch at a glance.** Above the date on the Bridge, three LCARS blocks read **MORNING · DAY · EVENING**, and the watch you're in is lit in its colour (apricot, blue, lavender). Before 06:00 none is lit and **NIGHT WATCH** is spelt out. VoiceOver still reads "Morning watch" and the time.
+
 ## 2.110.0 · 2026-12-07
 - **The Bridge keeps three watches** (your W1 to W10 from the Three Watches mockups). The header names the watch, and only the top of the screen changes with the time of day:
   - **MORNING** (from 06:00 until the steps are done, or 10:30): **SET THE DAY**, your bearing and numbered steps: read the briefing (**DONE READING**), set today's intent, pick today's orders, and clear a clash when there is one. Each ticks itself; when all are done the day watch takes over.

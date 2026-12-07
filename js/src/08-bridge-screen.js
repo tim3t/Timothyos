@@ -347,6 +347,16 @@
   function rbWatchName(now) {
     return minsOf(now) < BRIEF_FROM ? "NIGHT WATCH" : state.rbWatch === "morning" ? "MORNING WATCH" : state.rbWatch === "evening" ? "EVENING WATCH" : "DAY WATCH";
   }
+  /* The watch strip (2.110.1, Timothy's option B): MORNING · DAY · EVENING as three LCARS blocks above the date, the current
+     one lit in its colour; before 06:00 none is lit and NIGHT WATCH is spelt out. The words live in CSS (data-l), so the
+     eyebrow's text stays "MORNING WATCH · 08:10" for VoiceOver and the tests. */
+  var RB_WATCHES = [["morning", "MORNING"], ["day", "DAY"], ["evening", "EVENING"]];
+  function rbEyebrow(now) {
+    var night = minsOf(now) < BRIEF_FROM, w = night ? "" : state.rbWatch || "day";
+    return '<span class="wt-strip" aria-hidden="true">' + RB_WATCHES.map(function (x) { return '<i class="wt-b wt-' + x[0] + (x[0] === w ? " wt-on" : "") + '" data-l="' + x[1] + '"></i>'; }).join("") + "</span>" +
+      '<span class="wt-name' + (night ? "" : " wt-hide") + '">' + rbWatchName(now) + " · </span>" + hm(now) + (hiddenNote() ? " · " + esc(hiddenNote()) : "");
+  }
+  function rbSetEyebrow(now) { var eb = $("eyebrow"), h = rbEyebrow(now); if (eb && eb.innerHTML !== h) eb.innerHTML = h; }
   function rbCard(cls, panel, c, inner) { return '<section class="rb-card' + (cls ? " " + cls : "") + '" data-panel="' + panel + '" style="--c: var(--' + c + ')">' + inner + "</section>"; }
   function renderBridge() {
     var now = new Date(), today = ymd(now), list = eventsFor(bridgeRange());
@@ -374,7 +384,7 @@
     c.innerHTML = '<div class="rb rb-' + w + '">' + html + "</div>";
     if (c.scrollTop !== sc) c.scrollTop = sc;
     if ((window.scrollY || 0) !== sy) window.scrollTo({ top: sy, left: 0, behavior: "instant" });
-    var eb = $("eyebrow"); if (eb && state.screen === "bridge") eb.textContent = rbWatchName(now) + " · " + hm(now) + (hiddenNote() ? " · " + hiddenNote() : "");
+    if (state.screen === "bridge") rbSetEyebrow(now);
     /* when the condition changes, the pill's color crossfades from the old one */
     var cEl = $("condPill");
     if (cEl && state.lastCond && state.lastCond !== level) { cEl.style.setProperty("--prev", "var(--" + { green: "ok", yellow: "warn", red: "bad" }[state.lastCond] + ")"); restartClass(cEl, "changed"); }

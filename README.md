@@ -476,7 +476,7 @@ Reached through the NAS relay's `/ha` path, so it stays inside Tailscale and nee
 
 ### BRIDGE (the overview)
 
-The app opens here (or on Today; **SYSTEMS → BRIDGE → Opens on**). Since 2.110 the Bridge keeps **three watches**: the top of the screen changes with the time of day, and the header names the watch (**MORNING WATCH · 08:10**). Each part is an LCARS frame (a coloured bar that bends down its left side), and on an iPad in landscape a day fits one screen; what needs you can push it a little further on a heavy day. In portrait and on a phone the columns stack.
+The app opens here (or on Today; **SYSTEMS → BRIDGE → Opens on**). Since 2.110 the Bridge keeps **three watches**: the top of the screen changes with the time of day, and three blocks above the date, **MORNING · DAY · EVENING**, light the watch you're in (apricot, blue, lavender; before 06:00 none is lit and **NIGHT WATCH** is spelt out). Each part is an LCARS frame (a coloured bar that bends down its left side), and on an iPad in landscape a day fits one screen; what needs you can push it a little further on a heavy day. In portrait and on a phone the columns stack.
 
 | Watch | When | Shows |
 |---|---|---|

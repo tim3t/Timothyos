@@ -176,6 +176,15 @@ button.elbow { border: 0; flex-direction: column; }
 .tri.u { border-bottom: 11px solid currentColor; }
 .tri.d { border-top: 11px solid currentColor; }
 .eyebrow { font-family: var(--display); color: var(--chrome-b); letter-spacing: .18em; font-size: 15px; }
+/* The watch strip on the Bridge's eyebrow (2.110.1): which third of the day, at a glance */
+.wt-strip { display: inline-flex; gap: 3px; margin-right: 10px; vertical-align: -3px; }
+.wt-b { display: inline-flex; align-items: center; height: 22px; padding: 0 11px; box-sizing: border-box; border: 1.5px solid var(--line); color: var(--dim); font: 600 13px/1 var(--display); letter-spacing: .14em; font-style: normal; }
+.wt-b::before { content: attr(data-l); }
+.wt-b:first-child { border-radius: 11px 0 0 11px; padding-left: 13px; }
+.wt-b:last-child { border-radius: 0 11px 11px 0; padding-right: 13px; }
+.wt-morning { --c: var(--chrome-d); } .wt-day { --c: var(--work); } .wt-evening { --c: var(--chrome-c); }
+.wt-b.wt-on { background: var(--c); border-color: var(--c); color: var(--ink); }
+.wt-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* read aloud, not shown: the lit block says it */
 h1 {
   margin: 0;
   font-family: var(--display);
