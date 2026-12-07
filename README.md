@@ -227,7 +227,7 @@ What's on it reaches this iPad and, when you ask, Claude, like your other calend
 
 ### Holidays
 
-Google's US Holidays calendar shows beside your Key Dates as **HOLIDAY**, read-only: on the Bridge's KEY DATE row in COMMS (tagged holiday), the DATES screen (with a **HOLIDAYS** filter) and the ◆ markers on Today, Week and Month. Dates come straight from Google, so holidays that move each year are always right. The Google bridge finds the holidays calendar you're subscribed to on its own (use Script Property `HOLIDAY_CALENDAR_ID` to pick another); setup logs `TimothyOS holidays: OK (Holidays in United States)`. Holidays are never written anywhere and never count toward calendar hours, meetings or BALANCE.
+Google's US Holidays calendar shows beside your Key Dates as **HOLIDAY**, read-only: on the Bridge (in the Condition when 3 days away or less, otherwise SHIP'S STATUS' KEY DATE row, tagged holiday), the DATES screen (with a **HOLIDAYS** filter) and the ◆ markers on Today, Week and Month. Dates come straight from Google, so holidays that move each year are always right. The Google bridge finds the holidays calendar you're subscribed to on its own (use Script Property `HOLIDAY_CALENDAR_ID` to pick another); setup logs `TimothyOS holidays: OK (Holidays in United States)`. Holidays are never written anywhere and never count toward calendar hours, meetings or BALANCE.
 
 ### Ask Claude
 
@@ -476,33 +476,37 @@ Reached through the NAS relay's `/ha` path, so it stays inside Tailscale and nee
 
 ### BRIDGE (the overview)
 
-The app opens here (or on Today; **SYSTEMS → BRIDGE → Opens on**). Since 2.63 it is laid out as a **Time Ribbon** (Timothy's pick of three designs): everything on one landscape screen, every panel the same kind of card, 12 px apart. In portrait the three columns stack in the same order.
+The app opens here (or on Today; **SYSTEMS → BRIDGE → Opens on**). Since 2.110 the Bridge keeps **three watches**: the top of the screen changes with the time of day, and the header names the watch (**MORNING WATCH · 08:10**). Each part is an LCARS frame (a coloured bar that bends down its left side), and on an iPad in landscape a day fits one screen; what needs you can push it a little further on a heavy day. In portrait and on a phone the columns stack.
+
+| Watch | When | Shows |
+|---|---|---|
+| **MORNING** | From 06:00 until the steps of **SET THE DAY** are done, or 10:30 | **SET THE DAY**: today's bearing, then numbered steps: read the briefing (**DONE READING**), set today's intent, pick today's orders (**PLAN DAY**), and **CLEAR THE CLASH** when your events overlap others. A step ticks itself when it's done; when all are, the day watch takes over. Beside it, **SHIP'S STATUS** |
+| **DAY** | Until 17:00 (and before 06:00, named NIGHT WATCH) | A bar under the header with your **BEARING** (tap for the next) and **INTENT**, both in full, then the ribbon, then **ORDERS OF THE DAY** (your picks, tap to check off, or **PLAN TODAY**; tasks due or overdue that you didn't pick) beside **SHIP'S STATUS** |
+| **EVENING** | From 17:00 | The bar (the intent reads **YOU SET OUT TO**), then **STAND DOWN**: the orders still open, each with **DONE** and **MOVE TO TOMORROW** (it becomes one of tomorrow's picks in Notion); the dinner question; today's habits; **OPEN LOG**. Beside it, **TOMORROW**: the first event, near frost, the weather, a key date within 14 days, and **PICK TOMORROW'S ORDERS** |
 
 | Part | Shows |
 |---|---|
-| **Condition pill** (beside the date) | **GREEN**, **YELLOW** or **RED**. YELLOW or RED carry a count, and what needs you is listed in a strip under the header; tap an item to fix it (rules in Part 3). On GREEN, a tap on the pill shows the nominal line (priorities picked, nothing overdue, last sync) |
-| **Morning Briefing** | Prints above the ribbon until it's read, folded or past 10:30, then becomes COMMS' first row (see below) |
-| **The ribbon** | Free time until your next event (or time left in the current one), the next event and what follows it (how many more, the next free stretch), and today from 07:00 to 21:00 with each event's name on its block. Pins under it: what's **DUE TODAY** or **OVERDUE**, today's **key date**, and tonight's **DINNER** at 18:00 (opens MEALS). **+** adds an event (CAPTURE) |
-| **ORDERS OF THE DAY** | Your picks for today (tap to check off; **PLAN TODAY** when none are picked), tasks due or overdue that you didn't pick, and **TODAY'S INTENT** |
-| **BODY + HOME** | Today's habits (tap to record), **TONIGHT** (from 4 PM, what dinner was), and the **weather** with **hive check** (GO when it's 60°F+, wind under 12 mph and dry, between 10:00 and 17:00) and **frost watch**; its **+** shows wind, rain, sunrise and sunset |
-| **COMMS** | One row each, always in this order: **BRIEFING**, **INBOX**, **SCIENCE**, **KEY DATE** (the next one, with its countdown), **BEARING** (tap to rotate) and **TAROT** (this week's card). A row with nothing to report stays in place, dimmed; one whose station isn't set up, or is switched off in SYSTEMS, is left out |
+| **Condition pill** (beside the date) | **GREEN**, **YELLOW** or **RED**. YELLOW or RED carry a count, and what needs you is listed in a strip under the header; tap an item to fix it (rules in **Condition rules**). On GREEN, a tap on the pill shows the nominal line (priorities picked, nothing overdue, last sync). "No priorities picked" isn't in the strip: ORDERS, SET THE DAY or STAND DOWN already say it |
+| **Clashes** | One line for each event of yours that overlaps another calendar's, in YELLOW: "Dentist (Personal) overlaps Standup (Work)". **ACKNOWLEDGE** takes it off the strip for the rest of the day on this iPad; the ribbon still outlines it, dashed |
+| **The ribbon** | Free time until your next event (or time left in the current one), and one **NEXT** line: the next event, how many follow and the next free stretch. Below it, today from 07:00 to 21:00 with each event's name on its block. Add events with **CAPTURE** in the header |
+| **SHIP'S STATUS** | Only what has a call to make: today's habits (tap to record), **TONIGHT**'s dinner, the **weather** in one line (tap for wind, rain, sunrise, sunset, the hive check, frost watch and **THE SEASON SO FAR**), **INBOX · N** while notes wait, the **hive check** when one is due, **near frost** (33 to 36°F; at 32°F and under it's in the Condition), **RECOVERY** when SICKBAY flags it, and a **key date** within 14 days that the Condition doesn't already name. In the evening, habits and dinner move to STAND DOWN and the weather to TOMORROW |
+| **The bank** | Quiet buttons at the foot of SHIP'S STATUS, lit when they have something: **BRIEFING** (after the morning; **COMPILE NOW** if it couldn't be written), **SCIENCE** (today's headline), **TAROT** (lit until this week's card is drawn) and **ON THIS DAY** (how many past years have something) |
 
 HORIZON and BALANCE left the Bridge in 2.63, and the rest of BALANCE (its targets and its task counts) in 2.88. The weather remembers whether its details are open.
 
 **ON THIS DAY** (bridge 1.48)
-- **Where:** under the Bridge's three columns, a card for each of the last five years with something on today's date, nearest first. When the date itself is empty, the card says **THAT WEEK** and shows the three days either side.
-- **What:** your calendars except Work, tasks finished, dinners eaten, hive checks, books finished, tarot cards (never your question), the weekly review's "went well", and habits. Each card shows that day's weather (high, low, rain, **FROST** at 32°F or under) when a Location is set, and its first three items with **+ N MORE**.
-- **Tap a card** for the whole year, grouped by source, with tabs to the other years. **COMPUTER → On this day** opens it too.
+- **Where:** the **ON THIS DAY** button in the Bridge's bank, lit with the number of the last five years that have something on today's date. It opens the nearest year, with tabs to the others. When the date itself is empty, a year says **THAT WEEK** and shows the three days either side.
+- **What:** your calendars except Work, tasks finished, dinners eaten, hive checks, books finished, tarot cards (never your question), the weekly review's "went well", and habits, grouped by source, with that day's weather (high, low, rain, **FROST** at 32°F or under) when a Location is set. **COMPUTER → On this day** opens it too.
 - **OPEN THIS DAY IN LOG** (in every year's sheet, whether or not you wrote that day): LOG asks for your PIN, says THEN OPENS with the date, and opens that day.
-- **Privacy:** read once a day and kept on the iPad; nothing from the Log is read for it, and nothing goes to ASK or the briefing. A day with nothing in any year shows no panel.
-- **IN THE FAMILY:** once a family tree is loaded in TEN FORWARD → LINEAGE and you have tapped THIS IS ME, the panel also lists direct ancestors born, married or died on today's date (see **TEN FORWARD**).
+- **Privacy:** read once a day and kept on the iPad; nothing from the Log is read for it, and nothing goes to ASK or the briefing. A day with nothing in any year leaves the button dark.
+- **IN THE FAMILY:** once a family tree is loaded in TEN FORWARD → LINEAGE and you have tapped THIS IS ME, the sheet opens with the direct ancestors born, married or died on today's date, and they light the button too (see **TEN FORWARD**).
 
 **Morning Briefing** (needs ASK set up)
 - **When:** the first time Bridge is in front after 06:00, it writes this morning's briefing: about 5 to 10 seconds, once a day. If Bridge stood by overnight, that happens at 06:00, so it's waiting when you arrive, and Standby shows **BRIEFING READY · TAP TO READ** (the tap wakes the screen onto it).
 - **What:** short (about 80 words): the condition and why, today (meetings, the first and last, the longest open stretch, whether priorities are picked), outside (weather, hive check, frost), the week ahead, then one **RECOMMENDED** first action. Finances only with their **SHARE WITH ASK** switch on. Never the Captain's Log, habits, tarot or the apiary.
 - **How it looks:** it prints itself once like a teleprinter, in Courier New (tap the text to finish it at once). The header says when it was compiled, the model (Sonnet) and the cost (about 1 to 2¢).
 - **READ IT TO ME** reads it in **Matilda**, the AI voice (see Optional pieces), with each paragraph lighting up as it goes; tap again to stop. It never plays on its own. The first tap on a new briefing asks ElevenLabs for the audio: it says **PREPARING VOICE…** (up to about two minutes) and starts when it lands; after that it starts at once. Without the AI voice, or when ElevenLabs can't, the iPad's **Moira** reads it (iPadOS keeps downloaded Premium voices from web apps; **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** shows both voices, with a test for each).
-- **Folding:** **−** folds it to one line (a short headline, without the condition, which sits right below) and the Condition banner moves back up. It also folds itself at 10:30 unless you opened it after that. Tap the line, or **+**, to read it again. Before 06:00 the line shows yesterday's.
+- **Folding:** in the morning it prints beside **SET THE DAY**; **DONE READING** (or **−**) folds it into that step's line, a short headline without the condition. It also folds itself at 10:30 unless you opened it after that. Tap the headline to read it again; after the morning, the **BRIEFING** button in the bank opens it. Before 06:00 the button opens yesterday's.
 - **REFRESH** writes a new one, for example after PLAN DAY. If it couldn't be written (no connection, Claude busy, the monthly reminder), it says why and offers **COMPILE NOW**.
 - **SYSTEMS → ASK CLAUDE → MORNING BRIEFING** turns it off and on. It counts toward ASK's monthly total, listed as BRIEFING.
 
@@ -514,7 +518,7 @@ Your calendars in day, week and month views. The arrows beside the title move th
 
 ### INBOX
 
-Notes you captured to sort later (CAPTURE → **NOTE**), saved in **📥 Inbox** in Notion. Open it from **ALL STATIONS**, **COMPUTER**, or the Bridge's **INBOX · N** line (shown under Condition only while notes wait; Condition never counts them).
+Notes you captured to sort later (CAPTURE → **NOTE**), saved in **📥 Inbox** in Notion. Open it from **ALL STATIONS**, **COMPUTER**, or the Bridge's **INBOX · N** line in SHIP'S STATUS (shown only while notes wait; Condition never counts them).
 
 - **WAITING:** oldest first. Each note has **TASK · KEY DATE · EVENT · QUEUE · KEEP**. The first four open the usual form filled in from the note (a task takes a Life Area, priority and due date; QUEUE adds to the bottom of the Replicator Queue). **SAVE** makes it, then marks the note Sorted with what it became; it leaves the list and Notion keeps it as the record. **KEEP** moves it to KEPT as it is.
 - **SUGGEST SORTING:** Sonnet reads the waiting notes with your Life Areas, priorities, key date types and calendars, and puts a suggestion on each (about 1¢, counted in ASK's monthly total as INBOX SORTING). Nothing is saved until **CONFIRM**; **CHANGE** opens the form filled in; **SKIP** drops it. Names Notion doesn't have are left blank for you to pick.
@@ -626,13 +630,13 @@ Your people: numbers, addresses, birthdays and anniversaries, gift ideas, what t
 - **FOLLOW THIS LINE** (on any card): the line from you up to that person and on up their own line, each life a bar across the years with history behind, plus notes (generations alive at once when you were born, where the line moved between countries, where it stops). **BACK TO THE TREE** returns.
 - **A fresh export:** when a newer `.ged` is on the NAS, LINEAGE says so. **LOAD THIS EXPORT** shows **WHAT CHANGED** (people added, changed and gone, crew links kept) before anything is replaced: **KEEP THE NEW TREE** or **KEEP THE OLD**. You, and the crew linked to the tree, are found again even if Ancestry numbered everyone afresh (by its id, then by name and birth year).
 - **A crew card and the tree:** a card's **LINEAGE** part offers **LINK TO TREE** with likely matches (name, and birth year from their birthday); once linked it shows how they are related, with **SEE IN TREE**. In the tree, their card says **ON CREW** with **CREW CARD**. Links are kept on the iPad (PROFILE SYNC and backups), not in Notion.
-- **ON THIS DAY** on the Bridge adds **IN THE FAMILY**: direct ancestors born, married or died on this date (never in the Morning Briefing). Tap one to open them in LINEAGE.
+- **ON THIS DAY** on the Bridge adds **IN THE FAMILY** at the head of its sheet, and lights the button: direct ancestors born, married or died on this date (never in the Morning Briefing). Tap one to open them in LINEAGE.
 
 ### TAROT
 
 Records the cards you draw from your own deck: this week's card and any reading through the week, in any spread. Saved to **🔮 Tarot** in Notion, one page per reading, with the cards written out so they read well there too.
 
-- **This week's card:** **RECORD THIS WEEK'S CARD** (or the Bridge's TAROT panel), tap the position, pick the card, mark it **REVERSED** if it came out that way. Weeks run Monday to Sunday. It shows on the Bridge and in that week's Review.
+- **This week's card:** **RECORD THIS WEEK'S CARD** (or the Bridge's **TAROT** button, lit until it's drawn), tap the position, pick the card, mark it **REVERSED** if it came out that way. Weeks run Monday to Sunday. It shows on the Bridge and in that week's Review.
 - **A reading:** **+ NEW READING**, pick a spread (one card up to the Celtic Cross, **FREE** for any number, or one of yours), an optional question, then tap each position and pick the card you drew. **DRAW HERE** shuffles on the iPad for days without your deck.
 - **Your reading:** a note per position and **WHAT IT SAYS** for the whole; saved a moment after you stop typing, and when you leave the app.
 - **A card's history:** tap any card for every reading it came up in, and **MY MEANING**, your own words for it, shown wherever it turns up.
@@ -880,7 +884,7 @@ Free public feeds about the sky and your surroundings, worked out from your **Lo
 - **NIGHT SKY:** the Moon, full darkness, planets, the next meteor shower and eclipses, and this week's closest asteroids (LD: lunar distances).
 - **NATURE:** what people have confirmed seeing nearby this week (iNaturalist), and notable birds: rare or out-of-season species reported to eBird within 25 km in the last 7 days, with where, how many, and the distance and direction. Birds need the optional `EBIRD_API_KEY` in Script Properties (a free key from ebird.org/api/keygen; no setup run or new deployment needed): NATURE shows them a few minutes after you add it, and looks again every hour while SCIENCE is open. Each new notable bird also lands in the EVENT LOG.
 - **EVENT LOG:** anything worth remembering lands here once: military, emergency or low aircraft, bright station passes, storms, M and X flares, nearby or big quakes, alerts, full and new moons, meteor peaks, eclipses, close asteroids, notable birds. The iPad keeps 30 days; **🔭 Science Log** in Notion keeps every one (it waits on the iPad when offline). **☆** stars one in both; starred events show on ASTROMETRICS' key-date line. **ALL DEPARTMENTS** or just the one you're on.
-- **The Bridge line:** on days with something worth knowing (a bright ISS or Tiangong pass tonight, an aurora chance, a nearby M4 quake, a meteor shower peak), one **SCIENCE** line under Condition; never a Condition item. The Morning Briefing mentions the same. **SYSTEMS → SCIENCE** turns the line off.
+- **On the Bridge:** on days with something worth knowing (a bright ISS or Tiangong pass tonight, an aurora chance, a nearby M4 quake, a meteor shower peak), the **SCIENCE** button in the Bridge's bank lights with it; never a Condition item. The Morning Briefing mentions the same. **SYSTEMS → SCIENCE** turns it off.
 
 ### ATMOSPHERICS
 
@@ -1105,8 +1109,8 @@ The app syncs when opened, when you return to it, and every 5 minutes while open
 
 | Level | When |
 |---|---|
-| 🔴 RED | A High-priority task is overdue · Events on two different calendars overlap later today · Sync has failed for over 6 hours |
-| 🟡 YELLOW | A key date is 3 days away or less · Any other task is overdue · A task is due today but not picked · No priorities picked by 10:00 · Weekly review due · An upkeep item is overdue · A robot vacuum reports a problem (checked every 2 minutes while the Bridge is open) · Frost tonight (32°F or below) · A capture hasn't saved after 2 tries · The task list didn't load · The Google bridge is older than this app needs · A Notion column Bridge uses was renamed, deleted or changed type |
+| 🔴 RED | A High-priority task is overdue · Sync has failed for over 6 hours |
+| 🟡 YELLOW | Events on two different calendars overlap later today (until you **ACKNOWLEDGE** it, for the day) · A key date is 3 days away or less · Any other task is overdue · A task is due today but not picked · No priorities picked by 10:00 · Weekly review due · An upkeep item is overdue · A robot vacuum reports a problem (checked every 2 minutes while the Bridge is open) · Frost tonight (32°F or below) · A capture hasn't saved after 2 tries · The task list didn't load · The Google bridge is older than this app needs · A Notion column Bridge uses was renamed, deleted or changed type |
 | 🟢 GREEN | None of the above |
 
 Items that need Systems say **SYSTEMS**: tap one and Systems opens on **NEEDS YOU** with the steps for that exact problem and a button for the first one. Scrolled away? The **▲ NEEDS YOU** tab on the right edge brings it back.

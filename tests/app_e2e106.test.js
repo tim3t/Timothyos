@@ -158,12 +158,13 @@ function hourly(list, soil) {
 
   // ---- the Bridge: FROST WATCH says HARD FREEZE, and THE SEASON SO FAR opens ATMOSPHERICS
   await p.click('[data-screen="bridge"]');
-  await until(async () => /FROST WATCH/.test(await txt('#content')), 10000, 'the Bridge\'s weather');
+  await until(async () => /Frost tonight/.test(await txt('.rb-alerts')), 10000, 'the Condition names the frost (2.110: SHIP\'S STATUS doesn\'t again)');
+  if (!(await p.isVisible('.rb-wxd'))) await p.click('[data-more="env"]');   // the details, a tap away
+  await until(async () => /FROST WATCH/.test(await txt('.rb-wxd')), 10000, 'the Bridge\'s weather');
   const low = Math.min(...hourly(dates('2026-12-04', '2026-12-05'), false).time.map((t, i) => ({ t, v: hourly(dates('2026-12-04', '2026-12-05'), false).temperature_2m[i] })).filter(x => x.t >= '2026-12-04T10:00' && x.t <= '2026-12-05T09:00').map(x => x.v));
   assert.ok(low <= 28, 'the invented night is a hard freeze: ' + low);
   assert.ok((await txt('#content')).includes('HARD FREEZE'), 'FROST WATCH: HARD FREEZE');
-  await p.click('[data-more="env"]');   // the link is in the panel's details, as the Bridge stays today
-  await p.click('[data-act="atmo"]'); await p.waitForSelector('#content .atm');
+  await p.click('.rb-wxd [data-act="atmo"]');   // the link is in the weather's details, as the Bridge stays today await p.waitForSelector('#content .atm');
 
   // ---- phone width: stacked, no sideways scroll
   await p.setViewportSize({ width: 400, height: 860 });

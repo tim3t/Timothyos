@@ -18,7 +18,7 @@
     $("askBtn").innerHTML = "ASK" + (linked && !canAsk() ? "<small>SETUP</small>" : "");
     if (!linked && state.screen !== "systems") { e.textContent = "FIRST RUN"; t.textContent = "LINK CALENDARS"; }
     else if (state.screen === "bridge") {
-      e.textContent = "BRIDGE · " + hm(now) + (hiddenNote() ? " · " + hiddenNote() : "");
+      e.textContent = rbWatchName(now) + " · " + hm(now) + (hiddenNote() ? " · " + hiddenNote() : "");   /* 2.110: the watch, set by renderBridge */
       t.textContent = DOWL[now.getDay()] + " " + p2(now.getDate()) + " " + MON[now.getMonth()];
     }
     else if (state.screen === "today") {

@@ -1,5 +1,5 @@
   /* ---------- ON THIS DAY (2.81, bridge 1.48, D80; Timothy's approved mockup, 2026-11-13) ----------
-     A Bridge panel under the three columns: this date in past years, or the week around it when the date itself is
+     Since 2.110 a button in the Bridge's bank that opens the sheets (it was a panel under the columns): this date in past years, or the week around it when the date itself is
      empty, from the calendars (never Work), tasks done, dinners, hive checks, books, tarot, the weekly review and habits
      (one bridge read, kept for the day), with that day's weather from Open-Meteo's archive (rounded coordinates only).
      Nothing from the Log: LOG locks whenever its screen is left, so the Bridge never sees it unlocked. Each year's sheet
@@ -89,40 +89,29 @@
     var w = otd.d.wx && otd.d.wx[dt]; if (!w) return "";
     return '<span class="otd-wx">' + w.hi + "°F / " + w.lo + "°F" + (w.rain ? " · " + w.rain + " in rain" : w.rain === 0 ? " · dry" : "") + (w.lo <= 32 ? ' · <b>FROST</b>' : "") + "</span>";
   }
-  function otdLine(it, withDay) {
-    var k = OTD_K[it[0]], p = it[2] ? parseYmd(it[2]) : null;
-    return '<span class="otd-it" style="--k: var(' + k[1] + ')"><span>' + k[0] + "</span><span>" + (withDay && p ? "<em>" + DOW[p.getDay()] + " " + p.getDate() + "</em> " : "") + esc(it[1]) + "</span></span>";
-  }
-
-  /* ---- the panel ---- */
-  function otdPanel() {
-    loadOtd();
-    var fam = lin.today();   /* 2.104 (L6 A): direct ancestors' births, marriages and deaths on this date, from the tree on this iPad */
-    var ys = canOtd() && otd.d && otd.d.today === ymd(new Date()) ? otdYears() : [];
-    if (!ys.length && !fam.length) return "";   /* nothing on this date in any year: the Bridge looks as it always has */
-    return '<section class="rb-card otd" data-panel="otd" aria-label="On this day">' + phead("ON THIS DAY", ys.length ? ys.length + (ys.length === 1 ? " YEAR" : " YEARS") + " · TAP ONE" : "IN THE FAMILY", "chrome-c") +
-      (fam.length ? '<div class="otd-fam"><h4>IN THE FAMILY</h4>' + fam.map(function (f) { return '<button type="button" class="otd-fl" data-lnotd="' + esc(f.x) + '"><b>' + f.y + "</b><span>" + esc(f.t) + "</span></button>"; }).join("") + "</div>" : "") +
-      (!ys.length ? "</section>" : "") + (!ys.length ? "" : '<div class="otd-years">' + ys.map(function (v, i) {
-        var top = v.items.slice(0, 3), rest = v.items.length - top.length;
-        return '<button type="button" class="otd-yr" data-otd="' + i + '" aria-label="' + esc(otdAgo(v) + ", " + (v.week ? "the week around " : "") + otdShort(v.y.date)) + '"><span class="otd-yh"><b>' + otdAgo(v) + "</b>" +
-          (v.week ? '<span class="otd-wk">THAT WEEK</span>' : '<span class="otd-dt">' + otdShort(v.y.date) + "</span>") + "</span>" + otdWx(v.y.date) +
-          top.map(function (it) { return otdLine(it, false); }).join("") + (rest > 0 ? '<span class="otd-more">+ ' + rest + " MORE</span>" : "") +
-          "</button>";
-      }).join("") + "</div></section>");
-  }
 
   /* ---- a year's sheet ---- */
+  /* 2.110 (W8): the Bridge's ON THIS DAY button opens the first year; IN THE FAMILY (2.104) heads every year's sheet, and
+     has a sheet of its own on a day with no years. */
+  function otdFam() {
+    var fam = lin.today();
+    return fam.length ? '<div class="otd-fam"><h4>IN THE FAMILY</h4>' + fam.map(function (f) { return '<button type="button" class="otd-fl" data-lnotd="' + esc(f.x) + '"><b>' + f.y + "</b><span>" + esc(f.t) + "</span></button>"; }).join("") + "</div>" : "";
+  }
   function otdOpen(i) {
-    var ys = otdYears(), v = ys[i];
-    if (!v) { toast("Nothing on this date in past years."); return; }
-    var p = parseYmd(v.y.date), long = SK_DOWL[p.getDay()].toUpperCase() + " " + p.getDate() + " " + MONL[p.getMonth()] + " " + p.getFullYear(), groups = {};
-    v.items.forEach(function (it) { (groups[it[0]] = groups[it[0]] || []).push(it); });
+    var ys = canOtd() && otd.d && otd.d.today === ymd(new Date()) ? otdYears() : [], v = ys[i], fam = otdFam();
+    if (!v && !fam) { toast("Nothing on this date in past years."); return; }
     $("detailSheet").className = "sheet otd-sheet";
     $("detailSheet").style.setProperty("--c", "var(--chrome-c)");
+    if (!v) {
+      $("detailSheet").innerHTML = '<div class="sbar"><span>◆ ON THIS DAY</span><span>IN THE FAMILY</span></div><div class="sbody"><h3 id="detailTitle">ON THIS DAY</h3>' + fam + '</div><div class="sfoot btnrow"><button type="button" class="btn ghost" id="detailClose">CLOSE</button></div>';
+      showSheet("detailScrim"); $("detailClose").focus(); return;
+    }
+    var p = parseYmd(v.y.date), long = SK_DOWL[p.getDay()].toUpperCase() + " " + p.getDate() + " " + MONL[p.getMonth()] + " " + p.getFullYear(), groups = {};
+    v.items.forEach(function (it) { (groups[it[0]] = groups[it[0]] || []).push(it); });
     $("detailSheet").innerHTML = '<div class="sbar"><span>◆ ON THIS DAY</span><span>' + otdAgo(v) + (v.week ? " · THAT WEEK" : "") + "</span></div>" +
       '<div class="sbody"><h3 id="detailTitle">' + (v.week ? "THE WEEK AROUND " + p.getDate() + " " + MONL[p.getMonth()] + " " + p.getFullYear() : long) + "</h3>" +
       (v.week ? '<div class="muted">Nothing on ' + p.getDate() + " " + MONL[p.getMonth()].charAt(0) + MONL[p.getMonth()].slice(1).toLowerCase() + " itself; this is the three days either side.</div>" : "") +
-      (ys.length > 1 ? '<div class="btnrow otd-tabs" role="group" aria-label="Year">' + ys.map(function (w, j) { return '<button type="button" class="chip sm" style="--c: var(--chrome-c)" data-otd="' + j + '" aria-pressed="' + (j === i) + '">' + w.y.year + "</button>"; }).join("") + "</div>" : "") +
+      fam + (ys.length > 1 ? '<div class="btnrow otd-tabs" role="group" aria-label="Year">' + ys.map(function (w, j) { return '<button type="button" class="chip sm" style="--c: var(--chrome-c)" data-otd="' + j + '" aria-pressed="' + (j === i) + '">' + w.y.year + "</button>"; }).join("") + "</div>" : "") +
       (otdWx(v.y.date) ? '<div class="otd-grp" style="--k: var(--water)"><h4>WEATHER' + (v.week ? " ON THE " + p.getDate() + (p.getDate() % 10 === 1 && p.getDate() !== 11 ? "ST" : p.getDate() % 10 === 2 && p.getDate() !== 12 ? "ND" : p.getDate() % 10 === 3 && p.getDate() !== 13 ? "RD" : "TH") : "") + "</h4><p>" + otdWx(v.y.date) + "</p></div>" : "") +
       OTD_ORDER.filter(function (k) { return groups[k]; }).map(function (k) {
         return '<div class="otd-grp" style="--k: var(' + OTD_K[k][1] + ')"><h4>' + OTD_K[k][0] + "</h4>" + groups[k].map(function (it) {

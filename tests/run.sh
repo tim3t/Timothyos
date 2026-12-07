@@ -156,7 +156,7 @@ LANES=(
 #   app_e2e10      Google's transient 404s are retried
 #   app_e2e11      Key Dates: panel, DATES screen, markers, capture, Plan Day line
 #   app_e2e12      lost replies: already-saved items clear without duplicates
-#   app_e2e13      Bridge overview: condition, panels, weather, balance, log, settings
+#   app_e2e13      Bridge overview (DAY WATCH at 10:40): condition, clashes and ACKNOWLEDGE, the ribbon, weather, log, settings
 #   app_e2e14      sync: dropped and background-cut requests retried, quiet outages, pacing
 #   app_e2e15      ignored events: weekend blocks left out of views and totals
 #   app_e2e16      Weekly Review: Sunday reminder, screen, drafts, save/update in Notion
@@ -187,7 +187,7 @@ LANES=(
 #   app_e2e75      ERROR LOG (2.62): bridge failures folded with ×n and RETRIED, script errors, unhandled promises, the CSP, scrubbing, filters, BRIDGE TODAY, COPY REPORT, reload, COMPUTER, CLEAR twice, phone
 #   app_e2e76      LOG keeps still while you write (2.62.1): the editor is measured on a hidden copy, never set to auto, portrait and landscape
 #   app_e2e77      HOLODECK keeps still on a channel change (2.62.1): CH ▲▼, keypad, LAST, a guide row, mute; portrait and landscape
-#   app_e2e78      BRIDGE as a Time Ribbon (2.63): no HORIZON or BALANCE, the condition pill and its strip, the ribbon (names, pins, +), three columns in one card style, COMMS in a fixed order, no sideways scroll, a redraw keeps the page, portrait stacks
+#   app_e2e78      THE BRIDGE: THREE WATCHES (2.110, D96): MORNING's SET THE DAY and the handoff to DAY, DAY's bar, ribbon (one NOW, one NEXT, no pins or +) and ORDERS, EVENING's STAND DOWN, MOVE TO TOMORROW and TOMORROW; LCARS frames, the bank, one screen at 1180 x 820, portrait and phone
 #   app_e2e71      HARDENING (2.58, bridge 1.38): reads by POST with the key in the body, never in an address; an older bridge falls back to GET and back again; SYSTEMS reads LEDGER and APIARY itself; the CSP blocks and logs an unlisted service
 #   app_e2e72      MEALS (2.59): TONIGHT on the Bridge and TODAY (record, undo, something else), PLAN (nights, cards, groceries, ticks, extras, PRINT, SHARE, PLAN MY WEEK), meals (new, retire, remove), LOG (fill in, rotation), SYSTEMS, phone
 #   app_e2e73      RECIPES AND COOK (2.60): + FROM A RECIPE by link, text and photo into the editor to review; saved with the recipe and photo; ASK and COMPUTER routes; COOK (ticks, steps, A+, screen kept on, no recipe yet)
@@ -234,8 +234,8 @@ LANES=(
 #                  the app was paused (Date.now jumps 200 s) reads "app paused" and stays out of "slowest"; one that fails for good still counts
 #   app_e2e90      HEALTH TRUES UP (2.81.2; mock :8106): PARTIAL until a send after the day ended, NO SEND SINCE with SYNC FROM HEALTH,
 #                  a wake whose dropped requests wait, retry and leave the error log alone
-#   app_e2e89      ON THIS DAY (2.81, bridge 1.48; mock :8105, faked weather archive): three years nearest first, weather and FROST, THAT WEEK,
-#                  the year sheet and tabs, kept for the day, COMMANDS, phone width, no panel on an empty day
+#   app_e2e89      ON THIS DAY (2.81, bridge 1.48; mock :8105, faked weather archive; the bank's button since 2.110): three years nearest first, weather and FROST, THAT WEEK,
+#                  the year sheet and tabs, kept for the day, COMMANDS, phone width, a dark button on an empty day
 #   app_e2e83      ARBORETUM (2.71): the empty map, Zone 1 with four raised beds behind and three on the left with pots between, order and sides, kind, two-tap remove, plantings, jobs and typical jobs, the pond's depth bands, QUICK GLANCE by season with ticks for this turn of the season, the garden's name, a reload, COMPUTER, 400 px wide
 #   app_e2e82      HOLODECK waits out a lost NAS (2.68): requests refused → WAITING FOR THE NAS, nothing marked, TV on, LEVEL not paused, the show picks up when the NAS is back; the NAS answering 404 is logged with its code
 #   app_e2e81      FAMILY CALENDAR and the WEEK strip (2.67, bridge 1.42): not linked (SYSTEMS OFF), linked (read-only, colour), one bar Fri to Sun cut on the right, the Monday piece cut on the left, no overlaps, opens READ-ONLY, hide toggle, MONTH, never in CAPTURE, ASK's snapshot, portrait

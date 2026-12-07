@@ -16,13 +16,13 @@ const txt = async (p, sel) => (await p.innerText(sel)).replace(/\s+/g, ' ').trim
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8080/');
   await p.evaluate(k => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: 'http://127.0.0.1:' + P8104 + '/macros/s/test/exec', key: k })); }, K);
-  await p.reload(); await p.waitForSelector('.rb-comms .ov-kd', { timeout: 10000 });
+  await p.reload(); await p.waitForSelector('.rb-alerts .ov-alert:has-text("Key date in 3 days")', { timeout: 10000 });
 
-  // ---- Bridge (2.63: COMMS' KEY DATE row): the next date is a holiday, tagged
-  const row = await txt(p, '.rb-comms .ov-kd');
-  console.log('bridge row:', row);
-  assert.strictEqual(row, 'KEY DATE Veterans Day · holiday · in 3 days');
-  assert.strictEqual(await p.locator('.rb-comms .ov-kd').count(), 1, 'one row: the next key date');
+  // ---- Bridge (2.110, W3): the next date is a holiday 3 days off, so the Condition names it, and SHIP'S STATUS doesn't again
+  const row = await txt(p, '.rb-alerts .ov-alert:has-text("Key date in 3 days")');
+  console.log('bridge alert:', row);
+  assert.ok(/^◆ Key date in 3 days Veterans Day · [A-Z]{3} \d\d [A-Z]{3}/.test(row), row);
+  assert.strictEqual(await p.locator('.rb-status .ov-kd').count(), 0, 'named once on the screen');
   await p.screenshot({ path: D + 'holidays-bridge.png' });
 
   // ---- finished events (2.22): ended before now = .past, on the Bridge strip, Today and Week

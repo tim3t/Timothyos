@@ -72,7 +72,7 @@ function ged(n, more) {
     localStorage.setItem('tos.nas.v1', JSON.stringify({ url: r, token: 'relay-test-token' })); localStorage.setItem('tos.tfcfg.v1', JSON.stringify({ tab: 'lineage', circle: '' }));
   }, [K, U, R]);
   await p.reload(); await p.waitForSelector('.ov-cond', { timeout: 10000 });
-  assert.strictEqual(await p.locator('.otd-fam').count(), 0, 'no tree yet: no family line on the Bridge');
+  assert.ok(!(await p.locator('.otd-bk.lit').count()), 'no tree yet: ON THIS DAY isn\'t lit for the family');
   await p.click('#allBtn'); await p.click('[data-station="tenforward"]');
 
   // ---- IMPORT: no share yet, then an export appears on the NAS
@@ -219,9 +219,11 @@ function ged(n, more) {
 
   // ---- ON THIS DAY on the Bridge (L6 A)
   await p.click('#allBtn'); await p.click('[data-station="bridge"]');
-  await until(async () => (await p.locator('.otd-fam').count()) === 1, 10000, 'the family line');
-  assert.ok((await txt(p, '.otd-fam')).includes('IN THE FAMILY 1902 Elsie Mae Pryce born, Dunmore, Pennsylvania · great-grandmother'), await txt(p, '.otd-fam'));
-  await p.click('.otd-fam [data-lnotd]');
+  await until(async () => (await p.locator('.otd-bk.lit').count()) === 1, 10000, 'the family lights ON THIS DAY (2.110: a button in the bank)');
+  await p.click('.otd-bk'); await until(async () => (await p.locator('#detailSheet .otd-fam').count()) === 1, 5000, 'the family line, at the head of the sheet');
+  assert.ok((await txt(p, '#detailSheet .otd-fam')).includes('IN THE FAMILY 1902 Elsie Mae Pryce born, Dunmore, Pennsylvania · great-grandmother'), await txt(p, '#detailSheet .otd-fam'));
+  await p.click('#detailSheet .otd-fam [data-lnotd]');
+  await p.waitForSelector('#detailScrim', { state: 'hidden' });   /* the sheet closes on the way */
   await until(async () => (await p.locator('.ln-person h2').count()) === 1 && (await txt(p, '.ln-person h2')) === 'ELSIE MAE PRYCE', 10000, 'ON THIS DAY opens LINEAGE');
 
   // ---- the tree is kept in the deep store, across a reload

@@ -32,7 +32,7 @@ async function open(b, random) {
   const sd = await txt(p, '#status');
   console.log('status:', sd);
   assert.ok(/^STARDATE 807\d\d\.\d$/.test(sd), sd);
-  assert.ok((await p.textContent('#eyebrow')).startsWith('BRIDGE'), 'still on the Bridge');
+  assert.ok(/^(MORNING|DAY|EVENING|NIGHT) WATCH · /.test(await p.textContent('#eyebrow')), 'still on the Bridge');
   await p.click('#status'); await p.waitForTimeout(400);
   assert.ok((await p.textContent('#title')).includes('SYSTEMS'), 'a normal tap still opens Systems');
   await p.click('[data-screen="bridge"]'); await p.waitForTimeout(600);

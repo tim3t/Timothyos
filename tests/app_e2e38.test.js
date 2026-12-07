@@ -25,13 +25,15 @@ const until = require('./lib/explain').until(6000, 150);   // B3: a timeout says
     localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: 'http://127.0.0.1:' + P8105 + '/macros/s/test/exec', key: k }));
     localStorage.setItem('tos.pins.v1', JSON.stringify(['today', 'week', 'review', 'log', 'habits', 'tarot']));
   }, K);
-  await p.reload(); await p.waitForSelector('[data-panel="tarot"] .rb-row[data-tropen]', { timeout: 10000 });
+  await p.reload(); await p.waitForSelector('[data-panel="tarot"] .rb-bk[data-tropen]', { timeout: 10000 });
 
-  // ---- the Bridge: this week's card, a row in COMMS since 2.63 (its meaning and note are a tap away)
+  // ---- the Bridge: this week's card, a quiet button in SHIP'S STATUS' bank since 2.110 (W8: drawn, so unlit; it opens the card)
   const tile = await txt(p, '[data-panel="tarot"]');
-  assert.ok(/^TAROT Eight of Pentacles · this week$/i.test(tile), tile);
+  assert.strictEqual(tile, 'TAROT');
+  assert.ok(!(await p.getAttribute('[data-panel="tarot"] .rb-bk', 'class')).includes('lit'), 'drawn: nothing to do, so not lit');
+  assert.ok(/^Tarot: Eight of Pentacles(, reversed)?, this week$/.test(await p.getAttribute('[data-panel="tarot"] .rb-bk', 'aria-label')));
   await p.screenshot({ path: D + 'tarot-bridge.png' });
-  await p.click('[data-panel="tarot"] .rb-row'); await p.waitForSelector('.tr-pos');
+  await p.click('[data-panel="tarot"] .rb-bk'); await p.waitForSelector('.tr-pos');
   assert.strictEqual(await txt(p, '#title'), 'TAROT');
   await p.click('[data-trgo="home"]'); await p.waitForSelector('.tr-week');
 

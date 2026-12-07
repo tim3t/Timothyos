@@ -14,7 +14,8 @@
 // STATIONS: the station's root selector (inside #content) and what is its own: a string ending in "-" is a prefix,
 // any other a class it owns. The time screens predate prefixes, so their own short names are listed one by one; a
 // newer station owns its prefix only. `borrows` names another station's piece it shows on purpose (BRIDGE shows
-// HABITS' chips, REVIEW its HABITS PER WEEK chart).
+// HABITS' chips, TODAY's priorities, INBOX's line, MEALS' TONIGHT, SCIENCE's and ON THIS DAY's readouts; TODAY shows
+// TONIGHT too; REVIEW its HABITS PER WEEK chart).
 const SHARED = [
   // the kit every screen uses
   'btn', 'btnrow', 'ghost', 'sm', 'kv', 'sheet', 'sbar', 'sbody', 'sfoot', 'chip', 'chips', 'pill', 'phead', 'meta', 'cap', 'rule', 'muted', 'tnum', 'empty', 'stubbox',
@@ -28,8 +29,8 @@ const SHARED = [
 ];
 
 const STATIONS = {
-  bridge: { root: '.rb', own: ['rb-', 'clash', 'dim', 'red', 'ic', 'st', 'tx', 'pin-due', 'tick'], borrows: ['hb-'] },
-  today: { root: '.bridge', own: ['bridge', 'tl', 'tlpanel', 'tlwrap', 'ev', 'hour', 'now', 'allday', 'adchip', 'kdchip', 'quietband', 'quiet', 'rcol', 'arow', 'arows', 'kd', 'dt', 'tt', 'st', 'soon', 'past', 'tall', 'tm', 'lbl', 't', 'nm', 'ct', 'sw', 'prio'] },
+  bridge: { root: '.rb', own: ['rb-', 'clash', 'dim', 'red', 'ic', 'st', 'tx', 'pin-due', 'tick'], borrows: ['hb-', 'ib-', 'ml-', 'sci-', 'otd-', 'prio'] },
+  today: { root: '.bridge', own: ['bridge', 'tl', 'tlpanel', 'tlwrap', 'ev', 'hour', 'now', 'allday', 'adchip', 'kdchip', 'quietband', 'quiet', 'rcol', 'arow', 'arows', 'kd', 'dt', 'tt', 'st', 'soon', 'past', 'tall', 'tm', 'lbl', 't', 'nm', 'ct', 'sw', 'prio'], borrows: ['ml-'] },
   week: { root: '.wkpanel', own: ['wk', 'wk-', 'wkpanel', 'wka', 'wkb', 'kdspan', 'wkads', 'wkband', 'wkbody', 'wkcol', 'wkgut', 'wkh', 'wkhead', 'wkline', 'wknow', 'wkscroll', 'wkspan', 'one', 'past', 'tall', 'tm', 'lbl', 'quiet', 'today'] },
   month: { root: '.mo', own: ['mo', 'moc', 'moh', 'mo-', 'li', 'kdli', 'more', 'n', 'out', 'dots', 'top1', 'today'] },
   loom: { root: '.lm', own: ['lm-', 'kd', 'dt', 'tt', 'st', 'soon'] },

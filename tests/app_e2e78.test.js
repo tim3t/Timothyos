@@ -1,102 +1,171 @@
-// BRIDGE as a Time Ribbon (2.63; simulated bridge :8105 with MEALS seeded and tonight's dinner planned, INBOX on).
-// Timothy's pick of three mockups (B) and his nine postulates: no HORIZON or BALANCE; the condition is a pill beside
-// the date with what needs you in a strip under it (a tap on the pill brings the strip into view); the ribbon holds
-// NOW / NEXT, the day with names on its blocks, the + (CAPTURE) and pins (dinner at 18:00, opening MEALS); three columns
-// ORDERS OF THE DAY, BODY + HOME, COMMS (rows always in the same order); one card style; no sideways scroll; a redraw
-// leaves the page where it was; in portrait the columns stack in the same order.
+// THE BRIDGE: THREE WATCHES (2.110, D96; simulated bridge :8105 with MEALS seeded and tonight's dinner planned, INBOX on;
+// the Time Ribbon of 2.63 kept inside). Timothy's postulates W1 to W10, on the real date at three times of day:
+// MORNING (08:10): SET THE DAY (the bearing, an intent, today's orders) beside SHIP'S STATUS; no bar, no ORDERS yet.
+//   Typing the intent and leaving the field ticks its step; picking orders finishes the steps, and the DAY watch takes over.
+// DAY (13:05): BEARING and INTENT whole in a bar under the header, the ribbon (one NOW, one NEXT; no Then line, no +, no
+//   pins), ORDERS OF THE DAY beside SHIP'S STATUS; the "no priorities" alert is left to ORDERS (each thing once).
+// EVENING (18:30): STAND DOWN (the orders left with DONE and MOVE TO TOMORROW, the dinner question, habits, OPEN LOG) beside
+//   TOMORROW (its first event, PICK TOMORROW'S ORDERS) and a shorter SHIP'S STATUS.
+// Every watch: LCARS frames (a coloured bar that bends down the left, no grey card), the quiet bank (lit only with
+// something to say), one screen at 1180 x 820 without what needs you (W1), no rule from elsewhere reaching in; in
+// portrait and at phone width the columns stack, never sideways.
 const { chromium } = require('playwright');
 const { quiet, settled } = require('./lib/settle');
 const { lane, P8105 } = require('./lib/lane');   // this lane's copy of each simulated server (run.sh)
+const { reachIns } = require('./lib/classguard');
 const assert = require('assert');
+const until = require('./lib/explain').until(10000, 150);
 const D = __dirname + '/out/', K = 'k'.repeat(64), U = 'http://127.0.0.1:' + P8105 + '/macros/s/test/exec', B = U + '?key=' + K;
 const txt = async (p, sel) => (await p.innerText(sel)).replace(/\s+/g, ' ').trim();
-const ORDER = ['BRIEFING', 'INBOX', 'SCIENCE', 'KEY DATE', 'BEARING', 'TAROT'];
+const ymdIn = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+const TODAY = ymdIn(new Date()), TOMORROW = ymdIn(new Date(Date.parse(TODAY + 'T12:00:00Z') + 86400000));
+const hourIn = d => new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Chicago', hour: '2-digit', hour12: false }).format(d);
+const at = (hh, mm) => ['-06:00', '-05:00'].map(o => new Date(TODAY + 'T' + hh + ':' + mm + ':00' + o)).find(d => hourIn(d) === hh);   // today, Chicago time
+const BANK = ['BRIEFING', 'SCIENCE', 'TAROT', 'ON THIS DAY'];
 
 (async () => {
   await fetch(B + '&action=mealmode&cap=1&reset=1&seed=1&tonight=m-tacos');
   await fetch(B + '&action=inboxmode&cap=1&reset=1');
-  const b = await chromium.launch(); const errs = [];
-  for (const [w, h] of [[1180, 820], [820, 1180]]) {
+  const b = await chromium.launch(); const errs = [], moved = [];
+  const open = async (w, h, hh, mm) => {
     const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, timezoneId: 'America/Chicago', serviceWorkers: 'block' });
     await quiet(ctx);
     await lane(ctx);
     const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+    await p.clock.install({ time: at(hh, mm) }); await p.clock.resume();   // the clock runs: the watches change with it
     await p.goto('http://localhost:8080/');
     await p.evaluate(([k, u]) => {
       localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.start.v1', '"bridge"');
       localStorage.setItem('tos.bearings.v1', JSON.stringify(['Steady hands', 'Open door']));
     }, [K, U]);
     await p.reload(); await p.waitForSelector('.rb-ribbon'); await settled(p, 2500);
-    const tag = w + 'x' + h + ': ';
+    return { ctx, p };
+  };
+  // W1: with what needs you set aside (it grows with the day's trouble), the watch fits the screen
+  const fits = async (p, sel, tag) => {
+    const f = await p.evaluate(s => { const c = document.getElementById('content'), a = document.querySelector('.rb-alerts'), el = document.querySelector(s);
+      return { bottom: el.getBoundingClientRect().bottom - c.getBoundingClientRect().top + c.scrollTop, alerts: a ? a.getBoundingClientRect().height + 10 : 0, h: c.clientHeight, sw: document.documentElement.scrollWidth, w: innerWidth }; }, sel);
+    assert.ok(f.bottom - f.alerts <= f.h + 1, tag + 'fits one screen without what needs you: ' + JSON.stringify(f));
+    assert.ok(f.sw <= f.w + 1, tag + 'no sideways scroll');
+  };
+  // W6: LCARS frames, not grey cards; the pill counts what the strip shows
+  const frames = async (p, tag) => {
+    const fr = await p.$$eval('.rb-card', cs => cs.map(c => ({ bg: getComputedStyle(c).backgroundColor, bar: getComputedStyle(c.querySelector(':scope > .phead')).backgroundColor, arm: getComputedStyle(c, '::before').width })));
+    assert.ok(fr.length >= 3 && fr.every(f => f.bg === 'rgba(0, 0, 0, 0)' && f.bar !== 'rgba(0, 0, 0, 0)' && f.arm === '14px'), tag + 'every section an LCARS frame: ' + JSON.stringify(fr));
+    const pt = await txt(p, '#condSlot .ov-cond'), n = await p.locator('.rb-alerts .ov-alert').count();
+    assert.ok(n === 0 ? pt === 'CONDITION GREEN' : pt.endsWith(' · ' + n), tag + 'the pill counts the strip: ' + pt + ' / ' + n);
+    assert.strictEqual(await p.locator('.rb-alerts .ov-alert:has-text("No priorities picked yet")').count(), 0, tag + 'ORDERS says it, not the strip (W3)');
+    const bank = await p.$$eval('.rb-bank .rb-bk', bs => bs.map(x => x.firstChild.textContent.trim()));
+    assert.deepStrictEqual(bank, BANK.filter(l => bank.includes(l)), tag + 'the bank, in its order: ' + bank.join());
+    assert.ok(bank.includes('TAROT'), tag + bank.join());
+    assert.deepStrictEqual(await reachIns(p, 'bridge'), [], tag + 'no rule from elsewhere reaches into the Bridge');
+  };
 
-    // ---- gone: HORIZON and BALANCE
-    assert.strictEqual(await p.locator('.ov-day, .ov-bal, .ov-grid').count(), 0, tag + 'no HORIZON, BALANCE or the old stack');
-    assert.ok(!/HORIZON|BALANCE/.test(await p.innerText('#content')), tag + 'not named either');
+  // ---- MORNING
+  let { ctx, p } = await open(1180, 820, '08', '10');
+  let tag = 'morning: ';
+  assert.strictEqual(await txt(p, '#eyebrow'), 'MORNING WATCH · 08:10');
+  assert.ok(await p.$('.rb.rb-morning'), tag + 'the morning layout');
+  let set = await txt(p, '.rb-set');
+  assert.ok(/^SET THE DAY 0 OF \d DONE BEARING (Steady hands|Open door) /.test(set) && set.includes('SET AN INTENT') && set.includes("PICK TODAY'S ORDERS"), set);
+  assert.strictEqual(await p.locator('.rb-set #logIntent').count(), 1, tag + 'the intent is a step');
+  assert.strictEqual(await p.locator('.rb-mission, [data-panel="prio"]').count(), 0, tag + 'the bar and ORDERS wait for the day watch');
+  assert.strictEqual(await p.locator('.rb-brief').count(), 0, tag + 'no BRIEFING button in the morning: it is a step');
+  assert.ok(await p.$('.rb-status [data-panel="habits"] .hb-chip') && await p.$('.rb-status .ml-line') && await p.$('.rb-status .rb-row:has-text("WEATHER")'), tag + 'habits, tonight and the weather in SHIP\'S STATUS');
+  assert.ok(/^INBOX · 4 /.test(await txt(p, '.rb-status .ib-line')), tag + 'the inbox, with notes to sort');
+  assert.strictEqual(await p.locator('.rb-cols > .rb-set').evaluate(e => e.nextElementSibling.classList.contains('rb-status')), true, tag + 'SET THE DAY beside SHIP\'S STATUS');
+  await frames(p, tag); await fits(p, '.rb', tag);
+  await p.screenshot({ path: D + 'bridge-morning.png' });
+  // an intent, then the field let go: its step is done
+  await p.fill('#logIntent', 'Sample intent for the day'); await p.click('.rb-set .phead');
+  await until(async () => (await p.locator('.rb-sintent.done').count()) === 1, 3000, 'the intent step done');
+  assert.ok(/^SET THE DAY 1 OF \d DONE/.test(await txt(p, '.rb-set')), await txt(p, '.rb-set'));
+  // today's orders: the last step, and the day watch takes over
+  await p.click('.rb-sorders [data-act="plan"]'); await p.waitForSelector('.cand:not(.isdone)');
+  await p.click('.cand:not(.isdone):not([aria-pressed="true"]) >> nth=0'); await p.click('#planSave');
+  await until(async () => (await txt(p, '#eyebrow')).startsWith('DAY WATCH · '), 10000, 'the day watch, once every step is done');
+  assert.ok(await p.$('.rb.rb-day [data-panel="prio"] .prio'), 'ORDERS with the pick');
+  assert.strictEqual(await p.inputValue('.rb-mission #logIntent'), 'Sample intent for the day', 'the intent moves to the bar');
+  await ctx.close();
 
-    // ---- the condition pill beside the date, and what needs you under it
-    const pill = await p.$('#condSlot .ov-cond');
-    assert.ok(pill && await pill.isVisible(), tag + 'the pill is in the header');
-    const lvl = (await pill.getAttribute('class')).match(/\b(green|yellow|red)\b/)[1], pt = await txt(p, '#condSlot .ov-cond');
-    const n = await p.locator('.rb-alerts .ov-alert').count();
-    console.log(tag + 'pill:', pt, '| alerts:', n);
-    if (lvl === 'green') assert.ok(n === 0 && pt === 'CONDITION GREEN', pt);
-    else { assert.strictEqual(pt, 'CONDITION ' + lvl.toUpperCase() + ' · ' + n, 'the count on the pill'); assert.ok(n > 0); }
-    assert.ok(await p.$eval('#condSlot', s => { const r = s.getBoundingClientRect(), t = document.getElementById('title').getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - (t.top + t.bottom) / 2) < 40; }), tag + 'beside the date');
-    if (n) { await p.click('#condPill'); assert.ok(await p.$('.rb-alerts.flash'), tag + 'a tap brings what needs you to the eye'); }
+  // ---- DAY
+  ({ ctx, p } = await open(1180, 820, '13', '05'));
+  tag = 'day: ';
+  assert.strictEqual(await txt(p, '#eyebrow'), 'DAY WATCH · 13:05');
+  assert.ok(/^BEARING (Steady hands|Open door) INTENT$/.test(await txt(p, '.rb-mission')) && await p.$('.rb-mission #logIntent'), tag + 'BEARING and INTENT, whole, under the header: ' + await txt(p, '.rb-mission'));
+  const b1 = await txt(p, '.rb-mission .ov-bearing span'); await p.click('.rb-mission .ov-bearing'); await settled(p, 300);
+  assert.notStrictEqual(await txt(p, '.rb-mission .ov-bearing span'), b1, tag + 'BEARING rotates on a tap');
+  // the ribbon: one NOW, one NEXT, the day with names on its blocks
+  assert.strictEqual(await p.locator('.rb-ribbon .ov-now').count(), 1);
+  assert.ok(await p.locator('.rb-ribbon .ov-next').count() <= 1, tag + 'at most one NEXT line');
+  assert.strictEqual(await p.locator('.rb-then, .rb-add, .rb-pin').count(), 0, tag + 'no Then line, no +, no pins (W9)');
+  assert.strictEqual(await p.locator('.rb-ribbon .ov-ticks span').count(), 8, tag + '07 to 21');
+  const blocks = await p.locator('.rb-band .ov-blk').count(), named = await p.locator('.rb-band .ov-blk .rb-bl').count();
+  assert.ok(blocks > 0 && named === blocks, tag + 'every block carries its name: ' + named + ' of ' + blocks);
+  // ORDERS beside SHIP'S STATUS
+  const cols = await p.$$eval('.rb-cols > .rb-card', cs => cs.map(c => { const r = c.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), h2: c.querySelector('.phead h2').textContent }; }));
+  assert.deepStrictEqual(cols.map(c => c.h2), ['ORDERS OF THE DAY', "SHIP'S STATUS"], tag + 'the columns');
+  assert.ok(cols[0].y === cols[1].y && cols[0].x < cols[1].x, tag + 'side by side: ' + JSON.stringify(cols));
+  assert.ok(await p.$('[data-panel="prio"] .prio'), tag + 'this morning\'s pick in ORDERS');
+  await frames(p, tag); await fits(p, '.rb', tag);
+  // a redraw leaves the page where it was (2.62.1)
+  const pos = () => p.evaluate(() => ({ y: Math.round(scrollY), c: document.getElementById('content').scrollTop }));
+  await p.evaluate(() => { document.getElementById('content').scrollTop = 60; }); await settled(p, 150);
+  const before = await pos();
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await settled(p, 600);
+  assert.deepStrictEqual(await pos(), before, tag + 'the redraw keeps the page where it was');
+  await p.evaluate(() => { document.getElementById('content').scrollTop = 0; });
+  await p.screenshot({ path: D + 'bridge-day.png' });
+  await ctx.close();
 
-    // ---- the ribbon
-    assert.ok(/^(FREE|NOW|[A-Z]+) /.test(await txt(p, '.rb-ribbon .ov-now')), tag + 'the readout');
-    assert.strictEqual(await p.locator('.rb-ribbon .ov-ticks span').count(), 8, tag + '07 to 21');
-    const blocks = await p.locator('.rb-band .ov-blk').count(), named = await p.locator('.rb-band .ov-blk .rb-bl').count();
-    assert.ok(blocks > 0 && named === blocks, tag + 'every block carries its name: ' + named + ' of ' + blocks);
-    const din = await txt(p, '.rb-pin.pin-dinner');
-    assert.ok(/DINNER Sample tacos$/.test(din), tag + 'tonight\'s dinner pinned: ' + din);
-    const left = await p.$eval('.rb-pin.pin-dinner', e => e.style.left);
-    assert.strictEqual(left, '78.57%', tag + 'at 18:00');
-    await p.click('.rb-add'); await p.waitForSelector('#capScrim:not([hidden])');
-    assert.ok(await p.isVisible('#capForm'), tag + '+ opens CAPTURE');
-    await p.keyboard.press('Escape'); await settled(p, 500);
+  // ---- EVENING
+  ({ ctx, p } = await open(1180, 820, '18', '30'));
+  tag = 'evening: ';
+  assert.strictEqual(await txt(p, '#eyebrow'), 'EVENING WATCH · 18:30');
+  assert.deepStrictEqual(await p.$$eval('.rb-mission .rb-mk', l => l.map(x => x.textContent)), ['BEARING', 'YOU SET OUT TO']);
+  const sd = await txt(p, '.rb-sd .phead'), tm = await txt(p, '.rb-tm .phead');
+  assert.ok(/^STAND DOWN (\d+ TO SECURE|SECURED)$/.test(sd), sd);
+  assert.ok(/^TOMORROW [A-Z]+DAY \d\d [A-Z]{3}$/.test(tm), tm);
+  const keys = await p.$$eval('.rb-sd .rb-k', l => l.map(x => x.textContent));
+  assert.ok(keys[0] === 'ORDERS' && keys.includes('HABITS') && keys.includes('LOG'), tag + keys.join());
+  assert.ok(await p.$('.rb-sd .ml-line [data-mlnow="had"]'), tag + 'the dinner question');
+  assert.strictEqual(await p.locator('[data-panel="habits"]').count(), 1, tag + 'habits once, in STAND DOWN');
+  assert.strictEqual(await p.locator('.ml-line').count(), 1, tag + 'dinner once');
+  assert.strictEqual(await p.getAttribute('.rb-tm [data-act="plan"]', 'data-day'), TOMORROW, tag + 'PICK TOMORROW\'S ORDERS plans tomorrow');
+  const ev = await p.$$eval('.rb-cols > *', cs => cs.map(c => { const r = c.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), c: c.className }; }));
+  assert.ok(/rb-sd/.test(ev[0].c) && /rb-stack/.test(ev[1].c) && ev[0].y === ev[1].y && ev[0].x < ev[1].x, tag + 'STAND DOWN beside TOMORROW: ' + JSON.stringify(ev));
+  assert.ok(await p.locator('.rb-stack > .rb-tm + .rb-status').count() === 1, tag + 'SHIP\'S STATUS under TOMORROW');
+  await frames(p, tag); await fits(p, '.rb-cols', tag);
+  await p.screenshot({ path: D + 'bridge-evening.png' });
+  // MOVE TO TOMORROW: off today's orders, onto tomorrow's in Notion
+  const mv = await p.getAttribute('.rb-sd [data-rbmove] >> nth=0', 'data-rbmove'), title = await txt(p, '.rb-left:has([data-rbmove="' + mv + '"]) > span');
+  moved.push(mv);
+  await p.click('[data-rbmove="' + mv + '"]');
+  await until(async () => (await txt(p, '#toast')) === "Moved to tomorrow's orders.", 8000, 'the toast');
+  await until(async () => (await p.locator('[data-rbmove="' + mv + '"]').count()) === 0, 8000, 'gone from today');
+  const tasks = (await (await fetch(B + '&action=stats')).json()).tasks;
+  assert.ok(tasks.some(t => t[0] === title && t[2] === TOMORROW), 'Focus is tomorrow in Notion: ' + title);
+  // phone width: stacked, no sideways scroll
+  await p.setViewportSize({ width: 400, height: 860 }); await settled(p, 400);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= 401), 'phone: no sideways scroll');
+  await p.screenshot({ path: D + 'bridge-evening-phone.png', fullPage: true });
+  await ctx.close();
 
-    // ---- three columns, one card style
-    const cards = await p.$$eval('.rb-cols > .rb-card', cs => cs.map(c => { const r = c.getBoundingClientRect(), s = getComputedStyle(c); return { x: Math.round(r.left), y: Math.round(r.top), h2: c.querySelector('.phead h2').textContent, bg: s.backgroundColor, rad: s.borderRadius }; }));
-    assert.deepStrictEqual(cards.map(c => c.h2), ['ORDERS OF THE DAY', 'BODY + HOME', 'COMMS'], tag + 'the columns, in order');
-    assert.ok(cards.every(c => c.bg === cards[0].bg && c.rad === cards[0].rad), tag + 'one card style');
-    const rib = await p.$eval('.rb-ribbon', e => getComputedStyle(e).backgroundColor);
-    assert.strictEqual(rib, cards[0].bg, tag + 'the ribbon too');
-    if (w > 860) assert.ok(cards[0].y === cards[1].y && cards[1].y === cards[2].y && cards[0].x < cards[1].x && cards[1].x < cards[2].x, tag + 'side by side: ' + JSON.stringify(cards));
-    else assert.ok(cards[0].x === cards[1].x && cards[1].x === cards[2].x && cards[0].y < cards[1].y && cards[1].y < cards[2].y, tag + 'stacked in the same order: ' + JSON.stringify(cards));
-    assert.ok(await p.$$eval('.rb-cols > .rb-card', (cs, wide) => { const g = wide ? cs[1].getBoundingClientRect().left - cs[0].getBoundingClientRect().right : cs[1].getBoundingClientRect().top - cs[0].getBoundingClientRect().bottom; return Math.round(g) === 12; }, w > 860), tag + '12 px apart');
-    // ORDERS: priorities and the intent; BODY + HOME: habits, tonight, weather
-    assert.ok(await p.$('[data-panel="prio"] #logIntent'), tag + 'the intent in ORDERS');
-    assert.ok(await p.$('[data-panel="home"] [data-panel="habits"] .hb-chip') && await p.$('[data-panel="home"] .ml-line') && await p.$('[data-panel="home"] [data-panel="env"]'), tag + 'habits, tonight and the weather in BODY + HOME');
-    // COMMS: always in the same order; a row with nothing to say is dimmed, not dropped
-    const labels = await p.$$eval('.rb-comms .rb-row b', bs => bs.map(x => x.textContent.replace(/ · \d+$/, '')));
-    console.log(tag + 'COMMS:', labels.join(' | '));
-    assert.deepStrictEqual(labels, ORDER.filter(l => labels.includes(l)), tag + 'in the fixed order');
-    assert.ok(labels.includes('INBOX') && labels.includes('BEARING') && labels.includes('KEY DATE'), labels.join());
-    assert.ok(/^INBOX · 4 /.test(await txt(p, '.rb-comms .ib-line')), tag + 'the inbox count');
-    const b1 = await txt(p, '.rb-comms .ov-bearing span'); await p.click('.rb-comms .ov-bearing'); await p.waitForTimeout(200);
-    assert.notStrictEqual(await txt(p, '.rb-comms .ov-bearing span'), b1, tag + 'BEARING rotates on a tap');
+  // ---- portrait: the day watch's columns stack in the same order
+  ({ ctx, p } = await open(820, 1180, '13', '05'));
+  const pc = await p.$$eval('.rb-cols > .rb-card', cs => cs.map(c => { const r = c.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top) }; }));
+  assert.ok(pc.length === 2 && pc[0].x === pc[1].x && pc[0].y < pc[1].y, 'portrait: stacked, ORDERS first: ' + JSON.stringify(pc));
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait: no sideways scroll');
+  await p.screenshot({ path: D + 'bridge-portrait.png', fullPage: true });
+  // leaving the Bridge hides the pill
+  await p.click('[data-screen="today"].nav'); await settled(p, 400);
+  assert.ok(await p.isHidden('#condSlot'), 'the pill is the Bridge\'s');
+  await ctx.close();
 
-    // ---- the page: no sideways scroll; a redraw leaves it where it was
-    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), tag + 'no sideways scroll');
-    const pos = () => p.evaluate(() => ({ y: Math.round(scrollY), c: document.getElementById('content').scrollTop }));
-    await p.evaluate(() => { window.scrollTo(0, 300); document.getElementById('content').scrollTop = 300; });
-    await p.waitForTimeout(100);
-    const before = await pos();
-    assert.ok(before.y + before.c > 100, tag + 'scrolled: ' + JSON.stringify(before));
-    await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await settled(p, 600);   /* back to the app: the Bridge redraws */
-    assert.deepStrictEqual(await pos(), before, tag + 'the redraw keeps the page where it was');
-    await p.screenshot({ path: D + 'bridge-ribbon-' + (w > 860 ? 'landscape' : 'portrait') + '.png', fullPage: true });
-
-    // ---- the dinner pin opens MEALS; leaving the Bridge hides the pill
-    await p.click('.rb-pin.pin-dinner'); await settled(p, 600);
-    assert.strictEqual(await p.textContent('#title'), 'MEALS');
-    assert.ok(await p.isHidden('#condSlot'), tag + 'the pill is the Bridge\'s');
-    await ctx.close();
-  }
   await b.close();
+  for (const id of moved) await fetch(U, { method: 'POST', body: JSON.stringify({ key: K, action: 'focus', id, day: '' }) });   // leave the lane's tasks unpicked
   await fetch(B + '&action=mealmode&cap=0&reset=1'); await fetch(B + '&action=inboxmode&cap=0');
   console.log('errors', errs);
+  assert.deepStrictEqual(errs, []);
   console.log('ok app_e2e78');
 })().catch(e => { console.error(e); process.exit(1); });

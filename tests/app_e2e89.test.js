@@ -1,10 +1,9 @@
-// ON THIS DAY (2.81, bridge 1.48, D80; simulated bridge :8105 and weather archive, every item invented). Under the
-// Bridge's columns: a card for each past year with something (last year on the date itself; two years back only in the
-// week around it, marked THAT WEEK; four years back), each with that day's weather (one archive request per year,
-// rounded coordinates), its first three items and "+ N MORE". A card opens the year's sheet: every source grouped, the
+// ON THIS DAY (2.81, bridge 1.48, D80; simulated bridge :8105 and weather archive, every item invented). Since 2.110 (W8)
+// a button in the Bridge's bank, lit with the number of past years that have something (last year on the date itself;
+// two years back only in the week around it, marked THAT WEEK; four years back), each with that day's weather (one
+// archive request per year, rounded coordinates). The button opens the nearest year's sheet: every source grouped, the
 // week's items with their days, year tabs. OPEN THIS DAY IN LOG on every year (says nothing of an entry): the PIN, then that
-// day; leaving LOG forgets it. Kept for the day (a reload asks nothing again). A day
-// with nothing: no panel.
+// day; leaving LOG forgets it. Kept for the day (a reload asks nothing again). A day with nothing: the button stays dark.
 // COMMANDS finds it. Phone width.
 const { chromium } = require('playwright');
 const { lane, P8105 } = require('./lib/lane');   // this lane's copy of each simulated server (run.sh)
@@ -30,42 +29,37 @@ const TODAY = ymdIn(new Date()), Y1 = (+TODAY.slice(0, 4) - 1) + TODAY.slice(4);
   await p.evaluate(([k, u]) => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.briefoff.v1', 'true');
     localStorage.setItem('tos.place.v1', JSON.stringify({ lat: 41.9, lon: -87.6 })); localStorage.setItem('tos.pins.v1', JSON.stringify(['today', 'log'])); localStorage.setItem('tos.start.v1', JSON.stringify('bridge')); }, [K, U]);
   await p.reload();
-  await p.waitForSelector('.otd .otd-yr', { timeout: 20000 });
+  await p.waitForSelector('.rb-bank .otd-bk.lit', { timeout: 20000 });
 
-  // ---- the panel: three years, nearest first
-  assert.ok((await txt(p, '.otd .phead')).startsWith('ON THIS DAY') && /3 YEARS · TAP ONE/.test(await txt(p, '.otd .phead')), await txt(p, '.otd .phead'));
-  const heads = await p.$$eval('.otd-yr .otd-yh b', l => l.map(x => x.textContent));
-  assert.deepStrictEqual(heads, ['A YEAR AGO', '2 YEARS AGO', '4 YEARS AGO']);
-  await until(async () => (await p.$$eval('.otd-yr .otd-wx', l => l.length)) === 3);
-  const c1 = await txt(p, '.otd-yr >> nth=0'), c2 = await txt(p, '.otd-yr >> nth=1'), c4 = await txt(p, '.otd-yr >> nth=2');
-  assert.ok(/41°F \/ 28°F · 0\.1 in rain · FROST/.test(c1), 'the day\'s weather, frost at 32°F or under: ' + c1);
-  assert.ok(/FARM Sample hay delivery, 10:00/.test(c1) && /PERSONAL Sample dentist, 15:30/.test(c1) && /TASKS DONE 3 finished: Clean the gutters/.test(c1) && /\+ 3 MORE/.test(c1), c1);
-  assert.ok(!/Sample white chili/.test(c1), 'three items on the card; the rest in the sheet');
-  assert.ok(/THAT WEEK/.test(c2) && /GROWTH Sample woodworking class, 18:00/.test(c2) && /BOOK Finished The Sample Orchard · 4 stars/.test(c2) && /THE REVIEW Went well/.test(c2), c2);
-  assert.ok(/FAMILY Sample school concert, 14:00/.test(c4) && /TAROT The Star, in Weekly spread/.test(c4), c4);
-  assert.ok(!/\bLOG\b/.test(await txt(p, '.otd')), 'nothing about the Log');
-  assert.strictEqual(wx.length, 3, 'one weather request per year shown');
+  // ---- the button: lit, three years; the old panel is gone
+  assert.strictEqual(await txt(p, '.otd-bk'), 'ON THIS DAY 3');
+  assert.strictEqual(await p.getAttribute('.otd-bk', 'aria-label'), 'On this day: 3 memories');
+  assert.strictEqual(await p.locator('.otd, .otd-yr').count(), 0, 'no panel under the columns (2.110)');
+  await until(async () => wx.length === 3);
   assert.ok(wx.every(u => /latitude=41\.9&longitude=-87\.6/.test(u)), 'only the rounded coordinates');
   assert.ok(wx.some(u => u.includes('start_date=' + Y1 + '&end_date=' + Y1)), wx.join(' '));
   await p.screenshot({ path: 'out/e89-panel.png' });
 
-  // ---- a year's sheet
-  await p.click('.otd-yr >> nth=0'); await p.waitForSelector('#detailSheet.otd-sheet');
+  // ---- the sheet: the nearest year first, the others as tabs, nearest first
+  await p.click('.otd-bk'); await p.waitForSelector('#detailSheet.otd-sheet');
+  assert.deepStrictEqual(await p.$$eval('#detailSheet [data-otd]', l => l.map(x => x.getAttribute('aria-pressed'))), ['true', 'false', 'false'], 'three year tabs, the first open');
   let sh = await txt(p, '#detailSheet');
-  assert.ok(/◆ ON THIS DAY A YEAR AGO/.test(sh) && /WEATHER 41°F/.test(sh), sh);
+  assert.ok(/◆ ON THIS DAY A YEAR AGO/.test(sh) && /WEATHER 41°F \/ 28°F · 0\.1 in rain · FROST/.test(sh), 'the day\'s weather, frost at 32°F or under: ' + sh);
   for (const want of ['FARM Sample hay delivery, 10:00', 'PERSONAL Sample dentist, 15:30', 'TASKS DONE 3 finished: Clean the gutters · Order winter feed · Swap the furnace filter', 'DINNER Sample white chili',
     'HIVE CHECK Hive One: Winter wrap on', 'HABITS Exercise · Water 2.5 L · Meditation missed', 'Nothing here goes to ASK or the briefing'])
     assert.ok(sh.includes(want), 'the sheet has "' + want + '": ' + sh);
-  assert.strictEqual(await p.$$eval('#detailSheet [data-otd]', l => l.length), 3, 'year tabs');
   await p.click('#detailSheet [data-otd="1"]');
   sh = await txt(p, '#detailSheet');
-  assert.ok(/THE WEEK AROUND/.test(sh) && /three days either side/.test(sh) && /GROWTH [A-Z]{3} \d+ Sample woodworking class/.test(sh) && /THE REVIEW Went well: The garden beds/.test(sh), sh);
+  assert.ok(/2 YEARS AGO · THAT WEEK/.test(sh) && /THE WEEK AROUND/.test(sh) && /three days either side/.test(sh) && /GROWTH [A-Z]{3} \d+ Sample woodworking class/.test(sh) && /THE REVIEW Went well: The garden beds/.test(sh) && /BOOK [A-Z]{3} \d+ Finished The Sample Orchard · 4 stars/.test(sh), sh);
   await p.screenshot({ path: 'out/e89-sheet.png' });
   assert.ok(await p.$('#detailSheet [data-otdlog]'), 'OPEN THIS DAY IN LOG on a year with no entry too: it says nothing about the Log');
+  await p.click('#detailSheet [data-otd="2"]');
+  sh = await txt(p, '#detailSheet');
+  assert.ok(/4 YEARS AGO/.test(sh) && /FAMILY Sample school concert, 14:00/.test(sh) && /TAROT The Star, in Weekly spread/.test(sh), sh);
   await p.click('#detailClose');
 
   // ---- OPEN THIS DAY IN LOG: the PIN as always, then that day
-  await p.click('.otd-yr >> nth=0'); await p.waitForSelector('#detailSheet [data-otdlog]');
+  await p.click('.otd-bk'); await p.waitForSelector('#detailSheet [data-otdlog]');
   const day = await p.getAttribute('#detailSheet [data-otdlog]', 'data-otdlog');
   assert.strictEqual(day, TODAY.slice(5) === '02-29' ? Y1.slice(0, 5) + '02-28' : Y1);
   await p.click('#detailSheet [data-otdlog]');
@@ -77,14 +71,14 @@ const TODAY = ymdIn(new Date()), Y1 = (+TODAY.slice(0, 4) - 1) + TODAY.slice(4);
   const head = +day.slice(8, 10) + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+day.slice(5, 7) - 1] + ' ' + day.slice(0, 4);
   assert.ok((await txt(p, '#content')).includes(head + ' ·'), 'that day is open: ' + head);
   // leaving LOG forgets the request: the next visit opens today
-  await p.click('.elbow'); await p.waitForSelector('.otd .otd-yr');
+  await p.click('.elbow'); await p.waitForSelector('.otd-bk.lit');
   await p.click('[data-screen="log"].nav'); await p.waitForSelector('[data-lpin="1"]');
   assert.strictEqual(await p.$('.cl-want'), null);
-  await p.click('.elbow'); await p.waitForSelector('.otd .otd-yr');
+  await p.click('.elbow'); await p.waitForSelector('.otd-bk.lit');
 
   // ---- kept for the day: a reload asks the bridge and the archive nothing
   const reads = (await mode('')).reads, wx0 = wx.length;
-  await p.reload(); await p.waitForSelector('.otd .otd-yr', { timeout: 15000 });
+  await p.reload(); await p.waitForSelector('.otd-bk.lit', { timeout: 15000 });
   await new Promise(r => setTimeout(r, 800));
   assert.strictEqual((await mode('')).reads, reads, 'no second onthisday read');
   assert.strictEqual(wx.length, wx0, 'no second weather request');
@@ -107,15 +101,17 @@ const TODAY = ymdIn(new Date()), Y1 = (+TODAY.slice(0, 4) - 1) + TODAY.slice(4);
   await p.waitForTimeout(200);
   const w = await p.evaluate(() => Math.max(document.documentElement.scrollWidth, document.getElementById('content').scrollWidth));
   assert.ok(w <= 400, 'fits at 400 px: ' + w);
-  await (await p.$('.otd')).screenshot({ path: 'out/e89-narrow.png' });
+  assert.ok(await p.isVisible('.otd-bk'), 'the button at phone width');
+  await (await p.$('.rb-bank')).screenshot({ path: 'out/e89-narrow.png' });
 
-  // ---- a day with nothing in any year: no panel
+  // ---- a day with nothing in any year: the button stays dark, and says so
   await mode('empty=1');
   await deep.drop(p, 'tos.otd.v1');
   await p.reload(); await p.waitForSelector('.rb-cols', { timeout: 15000 });
   await until(async () => (await mode('')).reads > reads);
   await new Promise(r => setTimeout(r, 600));
-  assert.strictEqual(await p.$('.otd'), null, 'nothing to show: no panel');
+  assert.ok(!(await p.getAttribute('.otd-bk', 'class')).includes('lit') && await txt(p, '.otd-bk') === 'ON THIS DAY', 'nothing to show: dark');
+  assert.strictEqual(await p.getAttribute('.otd-bk', 'aria-label'), 'On this day: nothing in past years');
   dl = await diag();
   assert.ok(/^ON THIS DAY read \d\d:\d\d for 5 years · 0 with something, so no panel · no problems$/.test(dl), dl);
 

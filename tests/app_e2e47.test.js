@@ -44,7 +44,7 @@ const bridge = async p => { await p.click('.elbow'); await p.waitForTimeout(250)
 
   // ---- before 06:00: nothing is written
   assert.strictEqual((await stats()).n, 0, 'nothing compiles before 06:00');
-  assert.strictEqual(await p.locator('.br, .br-fold').count(), 0);
+  assert.strictEqual(await p.locator('.br, .rb-brief, .rb-sbrief').count(), 0);
 
   // ---- 06:30, first time in front: compiles once, from the snapshot plus yesterday's habits
   await p.clock.setFixedTime(at('23T06:30'));
@@ -70,26 +70,25 @@ const bridge = async p => { await p.click('.elbow'); await p.waitForTimeout(250)
   assert.strictEqual(await txt(p, '#brPaper .c-yellow'), 'Condition yellow:');
   assert.strictEqual(await p.locator('#brPaper p').count(), 5, 'four paragraphs and the action');
   assert.ok((await txt(p, '.br .phead')).includes('COMPILED 06:30 · SONNET · 3.5¢'), await txt(p, '.br .phead'));
-  assert.strictEqual(await p.locator('.br').evaluate(el => /\brb-(alerts|ribbon)\b/.test(el.nextElementSibling.className)), true, 'right above what needs you and the ribbon (2.63)');
+  assert.strictEqual(await p.locator('.br').evaluate(el => el.parentElement.classList.contains('rb-lead') && el.nextElementSibling.classList.contains('rb-set')), true, 'beside SET THE DAY in the morning watch (2.110)');
   await p.screenshot({ path: D + 'briefing-open.png' });
   // redrawing the Bridge keeps it printed and never compiles again
   await bridge(p); await bridge(p);
   assert.ok(!(await p.isVisible('#brPaper .br-caret')));
   assert.strictEqual((await stats()).n, 1, 'once a day');
 
-  // ---- − folds it into COMMS' BRIEFING row (2.63), with no condition; the ribbon comes back up
-  const condOpen = await p.locator('.rb-ribbon').evaluate(el => el.getBoundingClientRect().top);
-  await p.click('[data-brief="fold"]'); await p.waitForTimeout(200);
-  const fold = await txt(p, '.br-fold');
-  assert.ok(fold.startsWith('BRIEFING 06:30 · ') && fold.includes('4 meetings from 09:00 · hive check GO 11:00 to 15:00'), fold);
+  // ---- DONE READING (2.110) folds it into SET THE DAY's first step, done, with no condition; the paper leaves the screen
+  assert.strictEqual(await p.locator('.rb-set .rb-sbrief:not(.done) [data-brief="fold"]').count(), 1, 'the step offers DONE READING');
+  await p.click('.rb-set [data-brief="fold"]'); await p.waitForTimeout(200);
+  const fold = await txt(p, '.rb-set .rb-sbrief.done');
+  assert.ok(fold.includes('READ THE BRIEFING') && fold.includes('4 meetings from 09:00 · hive check GO 11:00 to 15:00'), fold);
   assert.ok(!/condition|yellow/i.test(fold), 'the folded line leaves the condition to the pill');
-  assert.ok(await p.locator('.rb-comms .br-fold').count() === 1, 'a row in COMMS');
-  const condFold = await p.locator('.rb-ribbon').evaluate(el => el.getBoundingClientRect().top);
-  assert.ok(condOpen - condFold > 150, 'the ribbon moved up (' + condOpen + ' to ' + condFold + ')');
+  assert.strictEqual(await p.locator('.br').count(), 0, 'the paper is folded away');
+  assert.ok(await p.isVisible('.rb-ribbon'), 'the ribbon stays');
   await p.screenshot({ path: D + 'briefing-folded.png' });
   // stays folded after a reload; opens already printed
-  await p.reload(); await p.waitForSelector('.br-fold', { timeout: 10000 });
-  await p.click('.br-fold'); await p.waitForSelector('#brPaper');
+  await p.reload(); await p.waitForSelector('.rb-sbrief [data-brief="open"]', { timeout: 10000 });
+  await p.click('.rb-sbrief [data-brief="open"]'); await p.waitForSelector('#brPaper');
   assert.ok(!(await p.isVisible('#brPaper .br-caret')), 'opens already printed');
   assert.strictEqual((await stats()).n, 1);
 
@@ -113,8 +112,9 @@ const bridge = async p => { await p.click('.elbow'); await p.waitForTimeout(250)
   // ---- 10:30: folds itself unless opened after; opened, it stays open
   await p.evaluate(() => { const b2 = JSON.parse(localStorage.getItem('tos.brief.v1')); b2.fold = null; localStorage.setItem('tos.brief.v1', JSON.stringify(b2)); });
   await p.clock.setFixedTime(at('23T10:45'));
-  await p.reload(); await p.waitForSelector('.br-fold', { timeout: 10000 });
-  await p.click('.br-fold'); await p.waitForSelector('#brPaper'); await bridge(p);
+  await p.reload(); await p.waitForSelector('.rb-bank .rb-brief[data-brief="open"]', { timeout: 10000 });   /* DAY WATCH: a button in the bank */
+  assert.strictEqual(await txt(p, '.rb-brief'), 'BRIEFING');
+  await p.click('.rb-brief'); await p.waitForSelector('#brPaper'); await bridge(p);
   assert.ok(await p.isVisible('#brPaper'), 'opened after 10:30, it stays open');
   assert.ok(!(await txt(p, '.br')).includes('Folds to one line at 10:30'), 'no 10:30 note after 10:30');
 
@@ -129,8 +129,9 @@ const bridge = async p => { await p.click('.elbow'); await p.waitForTimeout(250)
 
   // ---- next morning before 06:00: yesterday's, folded; at 06:30 a failure offers COMPILE NOW
   await p.clock.setFixedTime(at('24T05:30'));
-  await p.reload(); await p.waitForSelector('.br-fold', { timeout: 10000 });
-  assert.ok((await txt(p, '.br-fold')).startsWith("BRIEFING Yesterday's · "), await txt(p, '.br-fold'));
+  await p.reload(); await p.waitForSelector('.rb-brief[data-brief="open"]', { timeout: 10000 });
+  assert.strictEqual(await txt(p, '.rb-brief'), "BRIEFING YESTERDAY'S");
+  assert.strictEqual(await txt(p, '#eyebrow').then(t => t.slice(0, 11)), 'NIGHT WATCH', 'before 06:00');
   await mode('fail=1');
   await p.clock.setFixedTime(at('24T06:30'));
   await bridge(p);
@@ -178,22 +179,22 @@ const bridge = async p => { await p.click('.elbow'); await p.waitForTimeout(250)
   assert.strictEqual(await p.evaluate(() => window.__said[window.__said.length - 1].voice.name), 'Daniel', 'a tap plays that voice');
   await p.click('[data-brief="off"]'); await p.waitForSelector('[data-brief="on"]');
   await bridge(p);
-  assert.strictEqual(await p.locator('.br, .br-fold').count(), 0, 'off: no panel');
+  assert.strictEqual(await p.locator('.br, .rb-brief, .rb-sbrief').count(), 0, 'off: no panel');
   await p.click('#status'); await p.click('[data-brief="on"]'); await bridge(p);
-  assert.strictEqual(await p.locator('.br, .br-fold').count(), 1);
+  assert.strictEqual(await p.locator('.br').count(), 1);
   await mode('cap=0');
   await p.click('#status'); await p.click('#refreshBtn'); await p.waitForTimeout(1500);
   assert.ok((await txt(p, 'section:has(.phead h2:text-is("ASK CLAUDE"))')).includes('Needs the Google bridge updated'));
   await bridge(p);
-  assert.strictEqual(await p.locator('.br, .br-fold').count(), 0, 'an older bridge: no panel on the Bridge');
+  assert.strictEqual(await p.locator('.br, .rb-brief, .rb-sbrief').count(), 0, 'an older bridge: no panel on the Bridge');
   await mode('cap=1');
   await p.click('#status'); await p.click('#refreshBtn'); await p.waitForTimeout(1500); await bridge(p);
 
   // ---- no emoji; phone width fits
-  const all = await txt(p, '.br, .br-fold');
+  const all = await txt(p, '.br, .rb-sbrief');
   assert.ok(!/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u.test(all), 'no emoji');
   await p.setViewportSize({ width: 400, height: 860 }); await p.waitForTimeout(300);
-  if (await p.isVisible('.br-fold')) await p.click('.br-fold');
+  if (await p.isVisible('[data-brief="open"]')) await p.click('[data-brief="open"]');
   await p.waitForTimeout(300);
   assert.strictEqual(await p.evaluate(() => document.documentElement.scrollWidth), 400, 'no sideways scroll');
   await p.screenshot({ path: D + 'briefing-phone.png' });

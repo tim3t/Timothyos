@@ -11,7 +11,7 @@ const D = __dirname + '/out/', B = 'http://127.0.0.1:8093';
   const b = await chromium.launch(); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, timezoneId: 'America/Chicago', serviceWorkers: 'block' });
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
-  await p.clock.install({ time: new Date('2026-10-06T07:40:00-05:00') }); await p.clock.resume();
+  await p.clock.install({ time: new Date('2026-10-06T10:40:00-05:00') }); await p.clock.resume();   /* DAY WATCH (2.110): ORDERS on the Bridge */
   await p.goto('http://localhost:8080/');
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem('tos.start.v1', '"bridge"'); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: 'http://127.0.0.1:8093/macros/s/test/exec', key: 'k'.repeat(64) })); });
   await p.reload();

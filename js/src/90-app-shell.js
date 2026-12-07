@@ -159,7 +159,7 @@
     var b = e.target.closest("button");
     if (!b) { tapToCapture(e); return; }
     if (b.disabled) return;
-    if ((state.screen === "holodeck" && holo.click(b)) || (state.screen === "lounge" && obl.click(b)) || (state.screen === "listening" && lp.click(b)) || (state.screen === "arboretum" && arb.click(b)) || atm.click(b) || tfw.click(b) || skClick(b) || skAiClick(b) || (state.screen === "systems" && prof.click(b)) || rs.click(b) || astroClick(b) || inboxClick(b) || sciActs(b) || scienceClick(b) || bkClick(b) || briefClick(b) || habitsClick(b) || libraryClick(b) || storageSysClick(b) || haSysClick(b) || trClick(b) || apClick(b) || mlClick(b) || (state.screen === "storage" && storageClick(b)) || (state.screen === "engineering" && engClick(b))) return;
+    if ((state.screen === "holodeck" && holo.click(b)) || (state.screen === "lounge" && obl.click(b)) || (state.screen === "listening" && lp.click(b)) || (state.screen === "arboretum" && arb.click(b)) || atm.click(b) || tfw.click(b) || rbClick(b) || skClick(b) || skAiClick(b) || (state.screen === "systems" && prof.click(b)) || rs.click(b) || astroClick(b) || inboxClick(b) || sciActs(b) || scienceClick(b) || bkClick(b) || briefClick(b) || habitsClick(b) || libraryClick(b) || storageSysClick(b) || haSysClick(b) || trClick(b) || apClick(b) || mlClick(b) || (state.screen === "storage" && storageClick(b)) || (state.screen === "engineering" && engClick(b))) return;
     if (b.dataset.id && state.index[b.dataset.id]) openDetail(state.index[b.dataset.id]);
     else if (b.dataset.kd && state.index["kd:" + b.dataset.kd]) openKeyDate(state.index["kd:" + b.dataset.kd]);
     else if (b.dataset.task) toggleDone(b.dataset.task, b.dataset.day);
@@ -185,7 +185,6 @@
     else if (b.dataset.act === "bearing") { state.wmShift++; render(true); }
     else if (b.dataset.act === "capnow") openCapture();   /* the ribbon's + (2.63) */
     else if (b.dataset.act === "tarot") go("tarot");
-    else if (b.dataset.act === "briefup") { var brTop = document.querySelector(".rb .br"); if (brTop) brTop.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" }); }
     else if (b.dataset.start) { lsSet(LS_START, b.dataset.start); toast("Opens on " + b.dataset.start.toUpperCase() + " from now on"); render(true); }
     else if (["placesave", "geo", "placeclear", "bearsave"].indexOf(b.dataset.act) > -1) bridgeAct(b.dataset.act);
     else if (b.dataset.more) {
@@ -313,6 +312,9 @@
     if (e.key === "Enter" && e.target.id === "logIntent") e.target.blur();
     if (e.key === "Enter" && e.target.id === "clFind") { e.preventDefault(); logFind(); }
   });
+  /* 2.110: a written intent ticks SET THE DAY once the field is left (never while typing). Late enough that a tap which took
+     the focus away lands first. */
+  $("content").addEventListener("focusout", function (e) { if (e.target.id === "logIntent" && state.screen === "bridge" && state.rbWatch === "morning") setTimeout(function () { if (state.screen === "bridge") render(true); }, 400); });
   $("detailScrim").addEventListener("click", function (e) {
     var b = e.target.closest("button");
     if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b))) return;

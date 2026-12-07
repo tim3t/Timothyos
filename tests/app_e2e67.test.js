@@ -59,8 +59,10 @@ const reset = () => Promise.all([mode('briefmode', 'cap=0&fail=0&shape=0'), mode
     ['Sample council approves the new river crossing', 'https://www.politico.com/news/2026/11/02/sample-crossing-1', '_blank'],
     ['Sample storm brings early snow to the plains', 'https://www.politico.com/news/2026/11/02/sample-snow-2', '_blank']]);
   assert.strictEqual(await txt(p, '.br-news .ov-sub'), 'READ AT POLITICO');
-  // the Bridge: next check, at rest
-  const env = await txt(p, '.ov-envrow:has-text("HIVE CHECK")');
+  // the Bridge: next check, at rest: nothing to call, so only in the weather's details (2.110, W7)
+  assert.strictEqual(await p.locator('.rb-env .ov-envrow:has-text("HIVE CHECK")').count(), 0, 'not in SHIP\'S STATUS at rest');
+  if (!(await p.isVisible('.rb-wxd'))) await p.click('[data-more="env"]');
+  const env = await txt(p, '.rb-wxd .ov-envrow:has-text("HIVE CHECK")');
   assert.ok(/HIVE CHECK · NEXT ~\d\d [A-Z]{3}/.test(env) && env.includes('REST') && !env.includes('GO'), env);
   await p.screenshot({ path: D + 'e67-brief-rest.png', fullPage: true });
 
@@ -86,7 +88,8 @@ const reset = () => Promise.all([mode('briefmode', 'cap=0&fail=0&shape=0'), mode
   const n = 1 - ago, when = n < 0 ? (-n) + (n === -1 ? ' day' : ' days') + ' overdue.' : n === 0 ? 'today.' : n === 1 ? 'tomorrow.' : 'in ' + n + ' days.';   // every day: due whatever check came before
   assert.ok(s.ctx.includes((winter ? 'an outside look is due ' : 'a check is due ') + when), s.ctx.split('\n').filter(l => /HIVE/.test(l)).join(' | '));
   if (!winter) assert.ok(/hive check GO, best window 11:00 to 16:00/.test(s.ctx), 'the window, now that a check is due');
-  const env2 = await txt(p, '.ov-envrow:has-text("HIVE CHECK")');
+  const env2 = await txt(p, '.rb-env .ov-envrow:has-text("HIVE CHECK")');   /* due: its own row in SHIP'S STATUS, and once */
+  assert.strictEqual(await p.locator('.ov-envrow:has-text("HIVE CHECK")').count(), 1, 'named once, though the details are open');
   assert.ok(winter ? env2.includes('OUTSIDE LOOK') && env2.includes('DUE') : (n < 0 ? env2.includes('OVERDUE') : env2.includes('· DUE')) && env2.includes('GO'), env2);
 
   // ---- NO HEADLINES; a feed that fails

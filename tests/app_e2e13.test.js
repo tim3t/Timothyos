@@ -27,7 +27,7 @@ function weather() {
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   let doneReads = 0;
   p.on('request', r => { if (/action\\?":\\?"done/.test(r.postData() || '')) doneReads++; });
-  await p.clock.setFixedTime(new Date('2026-10-06T07:40:00-05:00'));
+  await p.clock.setFixedTime(new Date('2026-10-06T10:40:00-05:00'));   /* DAY WATCH (2.110): ORDERS and every alert; e78 walks the three watches */
   await p.goto('http://localhost:8080/');
 
   // --- no location yet
@@ -63,7 +63,8 @@ function weather() {
   assert.ok(alerts.includes('Overdue, High priority'));
   assert.ok(alerts.includes('1 task overdue'));
   assert.ok(alerts.includes('Due today, not in your picks'));
-  assert.ok(alerts.some(a => /^Calendar clash at 13:30$/.test(a)), 'work/personal clash found');
+  const clash = alerts.find(a => / overlaps /.test(a));
+  assert.ok(clash, 'work/personal clash found, named by your own event (2.110, W4)');
   assert.ok(alerts.includes('Frost tonight'));
   assert.strictEqual(alerts.indexOf('Overdue, High priority'), 0, 'red items first');
 
@@ -74,16 +75,13 @@ function weather() {
   // the ribbon
   assert.ok((await p.textContent('[data-panel="prio"] .ov-sub')).includes('3 TASKS DUE OR OVERDUE, NOT PICKED'));
   const now = (await p.innerText('.ov-now')).replace(/\s+/g, ' ').trim();
-  console.log('now:', now, '| next:', (await p.innerText('.ov-next')).replace(/\s+/g, ' '), '| then:', await p.innerText('.rb-then'));
-  assert.ok(now.startsWith('FREE 50M until 08:30'));
-  assert.ok((await p.innerText('.ov-next')).includes('Standup'));
-  assert.ok(/^Then \d+ more/.test(await p.innerText('.rb-then')), 'what follows it');
+  console.log('now:', now, '| next:', (await p.innerText('.ov-next')).replace(/\s+/g, ' '));
+  assert.ok(now.startsWith('FREE 2H 20M until 13:00'), now);
+  const nx = (await p.innerText('.ov-next')).replace(/\s+/g, ' ');
+  assert.ok(nx.includes('Sprint planning') && / · then 3 more · free 15:00 to 18:00/.test(nx), 'one NEXT line says what follows (W9): ' + nx);
+  assert.strictEqual(await p.locator('.rb-then, .rb-add, .rb-pin').count(), 0, 'no Then line, no + and no pins on the ribbon (W9)');
   assert.ok(await p.locator('.ov-blk.clash').count() >= 2, 'clashing blocks outlined');
   assert.ok((await p.locator('.rb-band .rb-bl').allTextContents()).includes('Standup'), 'names on the blocks');
-  const pins = (await p.locator('.rb-pin').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
-  console.log('pins:', pins.join(' | '));
-  assert.ok(pins.some(t => /^(OVERDUE|DUE TODAY) Book furnace service \+2$/.test(t)), 'what\'s due, pinned');
-  assert.ok(pins.includes('TODAY Garlic planting window'), 'today\'s key date, pinned');
   // gone from the Bridge
   assert.strictEqual(await p.locator('.ov-day, .ov-bal, .ov-load').count(), 0, 'no HORIZON, BALANCE or the old readouts');
   assert.ok(!/HORIZON|BALANCE/.test(await p.innerText('#content')));
@@ -147,15 +145,26 @@ function weather() {
   assert.ok(['First bearing', 'Second bearing', 'Third bearing'].includes(b1) && b1 !== b2);
 
   // --- navigation from the Bridge
-  await p.click('.ov-alert:has-text("Calendar clash")'); await p.waitForTimeout(400);
+  await p.click('.ov-alert:has-text("overlaps") .rb-cmain'); await p.waitForTimeout(400);
   assert.strictEqual(await p.textContent('#title'), 'TUE 06 OCT');
   await p.click('.elbow'); await p.waitForTimeout(400);
   await p.click('.ov-alert:has-text("Overdue, High")'); await p.waitForTimeout(500);
   assert.ok(await p.isVisible('#planSheet'), 'overdue alert opens Plan Day'); await p.click('#planCancel');
   await p.click('.ov-next'); await p.waitForTimeout(200);
-  assert.ok((await p.textContent('#detailSheet')).includes('Standup')); await p.click('#detailClose');
+  assert.ok((await p.textContent('#detailSheet')).includes('Sprint planning')); await p.click('#detailClose');
   await p.click('.ov-kd >> nth=0'); await p.waitForTimeout(200);
   assert.ok((await p.textContent('#detailSheet')).includes('Garlic planting window')); await p.click('#detailClose');
+  // --- W4 (2.110): a clash is YELLOW, one line per event of yours; ACKNOWLEDGE lasts the day, the ribbon still marks it
+  assert.ok((await p.getAttribute('.ov-alert:has-text("overlaps")', 'class')).includes('warn'), 'a clash is yellow, not red');
+  const pill0 = (await p.innerText('#condSlot .ov-cond')).trim();
+  await p.click('.ov-alert:has-text("overlaps") .rb-ack'); await p.waitForTimeout(300);
+  assert.strictEqual(await p.textContent('#toast'), 'Acknowledged for today. The ribbon still marks it.');
+  assert.strictEqual(await p.locator('.ov-alert:has-text("overlaps")').count(), 0, 'off the strip');
+  assert.ok(/ · 4$/.test((await p.innerText('#condSlot .ov-cond')).trim()), 'one fewer on the pill: ' + pill0 + ' to ' + (await p.innerText('#condSlot .ov-cond')).trim());
+  assert.ok(await p.locator('.ov-blk.clash.ack').count() >= 2, 'a dashed outline on the ribbon');
+  assert.strictEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('tos.clashack.v1')).day), '2026-10-06', 'kept for today on this iPad');
+  await p.reload(); await p.waitForTimeout(1200);
+  assert.strictEqual(await p.locator('.ov-alert:has-text("overlaps")').count(), 0, 'still acknowledged after a reload');
   // checking off a priority from the Bridge
   await p.click('[data-panel="prio"] .prio >> nth=0'); await p.waitForTimeout(800);
   console.log('after toggle toast:', await p.textContent('#toast'));

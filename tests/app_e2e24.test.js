@@ -118,7 +118,8 @@ const navs = p => p.$$eval('#pins .nav', bs => bs.map(x => x.textContent.trim())
   await p.click('.elbow'); await p.waitForTimeout(800);
   const strip = await txt(p, '[data-panel="habits"]');
   console.log('strip:', strip);
-  assert.ok(strip.includes('HABITS') && strip.includes('SAVED TO NOTION') && strip.includes('WATER 2 L / 3 L') && strip.includes('DID NOT SWIPE'));
+  assert.ok(strip.includes('MEDITATED') && strip.includes('WATER 2 L / 3 L') && strip.includes('DID NOT SWIPE'), strip);
+  assert.ok(!strip.includes('SAVED TO NOTION'), 'SHIP\'S STATUS stays quiet once saved (2.110, W7)');
   assert.strictEqual(await p.getAttribute('[data-panel="habits"] [data-hbool="med"]', 'aria-pressed'), 'true');
   // 2.75: water short of the goal tints the chip by how near it is (2 of 3 L: 37%); none at 0, solid at the goal
   const tint = () => p.getAttribute('[data-panel="habits"] [data-hstep="0.5"]', 'style');

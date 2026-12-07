@@ -2,6 +2,19 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.110.0 · 2026-12-07
+- **The Bridge keeps three watches** (your W1 to W10 from the Three Watches mockups). The header names the watch, and only the top of the screen changes with the time of day:
+  - **MORNING** (from 06:00 until the steps are done, or 10:30): **SET THE DAY**, your bearing and numbered steps: read the briefing (**DONE READING**), set today's intent, pick today's orders, and clear a clash when there is one. Each ticks itself; when all are done the day watch takes over.
+  - **DAY** (until 17:00): your **BEARING** and **INTENT** in full in a bar under the header, the ribbon, then **ORDERS OF THE DAY** beside **SHIP'S STATUS**.
+  - **EVENING** (from 17:00): **STAND DOWN** (orders still open with **DONE** and **MOVE TO TOMORROW**, the dinner question, habits, **OPEN LOG**) beside **TOMORROW** (the first event, the weather, near frost, a key date within 14 days, **PICK TOMORROW'S ORDERS**).
+- **LCARS frames** replace the grey cards: each part's label sits on a coloured bar that bends down its left side.
+- **On one screen:** in landscape on the iPad a day fits without scrolling; what needs you can add a little on a heavy day, and three or more of those items sit in two columns.
+- **Each thing once:** "No priorities picked yet" is no longer in the strip (ORDERS, SET THE DAY or STAND DOWN says it), the key date shows in the Condition or in SHIP'S STATUS, not both, and the weather's details leave out what SHIP'S STATUS already shows.
+- **Clashes are YELLOW,** one line for each event of yours that overlaps another calendar's ("Dentist (Personal) overlaps Standup (Work)"). **ACKNOWLEDGE** takes it off the strip for the rest of the day on this iPad; the ribbon still outlines it, dashed.
+- **SHIP'S STATUS** shows only what has a call to make: habits, tonight's dinner, the weather in one line (tap for the details), the inbox while notes wait, the hive check when one is due, near frost (33 to 36°F), recovery when SICKBAY flags it, and a key date within 14 days. Habits only say SAVING or NOT SAVED YET, never SAVED.
+- **A quiet bank** at its foot: **BRIEFING** (after the morning), **SCIENCE**, **TAROT** and **ON THIS DAY**, each lit when it has something. ON THIS DAY's year cards moved into its sheet; IN THE FAMILY heads the sheet.
+- **The ribbon** keeps one NOW and one NEXT line (which now says how many follow and the next free stretch); the Then line, the + and the pins are gone (CAPTURE is in the header; tonight's dinner is in SHIP'S STATUS).
+
 ## 2.109.1 · 2026-12-07
 - **A sit is never cut short by PROFILE SYNC.** When your other iPad changes a shared setting, Bridge restarts to take it in, but only once the iPad has been left alone for 45 seconds. A sit is exactly that, and the check didn't know the OBSERVATION LOUNGE, so a setting from MOBILE restarted Bridge 2.5 minutes into your sit. It now waits for anything that is sounding (a sit, OBSERVE, HOLODECK, AUDIO, RESSIKAN, the radio, a voice reading) and takes the change in afterwards.
 - **After such a restart Bridge opens where you were,** not on the Bridge screen.

@@ -75,7 +75,7 @@ const has = (p, sel, cls) => p.evaluate(([s, c]) => { const el = document.queryS
   const lg = await p.locator('[data-screen="ledger"].nav').boundingBox();
   await wakeTrace(p, () => p.mouse.click(lg.x + 20, lg.y + 20));
   assert.ok(await p.isHidden('#standby'), 'tap wakes');
-  assert.ok((await p.textContent('#eyebrow')).startsWith('BRIDGE'), 'and presses nothing underneath');
+  assert.ok(/^(MORNING|DAY|EVENING|NIGHT) WATCH · /.test(await p.textContent('#eyebrow')), 'and presses nothing underneath');
 
   // Systems: standby setting
   await p.click('#status'); await p.waitForTimeout(400);

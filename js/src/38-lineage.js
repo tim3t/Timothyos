@@ -618,6 +618,7 @@
     /* ON THIS DAY's family lines open the person in LINEAGE */
     document.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("[data-lnotd]"); if (!b) return;
+      if (b.closest("#detailSheet")) closeDetail();   /* 2.110: the line sits in ON THIS DAY's sheet now */
       cfg.view = "tree"; X.sel = b.dataset.lnotd; X.find = ""; X.line = null; keep(); tfw.toLineage(); go("tenforward");
     });
     return { html: lnHtml, click: click, crewCard: crewCard, today: today, enter: function () { if (nasConf()) nasLook(true); }, has: function () { return !!T; },

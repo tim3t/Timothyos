@@ -947,7 +947,8 @@ input:focus { border-color: var(--chrome-b); outline: none; }
   background: color-mix(in srgb, var(--c) 55%, var(--panel)); border-left: 3px solid var(--c); border-radius: 0 6px 6px 0;
 }
 .ov-blk.busy { background-image: var(--hatch); }
-.ov-blk.clash { box-shadow: inset 0 0 0 2px var(--bad); }
+.ov-blk.clash { box-shadow: inset 0 0 0 2px var(--warn); }
+.ov-blk.clash.ack { box-shadow: none; outline: 1px dashed color-mix(in srgb, var(--warn) 60%, transparent); outline-offset: -1px; }   /* 2.110: acknowledged, still marked */
 .ov-blk.pending { border-left-style: dashed; }
 .ov-nowln { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--fg); pointer-events: none; z-index: 2; }
 .ov-nowln i {
@@ -1427,103 +1428,157 @@ textarea:not(.cl-text) { overflow-y: hidden; }   /* 2.26.1: they grow with their
 .prio.justdone .box { animation: pop 260ms var(--ease-out); }
 .prio.justdone .pt b { text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 55%; background-size: 100% 2px; animation: sweep 320ms var(--ease-out) 80ms both; }
 
-/* ---------- BRIDGE as a Time Ribbon (2.63) ---------- */
+/* ---------- BRIDGE: three watches (2.110, D96; the Time Ribbon of 2.63 kept inside) ---------- */
 /* the condition as a pill beside the date; .lvl keeps the Red Alert hold */
 .cond-slot { align-self: center; padding-bottom: 2px; }
 .cond-slot .ov-cond { display: block; margin: 0; padding: 0; border: 0; background: none; border-radius: 26px; }
 .cond-slot .ov-cond .lvl { min-width: 0; border-radius: 26px; padding: 6px 20px 7px; min-height: 52px; box-sizing: border-box; font-size: 22px; flex-direction: column; align-items: flex-start; }
 .cond-slot .ov-cond .lvl small { font-size: 11px; }
 .cond-slot .ov-cond .lvl i { font-style: normal; }
-.rb { display: flex; flex-direction: column; gap: 12px; }
-.rb > .br { margin: 0; }
-.rb-card { background: var(--panel); border-radius: 18px; padding: 14px 18px 16px; min-width: 0; }
-.rb-card > .phead { margin-bottom: 10px; }
+.rb { display: flex; flex-direction: column; gap: 10px; }
+.rb > .br, .rb-lead > .br { margin: 0; min-width: 0; }
+/* W6 (2.110): a section is an LCARS frame, its label on a coloured bar that bends down the left; no grey card */
+.rb-card { --c: var(--chrome-b); position: relative; min-width: 0; padding: 0 0 2px 30px; }
+.rb-card::before { content: ""; position: absolute; left: 0; top: 30px; bottom: 0; width: 14px; background: var(--c); border-radius: 0 0 0 7px; }
+.rb-card > .phead { position: relative; height: 30px; margin: 0 0 8px -30px; padding: 0 16px 0 32px; gap: 10px; background: var(--c); border-radius: 22px 15px 15px 0; }
+.rb-card > .phead::after { content: ""; position: absolute; left: 14px; top: 30px; width: 14px; height: 14px; background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--c) 14px); pointer-events: none; }
+.rb-card > .phead .cap { display: none; }
+.rb-card > .phead h2 { color: var(--ink); font-size: 16px; letter-spacing: .16em; }
+.rb-card > .phead .rule { height: 30px; background: transparent; }
+.rb-card > .phead .meta { color: var(--ink); font-weight: 600; opacity: .8; }
 .rb-alerts { border: 3px solid var(--lc, var(--ok)); border-radius: 18px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.rb-alerts:has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }   /* three or more: two columns, so the day stays on one screen (W1) */
+.rb-alerts .ov-alert { min-height: 48px; }
 .rb-alerts.green { --lc: var(--ok); } .rb-alerts.yellow { --lc: var(--warn); } .rb-alerts.red { --lc: var(--bad); }
-.rb-alerts.flash { animation: condFrom 600ms var(--ease-out); }
-/* the ribbon */
-.rb-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; }
+.rb-alerts.flash, .rb-step.flash { animation: condFrom 600ms var(--ease-out); }
+/* W4: a clash is one line per event of yours, with ACKNOWLEDGE beside it */
+.ov-alert.rb-clash { display: flex; align-items: center; gap: 10px; padding: 0 6px 0 0; }
+.rb-cmain { flex: 1; min-width: 0; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 52px; padding: 4px 12px; border: 0; border-radius: 0 16px 16px 0; background: transparent; color: var(--fg); text-align: left; }
+.rb-cmain:active { background: var(--panel-2); }
+.rb .rb-ack { flex: none; min-height: 44px; background: var(--warn); border-color: var(--warn); color: var(--ink); }
+/* W5: BEARING and the intent, whole, under the header */
+.rb-mission { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.rb-mcap { flex: none; width: 26px; height: 44px; background: var(--c); border-radius: 22px 0 0 22px; }
+.rb-mcap.r { border-radius: 0 22px 22px 0; }
+.rb-mk { flex: none; height: 44px; display: inline-flex; align-items: center; padding: 0 12px; background: var(--c); color: var(--ink); font: 600 14px var(--display); letter-spacing: .16em; }
+.rb .rb-bear { flex: 0 1 auto; display: inline-flex; min-height: 44px; padding: 0 14px; border: 0; border-radius: 0; background: transparent; color: var(--fg); font: 500 20px var(--body); letter-spacing: normal; text-align: left; align-items: center; }
+.rb .rb-bear.dim { color: var(--dim); font-size: var(--t-sub); }
+.rb-mission #logIntent { flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 0 12px; background: transparent; border: 0; border-bottom: 2px solid var(--line); border-radius: 0; color: var(--fg); font: 500 20px var(--body); }
+.rb-mission #logIntent:focus { border-bottom-color: var(--chrome-b); }
+/* MORNING: SET THE DAY */
+.rb-lab { font: 600 13px var(--display); letter-spacing: .14em; color: var(--dim); }
+.rb-sbear { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: -4px 0 6px; }
+.rb-sbear .rb-lab { color: var(--chrome-a); }
+.rb-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rb-step { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.rb-num { flex: 0 0 52px; align-self: stretch; min-height: 48px; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; box-sizing: border-box; border-radius: 24px 0 0 24px; background: var(--chrome-c); color: var(--ink); font: 600 16px var(--display); letter-spacing: .08em; }
+.rb-step.done .rb-num { background: var(--ok); }
+.rb-step.rb-sclash:not(.done) .rb-num { background: var(--warn); }
+.rb-stx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--t-body); }
+.rb-step.done .rb-stx > span:last-child { color: var(--dim); }
+.rb-stx #logIntent { width: 100%; box-sizing: border-box; min-height: 44px; }
+.rb-slink { min-height: 44px; padding: 0; border: 0; background: none; color: var(--dim); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.rb-step > .btn { flex: none; }
+.rb-note { margin-top: 10px; font-size: 14px; color: var(--dim); }
+/* the ribbon: NOW and NEXT, then the day with names on its blocks (W9: no pins, no +) */
+.rb-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
 .rb-top .ov-now { flex-wrap: nowrap; }
 .rb-top .ov-now .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
 .rb-next { min-width: 0; border-left: 2px solid var(--line); padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
-.rb-next .ov-next { margin: 0; min-height: 48px; }
+.rb-next .ov-next { margin: 0; min-height: 52px; }
+.rb-next .ov-next small { white-space: normal; }
 .rb-then { color: var(--dim); font-size: var(--t-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rb-add { width: 48px; height: 48px; border-radius: 24px; border: 2px solid var(--line); background: transparent; color: var(--fg); font-size: 26px; line-height: 1; }
-.rb-add:active { background: var(--panel-2); }
 .rb-ribbon .ov-allday { margin-top: 8px; }
-.rb-band { height: 76px; margin-top: 26px; background: var(--bg); border-radius: 12px; }
+.rb-band { height: 60px; margin-top: 22px; background: var(--bg); border-radius: 12px; }
 .rb-band .ov-blk { overflow: hidden; text-align: left; }
-.rb-bl { display: block; padding: 4px 6px; font-size: 13px; line-height: 1.2; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.rb-bl { display: block; padding: 5px 7px; font-size: 14px; line-height: 1.2; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .rb-band .ov-blk.past .rb-bl { color: var(--dim); }
-.rb-pins { position: relative; min-height: 40px; margin-top: 6px; }
-.rb-pinl { display: flex; gap: 8px; max-width: 62%; min-width: 0; }
-.rb-pin { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; max-width: 100%; min-width: 0; padding: 0 12px; border: 0; border-radius: 20px; background: var(--panel-2); color: var(--fg); font-size: 14px; }
-.rb-pin b { font-family: var(--display); font-weight: 600; letter-spacing: .12em; font-size: 12px; white-space: nowrap; }
-.rb-pin span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.rb-pinl .rb-pin { flex: 0 1 auto; max-width: 50%; }
-.rb-pin.pin-due b { color: var(--warn); } .rb-pin.pin-kd b { color: var(--chrome-a); } .rb-pin.pin-dinner b { color: var(--chrome-d); }
-.rb-pin.pin-dinner { position: absolute; top: 0; transform: translateX(-50%); max-width: 34%; }
-/* the three columns */
-.rb-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+/* two columns: the watch's own section, and SHIP'S STATUS (or TOMORROW) */
+.rb-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 20px; align-items: start; }
+.rb-lead { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.rb-evening > .rb-cols { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }   /* STAND DOWN carries the most */
+.rb-stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .rb-cols .prio { min-height: 48px; }
-/* 2.81 (D80): ON THIS DAY, under the Bridge's columns; a year per card, a sheet per year */
-.otd { margin-top: 12px; }
-.otd-fam { display: grid; gap: 4px; margin-bottom: 12px; padding: 10px 14px; border-radius: 0 16px 16px 0; border-left: 6px solid var(--chrome-c); background: var(--panel-2); }
+.rb-cols .btn { min-height: 44px; padding: 0 18px; font-size: 15px; }
+.rb [data-panel="habits"] .hb-strip { gap: 6px; }
+.rb-hmeta { display: block; margin-top: 4px; font: 600 12px var(--display); letter-spacing: .14em; color: var(--dim); }
+.rb [data-panel="habits"] .hb-chip { min-height: 44px; padding: 0 12px; font-size: 13px; }
+.rb-cols .ov-sub { margin: 12px 0 6px; }
+.rb-cols .btnrow { margin-top: 10px !important; }
+/* W7: SHIP'S STATUS, a row for each thing with a call to make */
+.rb-rows { display: flex; flex-direction: column; gap: 6px; }
+.rb-rows .rb-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 44px; margin: 0; padding: 0 10px 0 0; border: 0; border-radius: 22px 0 0 22px; background: transparent; color: var(--fg); text-align: left; font: 400 var(--t-body) var(--body); letter-spacing: normal; line-height: 1.3; justify-content: normal; }   /* it may also carry .ib-line or .ov-kd for their taps */
+.rb-rows .rb-row b { grid-column: auto; align-self: stretch; display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; background: var(--c); color: var(--ink); border-radius: 22px 0 0 22px; font: 600 13px var(--display); letter-spacing: .14em; white-space: nowrap; }
+.rb-rows .rb-row > span { min-width: 0; overflow-wrap: anywhere; }
+.rb-rows .rb-row > span small { display: block; color: var(--dim); font-size: var(--t-sub); }
+.rb-rows .rb-row.dim > span { color: var(--dim); }
+.rb-rows .rb-row.dim b { opacity: .6; }
+.rb-rows button.rb-row:active { filter: brightness(1.15); }
+.rb-chev { position: relative; width: 22px; height: 22px; color: var(--chrome-c); }
+.rb-chev::before, .rb-chev::after { content: ""; position: absolute; left: 3px; top: 10px; width: 16px; height: 3px; background: currentColor; border-radius: 2px; }
+.rb-chev::after { transform: rotate(90deg); }
+.rb-wxrow[aria-expanded="true"] .rb-chev::after { transform: none; }
+.rb-wx { background: transparent; }
+.rb-wxd { padding: 6px 0 4px 108px; }
+.rb-wx .ov-envrow, .rb-env .ov-envrow { grid-template-columns: minmax(0, 1fr) auto; }
+.rb-wx .ov-envrow .k, .rb-env .ov-envrow .k { grid-column: 1 / -1; }
+.rb-env .ov-envrow { border-top: 0; padding: 2px 0; min-height: 0; }
+.rb-meal .ml-line { margin: 0; padding: 6px 8px 6px 10px; box-shadow: inset 6px 0 0 #e8a27a; background: var(--panel-2); border-radius: 14px; }
+.rb-meal .ml-lt { flex: 1 1 200px; }
+.rb-meal .ml-lt b { font-size: 17px; }
+.rb-status .rb-meal .ml-line { flex-wrap: nowrap; }   /* in SHIP'S STATUS one line; STAND DOWN keeps room for the dinner question */
+.rb-status .rb-meal .ml-lt small:last-child, .rb-status .rb-meal .ml-lt b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* W8: the bank, quiet readouts as LCARS buttons, lit when they have something */
+.rb-bank { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.rb-bkw { display: contents; }
+.rb-bk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 0 14px; border: 0; border-radius: 0; background: var(--panel-2); color: var(--dim); font: 600 14px var(--display); letter-spacing: .12em; cursor: pointer; }
+.rb-bk span { min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 15px var(--body); letter-spacing: normal; }
+.rb-bk.lit { background: var(--c); color: var(--ink); }
+.rb-bank > .rb-bk:first-child, .rb-bank > :first-child > .rb-bk { border-radius: 22px 0 0 22px; }
+.rb-bank > .rb-bk:last-child, .rb-bank > :last-child > .rb-bk { border-radius: 0 22px 22px 0; }
+.rb-bank > .rb-bk:only-child, .rb-bank > :only-child > .rb-bk { border-radius: 22px; }
+.rb-bk:active { filter: brightness(1.15); }
+/* EVENING: STAND DOWN and TOMORROW (W10) */
+.rb-sdrows { display: flex; flex-direction: column; gap: 12px; }
+.rb-sdrow { display: flex; align-items: flex-start; gap: 12px; }
+.rb-k { flex: 0 0 96px; min-height: 44px; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; box-sizing: border-box; border-radius: 22px 0 0 22px; background: var(--c); color: var(--ink); font: 600 13px var(--display); letter-spacing: .14em; }
+.rb-sdb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 10px; }
+.rb-sdb small { color: var(--dim); font-size: var(--t-sub); }
+.rb-sdb [data-panel="habits"] { margin-top: -10px; }
+.rb-left { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rb-left > span:first-child { flex: 1 1 160px; min-width: 0; }
+.rb-cols .rb-left .btnrow { margin: 0 !important; gap: 6px; }
+.rb-sdrow > .btn { flex: none; align-self: center; }
+@media (max-width: 1100px) and (min-width: 861px) { .rb-top .ov-now .muted { display: none; } }
+@media (max-width: 600px) { .rb-mcap { display: none; } }
+@media (max-width: 860px) {
+  .rb-cols, .rb-lead, .rb-evening > .rb-cols { grid-template-columns: minmax(0, 1fr); }
+  .rb-top { grid-template-columns: minmax(0, 1fr); }
+  .rb-next { border-left: 0; padding-left: 0; }
+  .rb-rows .rb-row { grid-template-columns: 84px minmax(0, 1fr) auto; }
+  .rb-k { flex-basis: 84px; }
+  .rb-wxd { padding-left: 0; }
+  .rb-card { padding-left: 22px; }
+  .rb-card::before { width: 10px; }
+  .rb-card > .phead { margin-left: -22px; padding-left: 24px; }
+  .rb-card > .phead::after { left: 10px; }
+  .rb-alerts:has(> :nth-child(3)) { grid-template-columns: minmax(0, 1fr); }
+  .cond-slot .ov-cond .lvl { min-height: 48px; font-size: 20px; }
+}
+/* ON THIS DAY (2.81, D80): since 2.110 a button in the Bridge's bank; a sheet per year, IN THE FAMILY at its head */
+.otd-fam { display: grid; gap: 4px; padding: 10px 14px; border-radius: 0 16px 16px 0; border-left: 6px solid var(--chrome-c); background: var(--panel-2); }
 .otd-fam h4 { margin: 0; font: 600 13px var(--display); letter-spacing: .16em; color: var(--chrome-c); }
 .otd-fl { display: flex; gap: 10px; align-items: baseline; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--fg); text-align: left; font: inherit; cursor: pointer; }
 .otd-fl b { flex: 0 0 44px; font: 600 15px var(--display); letter-spacing: .06em; color: var(--chrome-c); }
-.otd-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
-.otd-yr { text-align: left; border: 0; background: var(--panel-2); color: var(--fg); border-radius: 16px; padding: 12px 14px; display: grid; gap: 7px; align-content: start; cursor: pointer; min-width: 0; font-family: var(--body); }
-.otd-yr:hover { box-shadow: inset 0 0 0 1.5px var(--chrome-c); }
-.otd-yh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.otd-yh b { font-family: var(--display); font-weight: 600; font-size: 20px; letter-spacing: .06em; }
-.otd-dt { font-family: var(--display); font-size: 12px; letter-spacing: .14em; color: var(--dim); }
-.otd-wk { font-family: var(--display); font-size: 12px; letter-spacing: .14em; color: var(--ink); background: var(--chrome-b); border-radius: 999px; padding: 2px 9px; }
 .otd-wx { font-size: 15px; color: #c9c2b6; }
 .otd-wx b { font-family: var(--display); font-weight: 400; font-size: 13px; letter-spacing: .14em; color: var(--water); }
-.otd-it { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 15px; }
-.otd-it > span:first-child { font-family: var(--display); font-size: 12px; letter-spacing: .14em; color: var(--k, var(--dim)); }
-.otd-it > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.otd-it em, .otd-grp em { font-style: normal; font-family: var(--display); font-size: 12px; letter-spacing: .12em; color: var(--dim); }
-.otd-more { font-family: var(--display); font-size: 13px; letter-spacing: .14em; color: var(--chrome-c); }
 .otd-sheet .sbody { display: grid; gap: 12px; }
 .otd-tabs { margin: 0; }
 .otd-grp { display: grid; gap: 4px; }
 .otd-grp h4 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 13px; letter-spacing: .14em; color: var(--k, var(--dim)); }
 .otd-grp p { margin: 0; font-size: 16px; color: #c9c2b6; overflow-wrap: anywhere; }
 .otd-note { font-size: 14px; }
-.rb-cols .btn { min-height: 44px; padding: 0 18px; font-size: 15px; }
-.rb [data-panel="habits"] .hb-strip { gap: 6px; }
-.rb [data-panel="habits"] .hb-chip { min-height: 40px; padding: 0 12px; font-size: 13px; }
-.rb-cols .ov-sub { margin: 12px 0 6px; }
-.rb-cols .btnrow { margin-top: 8px !important; }
-.rb-intent { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 4px; }
-.rb-intent input { width: 100%; box-sizing: border-box; }
-.rb-sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--display); font-size: var(--t-label); letter-spacing: var(--ls-label); color: var(--dim); margin: 2px 0 8px; }
-.rb-sub span { font-size: 11px; }
-.rb-sub .ov-more { position: relative; }
-[data-panel="habits"] + .rb-meal, .rb-meal + .rb-wx, [data-panel="habits"] + .rb-wx { margin-top: 14px; }
-.rb-meal .ml-line { margin: 0; box-shadow: none; background: var(--panel-2); border-radius: 14px; }
-.rb-wx { background: transparent; }
-.rb-wx .ov-envrow { grid-template-columns: minmax(0, 1fr) auto; }
-.rb-wx .ov-envrow .k { grid-column: 1 / -1; }
-/* COMMS: one row per channel, always in the same order */
-.rb-rows { display: flex; flex-direction: column; gap: 6px; }
-.rb-rows .rb-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; min-height: 48px; padding: 4px 12px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--fg); text-align: left; font-size: var(--t-sub); }
-.rb-rows .rb-row { margin: 0; border-left: 0; font-family: var(--body); letter-spacing: normal; line-height: 1.3; justify-content: normal; }   /* it may also carry .ib-line, .sci-line, .br-fold, .ov-kd or .ov-bearing for their taps */
-.rb-rows .rb-row b { font-family: var(--display); font-weight: 600; font-size: 12px; letter-spacing: .14em; color: var(--c); white-space: nowrap; }
-.rb-rows .rb-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.rb-rows .rb-row.dim span { color: var(--dim); }
-.rb-rows .rb-row:not(.dim) > span { color: var(--fg); font-size: var(--t-sub); }
-.rb-rows .rb-row.dim b { opacity: .6; }
-.rb-rows .rb-row:active { filter: brightness(1.15); }
-@media (max-width: 1100px) and (min-width: 861px) { .rb-top { grid-template-columns: auto minmax(0, 1fr) auto; } .rb-top .ov-now .muted { display: none; } }
-@media (max-width: 860px) {
-  .rb-cols { grid-template-columns: minmax(0, 1fr); }
-  .rb-top { grid-template-columns: minmax(0, 1fr) auto; }
-  .rb-next { grid-column: 1 / -1; grid-row: 2; border-left: 0; padding-left: 0; }
-  .cond-slot .ov-cond .lvl { min-height: 48px; font-size: 20px; }
-}
+.otd-grp em { font-style: normal; font-family: var(--display); font-size: 12px; letter-spacing: .12em; color: var(--dim); }
 
 /* ---------- ENGINEERING · SCENES (2.64): the bar (Option A) and the IF / THEN modal ---------- */
 .ec-scn { margin-bottom: 18px; }
