@@ -48,6 +48,12 @@ const bridge = async p => { await p.click('.elbow'); await p.waitForTimeout(250)
 
   // ---- 06:30, first time in front: compiles once, from the snapshot plus yesterday's habits
   await p.clock.setFixedTime(at('23T06:30'));
+  // 2.110.2: until it starts, the step says it is gathering today's facts, never "after 06:00" (HUB, 11 Dec). Held back by a hidden page.
+  await p.evaluate(() => Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }));
+  await bridge(p);
+  assert.strictEqual(await txt(p, '.rb-sbrief .rb-stx > span:last-child'), "Gathering today's facts", await txt(p, '.rb-sbrief'));
+  assert.strictEqual((await stats()).n, 0, 'nothing compiled while hidden');
+  await p.evaluate(() => { delete document.hidden; });
   await bridge(p);
   await p.waitForSelector('#brComp');
   assert.ok((await txt(p, '.br')).includes('COMPILING · SONNET'));

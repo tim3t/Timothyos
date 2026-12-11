@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.110.1";
+  var VERSION = "2.110.2";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -3256,7 +3256,7 @@
     if (state.conn && canAsk() && !lsGet(LS_BRIEFOFF) && state.caps.indexOf("brief") > -1) {
       var read = !!(b && folded);
       out.push({ k: "brief", done: read, label: "READ THE BRIEFING",
-        body: read ? '<button type="button" class="rb-slink" data-brief="open">' + esc(b.headline || (b.paras[0] && b.paras[0].text) || "Read") + "</button>" : b ? "Beside this, or have it read to you" : br.busy ? "Compiling now" : br.err ? "Not compiled yet" : "Compiles after 06:00",
+        body: read ? '<button type="button" class="rb-slink" data-brief="open">' + esc(b.headline || (b.paras[0] && b.paras[0].text) || "Read") + "</button>" : b ? "Beside this, or have it read to you" : br.busy ? "Compiling now" : br.err ? "Not compiled yet" : "Gathering today's facts",   /* 2.110.2: always after 06:00 in the morning watch */
         act: b && !read ? '<button type="button" class="btn sm ghost" data-brief="fold">DONE READING</button>' : "" });
     }
     out.push({ k: "intent", done: !!log[today] && !(document.activeElement && document.activeElement.id === "logIntent"), label: "SET AN INTENT", body: rbIntent(today), field: true });

@@ -2,6 +2,9 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.110.2 · 2026-12-11
+- **The briefing step says what it is doing.** In SET THE DAY, before this iPad's briefing starts compiling, step 01 now reads **Gathering today's facts** (then **Compiling now**), not "Compiles after 06:00", which was untrue in the morning watch (HUB, 11 Dec). Each iPad still compiles its own briefing: on waking it waits for the sync and today's facts, a minute at most, then compiles.
+
 ## 2.110.1 · 2026-12-07
 - **The watch at a glance.** Above the date on the Bridge, three LCARS blocks read **MORNING · DAY · EVENING**, and the watch you're in is lit in its colour (apricot, blue, lavender). Before 06:00 none is lit and **NIGHT WATCH** is spelt out. VoiceOver still reads "Morning watch" and the time.
 
