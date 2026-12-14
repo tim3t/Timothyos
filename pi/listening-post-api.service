@@ -1,0 +1,32 @@
+# LISTENING POST station API (Bridge 2.111). Installed as /etc/systemd/system/listening-post-api.service.
+# STATION_USER is replaced by your user name when installed (README, Link the Listening Post station).
+# Runs as your own user (so it can add to ~/captains_log.txt), never as root, and can't gain privileges.
+# The status light is reached through the stationled group (pi/99-stationled.rules), not sudo.
+[Unit]
+Description=LISTENING POST station API for Bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=STATION_USER
+Group=STATION_USER
+SupplementaryGroups=video stationled
+ExecStart=/usr/bin/python3 /opt/listening-post/stationd.py
+Restart=on-failure
+RestartSec=5
+Nice=10
+MemoryMax=64M
+CPUQuota=10%
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/STATION_USER/captains_log.txt
+ProtectControlGroups=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

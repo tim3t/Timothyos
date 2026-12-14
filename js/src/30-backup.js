@@ -9,7 +9,7 @@
      2.91 (bridge 1.53, Timothy's go 24 Nov): with a bridge that can, MAKE BACKUP also sends the locked file to Google
      Drive ("iPad backups" in the export's folder, the newest 10 kept), so a backup needs no Files dialog. The bridge
      only stores it: the passphrase never leaves the iPad. SAVE TO FILES stays for a copy on the iPad. */
-  var BK_KEYS = ["tos.conn.v1", "tos.nas.v1", "tos.ha.v1", "tos.lounge.v1", "tos.sfx.v1", "tos.lp.v1", "tos.atmcfg.v1", "tos.tfcfg.v1", "tos.lncfg.v1", "tos.mealgot.v1", "tos.mealview.v1", "tos.arb.v1", "tos.sickview.v1", "tos.aisickbay.v1",
+  var BK_KEYS = ["tos.conn.v1", "tos.nas.v1", "tos.ha.v1", "tos.lounge.v1", "tos.sfx.v1", "tos.lp.v1", "tos.lpst.v1", "tos.lpsim.v1", "tos.atmcfg.v1", "tos.tfcfg.v1", "tos.lncfg.v1", "tos.mealgot.v1", "tos.mealview.v1", "tos.arb.v1", "tos.sickview.v1", "tos.aisickbay.v1",
     "tos.pins.v1", "tos.ignore.v1", "tos.breaks.v1", "tos.place.v1", "tos.bearings.v1", "tos.log.v1", "tos.habitcfg.v1",
     "tos.upkeep.v1", "tos.upview.v1", "tos.hiverhythm.v1", "tos.newsoff.v1", "tos.hadev.v1", "tos.hagroups.v1", "tos.hascnord.v1", "tos.haroom.v1", "tos.haview.v1", "tos.engtab.v1",
     "tos.nashide.v1", "tos.nassort.v1", "tos.naspref.v1", "tos.nasdir.v1", "tos.plays.v1",
@@ -126,7 +126,7 @@
   }
   function bkSummary(keys) {
     var g = function (k) { try { return keys[k] ? JSON.parse(keys[k]) : null; } catch (x) { return null; } }, n = function (v) { return Array.isArray(v) ? v.length : v && typeof v === "object" ? Object.keys(v).length : 0; };
-    var links = [g("tos.conn.v1") && "the bridge", g("tos.nas.v1") && "the NAS relay", g("tos.ha.v1") && "Home Assistant"].filter(Boolean);
+    var links = [g("tos.conn.v1") && "the bridge", g("tos.nas.v1") && "the NAS relay", g("tos.ha.v1") && "Home Assistant", g("tos.lpst.v1") && "the Listening Post station"].filter(Boolean);
     var c = function (v, one, many) { var k = n(v); return k + " " + (k === 1 ? one : many); };
     var rows = [["LINKS", links.length ? links.join(", ") : "none"],
       ["ENGINEERING", c(g("tos.hadev.v1"), "device", "devices") + " · " + c(g("tos.hagroups.v1"), "room", "rooms") + " · " + c(g("tos.upkeep.v1"), "upkeep item", "upkeep items")],

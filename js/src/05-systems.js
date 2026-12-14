@@ -60,6 +60,7 @@
     html += mealsSection();
     html += storageSection();
     html += haSection();
+    html += lps.section();
     html += logSection();
     html += standbySection();
     html += sfx.section();
@@ -90,7 +91,7 @@
     { k: "ipad", n: "THIS IPAD", c: "chrome-d", about: "What this iPad keeps, its backup, and keeping your iPads alike", s: ["THIS IPAD'S STORAGE", "BACKUP AND RESTORE", "PROFILE SYNC"] },
     { k: "sources", n: "GOOGLE + NOTION", c: "chrome-c", about: "The calendars, the Notion databases, Claude and YNAB", s: ["CALENDARS", "NOTION", "ASK CLAUDE", "LEDGER"] },
     { k: "stations", n: "STATIONS", c: "chrome-a", about: "Each station's own Notion database and settings", s: ["CAPTAIN'S LOG", "TAROT", "APIARY", "SICKBAY", "MEALS", "INBOX", "SCIENCE"] },
-    { k: "home", n: "HOME NETWORK", c: "water", about: "The NAS relay for HOLODECK and AUDIO, and Home Assistant", s: ["NAS RELAY", "HOME ASSISTANT"] },
+    { k: "home", n: "HOME NETWORK", c: "water", about: "The NAS relay for HOLODECK and AUDIO, Home Assistant, and the Listening Post station", s: ["NAS RELAY", "HOME ASSISTANT", "LISTENING POST STATION"] },
     { k: "prefs", n: "PREFERENCES", c: "chrome-b", about: "How the Bridge, CAPTURE, Standby and sounds behave", s: ["BRIDGE", "CAPTURE", "STANDBY", "SOUNDS"] }
   ];
   var sysView = { g: null };

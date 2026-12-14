@@ -2,6 +2,13 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.111.0 · 2026-12-14
+- **LISTENING POST: the STATION** (your station link v1, Q1 to Q6). Under the tuner, a panel for the Raspberry Pi itself: online or offline with when it was last heard, **VITAL SIGNS** (uptime, CPU temperature, memory, disk), **POWER** in plain English, **BAND CONDITIONS** as the station reads them, **HAIL · ISS** (range and elevation; your coordinates stay on the Pi), the **STATION LOG** (its last 10 entries and **LOG IT**: one line of plain text, up to 280 characters, written to the same file your `log` command keeps) and the **STATUS LIGHT** (**BEACON** blinks it for 15 seconds; **LIGHTS** ON or NIGHT · DARK).
+  - It reads the station every 30 seconds while you're on the screen and waits 3 seconds at most. When the station doesn't answer it says **STATION OFFLINE** with the reason and the radio plays on, untouched.
+  - **SYSTEMS → HOME NETWORK → LISTENING POST STATION:** the Pi's Tailscale address and its token, **SAVE AND TEST**, **FORGET**, and **SIMULATE THE STATION** (invented readings, nothing sent).
+  - On the Pi: `pi/stationd.py`, a small service with a fixed list of requests (no installs), reached through `tailscale serve`. Setup steps: README, **Link the Listening Post station**.
+- **Records:** the Bridge's three watches are decision D99 (it was numbered D96 by mistake in 2.110.0, a number the Lounge already had); the station link is D100.
+
 ## 2.110.2 · 2026-12-11
 - **The briefing step says what it is doing.** In SET THE DAY, before this iPad's briefing starts compiling, step 01 now reads **Gathering today's facts** (then **Compiling now**), not "Compiles after 06:00", which was untrue in the morning watch (HUB, 11 Dec). Each iPad still compiles its own briefing: on waking it waits for the sync and today's facts, a minute at most, then compiles.
 

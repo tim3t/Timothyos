@@ -283,7 +283,7 @@
       if (band !== "sw" && !cfg.state) h += '<p class="lp-msg">Choose your state to list its ' + band.toUpperCase() + " stations. Only the state's name goes to the directory.</p>";
       else if (!L.length) h += '<p class="lp-msg">' + (loading ? "Reading the station directory…" : err ? "" : "No " + (band === "sw" ? "shortwave" : band.toUpperCase()) + " stations with a dial frequency are listed" + (band === "sw" ? "." : " for " + esc(cfg.state) + ".")) + "</p>";
       else h += L.map(function (r) { var dd = dialTxt(r); return '<button type="button" class="lp-st" data-lpst="' + esc(r.id) + '" aria-current="' + (!!s && s.id === r.id) + '"><b>' + (dd || "·") + "</b><span>" + esc(r.n) + "<small>" + esc(r.s || "") + "</small></span></button>"; }).join("");
-      h += "</div></div></div>" +
+      h += "</div></div></div>" + lps.html() +   /* 2.111: the STATION panel under the tuner (40-listening-station.js) */
         '<p class="lp-foot">Station lists from Radio Browser, a free community directory, read again each day. The sound comes straight from each station over the internet; the receiver on the roof takes over once it is rigged.</p></div>';
       return h;
     }
@@ -295,7 +295,7 @@
       var nl = $("lpList"); if (nl) nl.scrollTop = keep;
       var sel = $("lpState");
       if (sel) sel.addEventListener("change", function () { cfg.state = sel.value; save(); if (cfg.state) loadLocal(true); render(true); });
-      paint(); go2();
+      lps.wire(); paint(); go2();
     }
     function click(b) {
       var d = b.dataset;
@@ -305,7 +305,7 @@
       if (d.lp === "next" || d.lp === "prev") { if (X.play) { els(); ctx(); unlock(); } seek(d.lp === "next" ? 1 : -1); return true; }
       return false;
     }
-    function head() { return { e: "LOCAL RECEIVER OFFLINE · INTERNET RELAY", t: "LISTENING POST" }; }
+    function head() { return { e: lps.eyebrow(), t: "LISTENING POST" }; }
     return { render: draw, click: click, head: head, enter: enter, stop: stop, on: on, mini: mini, dialOf: dialOf, shape: shape };
   })();
   function renderListening() { lp.render(); }

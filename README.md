@@ -899,13 +899,94 @@ Farm weather with memory, in the SCIENCE group. The Bridge's weather is today on
 
 ### LISTENING POST
 
-The station for the shortwave receiver (a Raspberry Pi with an RTL-SDR and a loop antenna). **Until the receiver is rigged it plays radio over the internet**, so the header reads LOCAL RECEIVER OFFLINE · INTERNET RELAY. Open it from **ALL STATIONS → LISTENING POST** (SCIENCE) or **COMPUTER** ("radio", "fm", "shortwave").
+The station for the shortwave receiver (a Raspberry Pi with an RTL-SDR and a loop antenna). **Until the receiver is rigged it plays radio over the internet**, so the header reads INTERNET RELAY (with LOCAL RECEIVER OFFLINE until the station is linked, then STATION ONLINE or OFFLINE). Open it from **ALL STATIONS → LISTENING POST** (SCIENCE) or **COMPUTER** ("radio", "fm", "shortwave").
 
 - **BAND:** **AM** and **FM** list stations in your state that name their place on the dial (internet-only stations are left out); choose **STATE** once and it's remembered (only the state's name goes to the directory). **SHORTWAVE** lists shortwave broadcasters from anywhere: a few with their shortwave frequency, and international services (BBC World Service and others) whose many frequencies change by season, shown as DIAL NOT LISTED.
 - **The dial:** tap a station to play it; the big figures show where it sits on air (1010 KHZ, 97.7 MHZ). **SEEK** steps to the next station in the band, like a car radio; **LISTEN** and **STOP** start and stop it. A station that won't play says so and moves on to the next.
 - **The viewscreen** draws the station's own sound as a waterfall: audio from 0 to 8 kHz across, newest at the top (voice shows as soft bands low down, music as bright lines). Some stations don't let Bridge read their sound; they still play, and the waterfall is labelled **SIMULATED**.
 - **It keeps playing** as you move around Bridge, with a small bar at the bottom right: tap it to come back, or **STOP**. AUDIO, HOLODECK, RESSIKAN and the OBSERVATION LOUNGE stop it when their own sound starts.
 - **Where the stations come from:** Radio Browser (radio-browser.info), a free community directory of station streams, read again each day. The sound streams straight from each station. No bridge, keys or setup.
+
+- **STATION** (2.111): under the tuner, the Raspberry Pi itself: online or offline, **VITAL SIGNS** (uptime, CPU temperature, memory, disk, address), **POWER** in plain English, **BAND CONDITIONS** (hamqsl.com, as read by the station), **HAIL · ISS** (range and elevation from the station; your coordinates stay on the Pi), the **STATION LOG** (the last 10 entries of the same log your `log` command keeps on the Pi, and **LOG IT** to add one: one line of plain text, up to 280 characters) and the **STATUS LIGHT** (**BEACON** blinks it for 15 seconds; **LIGHTS** ON or NIGHT · DARK). It reads the station every 30 seconds while you're on the screen and waits 3 seconds at most; when the station doesn't answer it says **STATION OFFLINE** and the radio plays on. Until it's linked it is one line, **STATION NOT LINKED**. **SYSTEMS → LISTENING POST STATION → SIMULATE THE STATION** shows it with invented readings. Setup: **Link the Listening Post station**, below.
+
+### Link the Listening Post station
+
+The Pi runs a small service (`pi/stationd.py` in this repo, Python only, no other installs) that answers Bridge with its readings. Bridge reaches it through **Tailscale**, which gives the Pi an https address only your own devices can reach; Bridge can't call a plain `http://` address on your home network from its https page. Every request also carries a token made on the Pi. The service has a fixed list of things it does and never runs a command it is sent.
+
+Do these in a-Shell, logged in to the Pi over SSH as you usually are. Each step ends with a check and what you should see. `$USER` is your own user name on the Pi: type it as written.
+
+1. **Look at the green light** (nothing changes):
+   ```
+   ls /sys/class/leds
+   cat /sys/class/leds/ACT/trigger
+   grep -n trigger ~/lights.sh
+   ```
+   **See:** `ACT` in the first list; a line of words with one in [brackets] (usually `[mmc0]`, or `[none]` at night); the line(s) of `lights.sh` that set the trigger. If `lights on` sets a trigger other than `mmc0`, note it for step 4.
+2. **Download the station's files** (this version, fixed):
+   ```
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/PI_COMMIT/pi
+   sudo mkdir -p /opt/listening-post /etc/listening-post
+   sudo curl -fsSL -o /opt/listening-post/stationd.py $R/stationd.py
+   curl -fsSL $R/listening-post-api.service | sed "s/STATION_USER/$USER/g" | sudo tee /etc/systemd/system/listening-post-api.service >/dev/null
+   sudo curl -fsSL -o /etc/udev/rules.d/99-stationled.rules $R/99-stationled.rules
+   python3 /opt/listening-post/stationd.py --selftest
+   ```
+   **See:** `stationd selftest: ok`. The files belong to root, so the service can't change its own code.
+3. **Make the token:**
+   ```
+   sudo chown root:$USER /etc/listening-post && sudo chmod 750 /etc/listening-post
+   python3 -c "import secrets; print(secrets.token_urlsafe(32))" | sudo tee /etc/listening-post/token >/dev/null
+   sudo chown root:$USER /etc/listening-post/token && sudo chmod 640 /etc/listening-post/token
+   sudo ls -l /etc/listening-post
+   ```
+   **See:** a line ending `token`, starting `-rw-r-----` and naming root and you. The token itself isn't printed; step 9 shows you how to copy it.
+4. **The station's settings, with your coordinates** (they stay in this file on the Pi):
+   ```
+   grep -n -i "lat\|lon" ~/hail.sh
+   curl -fsSL $R/station.conf.example | sed "s/STATION_USER/$USER/g" | sudo tee /etc/listening-post/station.conf >/dev/null
+   sudo chown root:$USER /etc/listening-post/station.conf && sudo chmod 640 /etc/listening-post/station.conf
+   sudo nano /etc/listening-post/station.conf
+   ```
+   The first line shows the coordinates in `hail.sh`. In nano, replace `00.0000` after `LAT=` and `-00.0000` after `LON=` with them (decimal degrees; west is negative), and change `LIGHTS_ON_TRIGGER` if step 1 said so. Save with **Control-O**, **Return**, then **Control-X**. If you logged out since step 2, run its `R=` line again first. **Check:** `sudo grep -c "00\.0000" /etc/listening-post/station.conf` prints `0`.
+5. **Let the service switch the green light without sudo:**
+   ```
+   sudo groupadd --system stationled
+   sudo usermod -aG stationled $USER
+   sudo udevadm control --reload
+   sudo udevadm trigger --subsystem-match=leds --action=add
+   ls -l /sys/class/leds/ACT/trigger /sys/class/leds/ACT/brightness
+   ```
+   **See:** both lines start `-rw-rw-r--` and name `root stationled`. Only that group may write those two files; your `lights` command and its night schedule keep working as before.
+6. **Start the service and check it:**
+   ```
+   touch ~/captains_log.txt
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now listening-post-api
+   systemctl status listening-post-api --no-pager | head -5
+   curl -s http://127.0.0.1:8765/v1/status; echo
+   T=$(sudo cat /etc/listening-post/token)
+   curl -s -H "Authorization: Bearer $T" http://127.0.0.1:8765/v1/status | python3 -m json.tool | head -20
+   curl -s -X POST -H "Authorization: Bearer $T" http://127.0.0.1:8765/v1/beacon; echo
+   ```
+   **See:** `Active: active (running)`; then `{"error":"unauthorized"}` (no token: refused, as it should be); then readings starting `"ok": true`; then `{"active":true,"left_s":15}` and the green light blinks for 15 seconds. It starts by itself at every boot and restarts within 5 seconds if it stops.
+7. **Tailscale on the Pi** (free, the same account as the NAS and your iPads):
+   ```
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up
+   ```
+   It prints a link: open it on the iPad, sign in, approve the Pi. **Check:** `tailscale status` lists `listening-post` with your NAS and iPads. Then:
+   ```
+   sudo tailscale serve --bg 8765
+   tailscale serve status
+   ```
+   **See:** `https://listening-post.YOUR-TAILNET.ts.net (tailnet only)` and `proxy http://127.0.0.1:8765`. If it says HTTPS isn't on for your tailnet, it prints a link to turn it on. Then, at **login.tailscale.com → Machines**, open the Pi's **•••** menu → **Disable key expiry**, so its sign-in doesn't lapse after 180 days.
+8. **Check from the iPad:** in Safari open `https://listening-post.YOUR-TAILNET.ts.net/v1/status`. **See:** `{"error":"unauthorized"}`: reachable, and locked. (The first visit can take a few seconds while the certificate is made.)
+9. **Link Bridge** (on each iPad; the token isn't synced): in a-Shell on the Pi run `sudo cat /etc/listening-post/token` and copy the line it prints. In Bridge: **SYSTEMS → HOME NETWORK → LISTENING POST STATION**: paste `https://listening-post.YOUR-TAILNET.ts.net` as the address (nothing after `.net`) and the token, **SAVE AND TEST**. **See:** "Answered in 0.4 s. listening-post · API 1.0 · up …". Then **ALL STATIONS → LISTENING POST**: the panel under the tuner says **ONLINE**.
+
+**Later:**
+- **A new version of the station:** run step 2 with the address Claude gives, then `sudo systemctl restart listening-post-api`.
+- **A new token:** run the middle line of step 3 and `sudo systemctl restart listening-post-api`, then step 9 on both iPads.
+- **What it's doing:** `journalctl -u listening-post-api -n 20 --no-pager` (it never writes tokens or what you log there).
 
 ### SICKBAY
 
@@ -1200,6 +1281,7 @@ Everything the app keeps on this iPad goes into one file you keep (with PROFILE 
 | ENGINEERING shows **NO ANSWER** on devices, or "Home Assistant didn't answer within 15 seconds" | Bridge asked and Home Assistant (through the relay) didn't reply in time. After a power cut it can take a few minutes: Bridge asks again every 30 seconds. If it lasts, open the Home Assistant app and check its own dashboard shows the devices; restart Home Assistant, then the relay on the NAS. **SAVE AND TEST** (SYSTEMS → HOME NETWORK) reads everything again once it answers |
 | HOLODECK says **WAITING FOR THE NAS** | The iPad can't reach the NAS at that moment (often the first seconds after waking, while Wi-Fi and Tailscale reconnect). It tries again on its own and picks the show up when the NAS answers; after 5 minutes it turns the TV off. If it lasts, check Tailscale on the iPad and that the NAS is on |
 | HOLODECK stops, skips, or LEVEL shows **PAUSED** | **SYSTEMS → ERROR LOG → HOLODECK** lists each failure with Safari's reason, the file and LEVEL's state; **COPY REPORT** and send it to Claude |
+| LISTENING POST says STATION OFFLINE | On the Pi: `systemctl status listening-post-api --no-pager` should say active (running), and `tailscale serve status` should list port 8765. **SYSTEMS → LISTENING POST STATION → SAVE AND TEST** says which part fails: can't reach (Tailscale off on the Pi or the iPad), token refused (paste it again), or no answer in 3 seconds |
 | HOLODECK plays the picture but no sound | Tap **TAP FOR SOUND** if it shows. Otherwise turn **LEVEL** off on the rail: if the sound comes back, the relay isn't sending `Access-Control-Allow-Origin` with the videos (check the Caddyfile under NAS relay) |
 | SYSTEMS → NOTION → Weekly export says **SETUP**, or setup says **NEEDS THE DRIVE API** | Script editor → **Services** (+) → **Drive API** → **Add**, then run **setup** and deploy |
 | Setup says **NEEDS DRIVE ACCESS** | Add the `oauthScopes` block to `appsscript.json` (Optional pieces → Weekly Notion export), run **setup**, allow access, deploy, then **EXPORT NOW** |
@@ -1229,6 +1311,7 @@ Everything the app keeps on this iPad goes into one file you keep (with PROFILE 
 - **Session notes:** the same code guards every request and counts toward the same lockout. Sessions are never stored on the iPad (only one not yet saved, until Notion has it), are dropped from memory when LOG locks, are never in a backup, and never go to the ASK button, the briefing or any other station. SUGGEST TOPICS sends only the sessions you choose, of one type, after a preview, and only with SHARE SESSIONS WITH ASK on. Deleting moves a page to Notion's trash; saving rewrites the page's readable copy (its body), which is the only other thing the bridge removes.
 - **Claude:** the API key lives only in Script Properties. What goes to Anthropic, and only when you ask: for **ASK**, your question and the snapshot (plus finances, tarot or the apiary only with their SHARE WITH ASK switch on); for **Log Ask**, only the entries you chose, with your code; for **WRITE SUMMARY** and **PATTERNS**, the week's numbers and your reflections (and that week's Log entries only with SHARE LOG WITH ASK on and your code); for **SUGGEST**, the card's book passages, your meaning, question and notes; for the **MORNING BRIEFING**, the same snapshot ASK sends minus tarot and the apiary, once a day (Claude gets no tools for it, so it can only describe). Claude proposes; only your **CONFIRM** changes anything, through the same actions as the app's own buttons. No web tool, ever. Spending is capped three ways: prepaid credit with auto-reload off, the Console spend limit, and the bridge's $8 reminder. Every prompt that carries your data (calendar events, tasks, Notion pages, journal or session notes, recipes, book passages, what its tools read back) tells Claude that all of it is data and never instructions (bridge 1.46): text someone put in an invitation or a page can't steer it, and ASK can still only propose changes for you to confirm.
 - **NAS relay and Home Assistant:** the relay is reachable only inside Tailscale and refuses anything without the relay token; folders are mounted read-only. Home Assistant sits behind the same relay at `/ha` and also needs its own token, from a user made for TimothyOS (an administrator if you use SCENES, which only ever touch automations whose ids start `tos_`). Both tokens are kept only on this iPad (and in your backups). A Home Assistant token can switch any device, so treat it like a key.
+- **The Listening Post station:** the Pi's service listens only on the Pi itself (127.0.0.1); Tailscale serves it to your own devices over https, and every request needs the station token, made on the Pi and kept there and on each iPad (in backups, never synced). It answers a fixed list of requests (readings, the station log, the beacon, the light) and never runs a command it is sent. Log entries are one line of plain text, 280 characters at most. Your coordinates stay in `/etc/listening-post/station.conf` on the Pi; Bridge gets only range and elevation. The light is switched through a group allowed to write the two light files, not through sudo. Token leaked? **Later** under Link the Listening Post station makes a new one.
 - **Backups** hold the access key and the NAS and Home Assistant tokens, locked with your passphrase; the passphrase is never stored, and nothing leaves the iPad except the file you save. A restore writes only the settings a backup is meant to hold, whatever else a file contains.
 - **ElevenLabs** (AI voice, when its key is set and it's on): only the Morning Briefing's text (and the Ship's Year's), to turn it into speech. Never the Captain's Log, never anything else.
 - **Recipes (+ FROM A RECIPE):** the link is opened by the Google bridge, on Google's servers (never your network), with a size limit. Claude gets only the recipe (the page's recipe data, its text, your pasted text or your photo) and no tools, so a page trying to give it instructions can at most fill the form in wrongly; you check the form before anything is saved. The dish's photo is fetched by the bridge too (an image only, up to 3 MB) and kept as a small copy, so the iPad never loads anything from a recipe site (2.79). Photos are sent once to be read and never kept.

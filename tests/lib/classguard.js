@@ -52,7 +52,7 @@ const STATIONS = {
   meals: { root: '.ml', own: ['ml-'] },
   arboretum: { root: '.arb', own: ['arb-'], borrows: ['atm-'] },   // ATMOSPHERICS' strip on QUICK GLANCE (2.102)
   lounge: { root: '.ob', own: ['ob', 'ob-'] },
-  listening: { root: '.lp', own: ['lp', 'lp-'] },
+  listening: { root: '.lp', own: ['lp', 'lp-', 'lps', 'lps-'] },   // 2.111: the STATION panel under the tuner
   atmospherics: { root: '.atm', own: ['atm', 'atm-'] },
   tenforward: { root: '.tf', own: ['tf', 'tf-', 'ln-'] },
 };

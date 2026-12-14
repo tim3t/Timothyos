@@ -55,6 +55,7 @@ run sfx_logic.test.js
 if python3 ../tools/build_site.py --check >/dev/null 2>&1; then echo "PASS  build_site --check"; else echo "FAIL  build_site --check"; python3 ../tools/build_site.py --check 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../tools/ia_fetch.py --selftest >/dev/null 2>&1; then echo "PASS  ia_fetch --selftest"; else echo "FAIL  ia_fetch --selftest"; python3 ../tools/ia_fetch.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../tools/split_ads.py --selftest >/dev/null 2>&1; then echo "PASS  split_ads --selftest"; else echo "FAIL  split_ads --selftest"; python3 ../tools/split_ads.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
+if python3 ../pi/stationd.py --selftest >/dev/null 2>&1; then echo "PASS  stationd --selftest"; else echo "FAIL  stationd --selftest"; python3 ../pi/stationd.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../tools/fix_videos.py --selftest >/dev/null 2>&1; then echo "PASS  fix_videos --selftest"; else echo "FAIL  fix_videos --selftest"; python3 ../tools/fix_videos.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 run bridge_ledger.test.js
 run bridge_log.test.js
@@ -114,7 +115,7 @@ python3 mock_relay.py 8112 >/dev/null 2>&1 & pids+=($!)   #                     
 python3 - <<'PY' || { echo "FAIL  a simulated server never started"; exit 1; }
 import socket, time, sys
 ports = [8080, 8090, 8092, 8093, 8094, 8095, 8096, 8097, 8098, 8099, 8100, 8101, 8102, 8103, 8104, 8105, 8106, 8110, 8111, 8112,
-         8113, 8114, 8115, 8116, 8117, 8118, 8119, 8120, 8121, 8122, 8123, 8124, 8126, 8127, 8128, 8129, 8130]
+         8113, 8114, 8115, 8116, 8117, 8118, 8119, 8120, 8121, 8122, 8123, 8124, 8126, 8127, 8128, 8129, 8130]   # 8131 and 8132: app_e2e114 starts its own station API and a silent one
 end = time.time() + 60
 for p in ports:
     while True:
@@ -141,7 +142,7 @@ LANES=(
   "growth-engineering-3|RELAY_PORT=8130 PORT_8104=8128 PORT_8105=8129|app_e2e63.test.js app_e2e64.test.js app_e2e69.test.js app_e2e70.test.js app_e2e74.test.js app_e2e79.test.js"
   "bridge-sync|-|app_e2e13.test.js app_e2e14.test.js app_e2e15.test.js"
   "log-loom|-|app_e2e22.test.js app_e2e23.test.js app_e2e76.test.js"
-  "stations|-|app_e2e24.test.js app_e2e25.test.js app_e2e104.test.js app_e2e105.test.js"
+  "stations|-|app_e2e24.test.js app_e2e25.test.js app_e2e104.test.js app_e2e105.test.js app_e2e114.test.js"
   "review|-|app_e2e16.test.js"
   "ask|-|app_e2e17.test.js"
   "review-log|-|app_e2e18.test.js app_e2e45.test.js"
@@ -196,6 +197,7 @@ LANES=(
 #   app_e2e66      EMOJI: captured whole, kept on the Loom, the minute redraw waits while you write
 #   app_e2e65      PROFILE SYNC: two iPads (HUB, MOBILE), name, turn on, nothing secret sent, join with MERGE, SYNC NOW, a row kept local, AUDIO picked up, Upkeep in Notion, pause, missing channel folder asked once
 #   app_e2e113     PROFILE SYNC waits for a sit (2.109.1): a change from MOBILE mid-sit is kept and noted, no restart until after, then back on the Lounge naming the setting
+#   app_e2e114     LISTENING POST STATION (2.111): the real pi/stationd.py with invented files: not linked, SIMULATE, SAVE AND TEST, readings, STATION LOG to the file, LIGHTS and BEACON, wrong token, 3 s, stopped; the radio plays on
 #   app_e2e34      GROWTH: renamed area, Growth calendar linked: Today, Horizon, Balance, Capture, Review
 #   app_e2e35      HOLIDAYS: beside Key Dates, never counted, filter, hide, Systems row
 #   app_e2e36      BREAKS: whole-title breaks shown despite ignored Out of office, never counted as work

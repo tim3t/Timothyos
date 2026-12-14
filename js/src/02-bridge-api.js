@@ -134,7 +134,7 @@
      COPY REPORT puts it all on the clipboard, with versions, to paste to Claude. Left out of backups. */
   var LS_ERRLOG = "tos.errlog.v1", LS_NETDAY = "tos.netday.v1";
   var errlog = lsGet(LS_ERRLOG) || [], errView = { f: "all", all: false, clr: 0 };
-  var ERR_SRC = { bridge: "BRIDGE", holodeck: "HOLODECK", audio: "AUDIO", engineering: "ENGINEERING", page: "PAGE", rules: "PAGE RULES", voice: "VOICE", profile: "PROFILE SYNC" };
+  var ERR_SRC = { bridge: "BRIDGE", holodeck: "HOLODECK", audio: "AUDIO", engineering: "ENGINEERING", page: "PAGE", rules: "PAGE RULES", voice: "VOICE", profile: "PROFILE SYNC", station: "STATION" };
   function errScrub(x) {
     return String(x == null ? "" : x).replace(/([?&#](?:k|key|pin|token|code|auth)=)[^&\s"']+/gi, "$1•••").replace(/(Bearer\s+)\S+/gi, "$1•••").replace(/[A-Za-z0-9_\-]{32,}/g, "•••").slice(0, 400);
   }

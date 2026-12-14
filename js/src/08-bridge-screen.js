@@ -292,7 +292,7 @@
 
   function pnl(key, inner) { return '<section class="ov-pnl' + (bridgeOpen[key] ? " open" : "") + '" data-panel="' + key + '">' + inner + "</section>"; }   /* a panel whose extras open behind its + (REVIEW's TRENDS, LEDGER's spend) */
 
-  /* ---------- BRIDGE: THREE WATCHES (2.110, D96; Timothy approved the mockup and postulates W1 to W10, 7 Dec) ----------
+  /* ---------- BRIDGE: THREE WATCHES (2.110, D99; Timothy approved the mockup and postulates W1 to W10, 7 Dec) ----------
      Before that, the TIME RIBBON (2.63, D17's successor): one screen whatever the hour. Now the frame, the header and the
      condition pill stay put and the top of the screen follows the day:
        MORNING (06:00 until SET THE DAY is done, or 10:30): the briefing beside SET THE DAY (bearing, intent, picks, the clash),

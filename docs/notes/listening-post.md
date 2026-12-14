@@ -17,7 +17,7 @@ The first station wired to real listening equipment: a Raspberry Pi 5 with an RT
 - **Tests:** a fulfilled Playwright route gets past Chromium's CORS check, so `app_e2e105` refuses the private stream's request that carries `Origin` (the analyser's element) with a 403, which is what the app sees from a real stream without the header. Test Chromium has no AAC: tests use an MP3 tone made with ffmpeg.
 - **Not yet proved on his iPad:** Safari reading a live stream through the analyser (the quiet guard covers it), and HLS streams (NHK, ABC, All India Radio) in the `cors` element.
 
-## Station link v1 (proposed 14 Dec, waiting on his go; no code yet)
+## Station link v1 (built in 2.111, 14 Dec; D100)
 
 His brief (14 Dec): gate 1 closed (Pi 5 4 GB, Pi OS Lite trixie, hostname `listening-post`, fixed LAN address, SSH from a-Shell; his bash aliases `station`, `power`, `bands`, `hail`, `log`, `beacon`, `lights` in his home folder, left as they are). v1 is a STATION panel in LISTENING POST beside the internet radio, which must keep working untouched. No radio work until the dongle (gate 3). Mockup canvas: https://claude.ai/artifact/WCCT88jLZnh6mZGvGSYQ9h (online landscape, offline and not linked, portrait, the SYSTEMS section).
 
@@ -27,6 +27,17 @@ His brief (14 Dec): gate 1 closed (Pi 5 4 GB, Pi OS Lite trixie, hostname `liste
 - **Token:** made on the Pi with Python's `secrets`, kept in `/etc/listening-post/token` (root, group his user, 0640); typed into SYSTEMS → LISTENING POST STATION on each iPad; stored in `tos.lpst.v1` {url, token}, in backups, not in PROFILE SYNC (as the NAS relay's).
 - **Coordinates for HAIL:** in a Pi-only config file the API reads; responses carry range and elevation, never his coordinates.
 - **Bridge:** a new part (40) with prefix `lps-`, a simulated station (SYSTEMS switch, and a mock Pi for the tests), reads every 30 s on screen with a 3 s limit, nothing shared with the radio's code path.
+
+
+- **His answers (14 Dec):** Q1 Tailscale on the Pi; Q2 the udev group; Q3 coordinates copied into a Pi-only config; Q4 STATION LOG stays the Pi's own file (not Captain's Log, not Notion); Q5 panel under the tuner (the internet radio may go entirely later); Q6 SIMULATE THE STATION kept until he removes it.
+
+### As built (2.111)
+
+- **Pi files** (`pi/`, installed by the README steps, **Link the Listening Post station**): `stationd.py` (to `/opt/listening-post/`, root-owned), `listening-post-api.service` (its `STATION_USER` placeholder replaced by `sed` at install, so his user name stays out of the repo), `99-stationled.rules` (udev: group `stationled` may write ACT's `trigger` and `brightness`), `station.conf.example` (to `/etc/listening-post/station.conf`: LAT, LON, ALT_M, LIGHTS_ON_TRIGGER, LED_DARK, LOG_FILE). The token is `/etc/listening-post/token` (root, his group, 0640). `STATION_CONF` and `STATION_TOKEN_FILE` override the paths (tests use them).
+- **stationd.py:** stdlib only. 127.0.0.1:8765. Routes: `GET /v1/status`, `GET /v1/log?n=`, `POST /v1/log {text}`, `POST /v1/beacon`, `POST /v1/lights {state: on|off}`, OPTIONS for CORS (only `ORIGINS`). 401 without the token, 429 after 10 bad tokens a minute, 413 over 1 KB, 409 while a beacon runs, 503 when the light can't be written. Log text: 1 to 280 characters, no control or line-separator characters, one entry a second; written as `Stardate YYYY.DDD HH:MM | text`. Bands (hamqsl XML) cached 30 min, ISS 20 s, read in the background; range and elevation on a round Earth. Power from `vcgencmd get_throttled` (fixed argv). The Pi 5's ACT light is inverted: `LED_DARK=1`. Beacon: 0.25 s blinks for 15 s, then the light goes back as it was. `--selftest` checks parsing, validation and the maths without a network.
+- **Bridge (`js/src/40-listening-station.js`, module `lps`, CSS `lps-`):** keys `tos.lpst.v1` {url, token} (backups, not PROFILE SYNC) and `tos.lpsim.v1`. Every request has its own 3 s AbortController; nothing touches `lp`'s audio. Polls every 30 s online, 60 s offline, only on the LISTENING POST screen with the page visible; redraws on the first answer and on a change of state, otherwise repaints `#lpsData` (skipped while the log box has focus or text). Errors reach the ERROR LOG as source STATION only when it goes offline or on a forced refresh. SAVE AND TEST accepts only `https://*.ts.net` with no path (or `http://localhost` / `127.0.0.1` with a port, for tests) and turns simulation off when the real station answers. The eyebrow: LOCAL RECEIVER OFFLINE · INTERNET RELAY until linked, then STATION ONLINE / SIMULATED / OFFLINE · INTERNET RELAY.
+- **Test:** `app_e2e114` (stations lane) runs the real `stationd.py` on 8131 with invented files under `tests/out/station-e114` (file:// feeds, a fake `vcgencmd`, a fake light), and a server on 8132 that never answers for the 3 s limit; `run.sh bridge` runs `stationd.py --selftest`.
+- **Live check (his first run):** SAVE AND TEST answers; BEACON blinks the green light; LOG IT appears in `log` on the Pi; LIGHTS NIGHT · DARK darkens it and ON restores it; stopping the service shows STATION OFFLINE while the radio plays on.
 
 ## The order he set (3 Dec)
 

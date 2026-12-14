@@ -1,0 +1,10 @@
+# LISTENING POST station settings. Installed as /etc/listening-post/station.conf (root-owned, readable by your
+# user only). Your coordinates go here and nowhere else: answers carry only the ISS's range and elevation.
+LAT=00.0000
+LON=-00.0000
+ALT_M=0
+# What LIGHTS ON gives back to the green light. mmc0 is the Pi's own activity blink (as shipped).
+LIGHTS_ON_TRIGGER=mmc0
+# The Pi 5's green light is inverted: brightness 1 is dark.
+LED_DARK=1
+LOG_FILE=/home/STATION_USER/captains_log.txt

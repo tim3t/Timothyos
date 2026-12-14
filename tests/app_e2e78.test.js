@@ -1,4 +1,4 @@
-// THE BRIDGE: THREE WATCHES (2.110, D96; simulated bridge :8105 with MEALS seeded and tonight's dinner planned, INBOX on;
+// THE BRIDGE: THREE WATCHES (2.110, D99; simulated bridge :8105 with MEALS seeded and tonight's dinner planned, INBOX on;
 // the Time Ribbon of 2.63 kept inside). Timothy's postulates W1 to W10, on the real date at three times of day:
 // MORNING (08:10): SET THE DAY (the bearing, an intent, today's orders) beside SHIP'S STATUS; no bar, no ORDERS yet.
 //   Typing the intent and leaving the field ticks its step; picking orders finishes the steps, and the DAY watch takes over.
