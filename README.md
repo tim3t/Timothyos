@@ -924,7 +924,7 @@ Do these in a-Shell, logged in to the Pi over SSH as you usually are. Each step 
    **See:** `ACT` in the first list; a line of words with one in [brackets] (usually `[mmc0]`, or `[none]` at night); the line(s) of `lights.sh` that set the trigger. If `lights on` sets a trigger other than `mmc0`, note it for step 4.
 2. **Download the station's files** (this version, fixed):
    ```
-   R=https://raw.githubusercontent.com/tim3t/Timothyos/PI_COMMIT/pi
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/abca8256e327cb5bea6f47c3d7afb4da4d5949fc/pi
    sudo mkdir -p /opt/listening-post /etc/listening-post
    sudo curl -fsSL -o /opt/listening-post/stationd.py $R/stationd.py
    curl -fsSL $R/listening-post-api.service | sed "s/STATION_USER/$USER/g" | sudo tee /etc/systemd/system/listening-post-api.service >/dev/null
