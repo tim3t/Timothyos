@@ -17,6 +17,17 @@ The first station wired to real listening equipment: a Raspberry Pi 5 with an RT
 - **Tests:** a fulfilled Playwright route gets past Chromium's CORS check, so `app_e2e105` refuses the private stream's request that carries `Origin` (the analyser's element) with a 403, which is what the app sees from a real stream without the header. Test Chromium has no AAC: tests use an MP3 tone made with ffmpeg.
 - **Not yet proved on his iPad:** Safari reading a live stream through the analyser (the quiet guard covers it), and HLS streams (NHK, ABC, All India Radio) in the `cors` element.
 
+## Station link v1 (proposed 14 Dec, waiting on his go; no code yet)
+
+His brief (14 Dec): gate 1 closed (Pi 5 4 GB, Pi OS Lite trixie, hostname `listening-post`, fixed LAN address, SSH from a-Shell; his bash aliases `station`, `power`, `bands`, `hail`, `log`, `beacon`, `lights` in his home folder, left as they are). v1 is a STATION panel in LISTENING POST beside the internet radio, which must keep working untouched. No radio work until the dongle (gate 3). Mockup canvas: https://claude.ai/artifact/WCCT88jLZnh6mZGvGSYQ9h (online landscape, offline and not linked, portrait, the SYSTEMS section).
+
+- **Reach (answers Q1 with A):** Bridge is HTTPS on GitHub Pages, so `http://<LAN address>` is blocked as mixed content (and by the CSP). Proposed: Tailscale on the Pi, `tailscale serve` giving `https://listening-post.<tailnet>.ts.net` with a real certificate, proxying to the API on `127.0.0.1` only. `*.ts.net` is already in `connect-src`; his iPad is already on Tailscale (VPN On Demand) for the NAS relay. Fallback B: a `/lp` route in the NAS Caddyfile, as `/ha`.
+- **Pi API:** Python standard library only (`ThreadingHTTPServer`), one file in `/opt/listening-post/` (root-owned, so the service can't rewrite itself), run by systemd as his user with `NoNewPrivileges`, `ProtectSystem=strict`, memory and CPU caps, `Restart=on-failure`. JSON from native reads (proc, sysfs, `vcgencmd` with a fixed argument list), never by running his scripts or any string; internet reads (hamqsl, wheretheiss) in a background thread with short timeouts, answers always from cache with `age_s`. Endpoints: `GET /v1/status` (vitals, power, bands, hail, lights, beacon, last 10 log lines), `GET /v1/log?n=`, `POST /v1/log {text}` (1 to 280 printable characters, one line, same file and format as his `log`), `POST /v1/beacon`, `POST /v1/lights {state}`. `Authorization: Bearer` token compared in constant time; CORS only for `https://tim3t.github.io`; bodies over 1 KB refused.
+- **Root for the light:** proposed a udev rule giving a `stationled` group write access to the ACT light's `trigger` and `brightness`, so the API never needs sudo (and keeps `NoNewPrivileges`); alternative a root-owned helper in `/usr/local/sbin` with a sudoers line naming its exact arguments. His `/etc/cron.d/lights` stays.
+- **Token:** made on the Pi with Python's `secrets`, kept in `/etc/listening-post/token` (root, group his user, 0640); typed into SYSTEMS → LISTENING POST STATION on each iPad; stored in `tos.lpst.v1` {url, token}, in backups, not in PROFILE SYNC (as the NAS relay's).
+- **Coordinates for HAIL:** in a Pi-only config file the API reads; responses carry range and elevation, never his coordinates.
+- **Bridge:** a new part (40) with prefix `lps-`, a simulated station (SYSTEMS switch, and a mock Pi for the tests), reads every 30 s on screen with a 3 s limit, nothing shared with the radio's code path.
+
 ## The order he set (3 Dec)
 
 | Phase | What | When |
