@@ -940,14 +940,20 @@ Do these in a-Shell, logged in to the Pi over SSH as you usually are. Each step 
    sudo ls -l /etc/listening-post
    ```
    **See:** a line ending `token`, starting `-rw-r-----` and naming root and you. The token itself isn't printed; step 9 shows you how to copy it.
-4. **The station's settings, with your coordinates** (they stay in this file on the Pi):
+4. **The station's settings, with your coordinates** (they stay in this file on the Pi). If you logged out since step 2, run its `R=` line again first:
    ```
    grep -n -i "lat\|lon" ~/hail.sh
    curl -fsSL $R/station.conf.example | sed "s/STATION_USER/$USER/g" | sudo tee /etc/listening-post/station.conf >/dev/null
    sudo chown root:$USER /etc/listening-post/station.conf && sudo chmod 640 /etc/listening-post/station.conf
-   sudo nano /etc/listening-post/station.conf
    ```
-   The first line shows the coordinates in `hail.sh`. In nano, replace `00.0000` after `LAT=` and `-00.0000` after `LON=` with them (decimal degrees; west is negative), and change `LIGHTS_ON_TRIGGER` if step 1 said so. Save with **Control-O**, **Return**, then **Control-X**. If you logged out since step 2, run its `R=` line again first. **Check:** `sudo grep -c "00\.0000" /etc/listening-post/station.conf` prints `0`.
+   The first line shows the coordinates in `hail.sh`. Now type the two lines below yourself, putting your own numbers after the `=` (decimal degrees; west is negative), then paste the last two:
+   ```
+   MYLAT=00.0000
+   MYLON=-00.0000
+   sudo sed -i "s/^LAT=.*/LAT=$MYLAT/; s/^LON=.*/LON=$MYLON/" /etc/listening-post/station.conf
+   sudo grep -E "^(LAT|LON)=" /etc/listening-post/station.conf
+   ```
+   **See:** `LAT=` and `LON=` with your numbers. If step 1 said `lights on` uses a trigger other than `mmc0`, also run `sudo sed -i "s/^LIGHTS_ON_TRIGGER=.*/LIGHTS_ON_TRIGGER=default-on/" /etc/listening-post/station.conf`, with that trigger in place of `default-on`.
 5. **Let the service switch the green light without sudo:**
    ```
    sudo groupadd --system stationled
