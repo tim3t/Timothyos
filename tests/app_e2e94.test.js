@@ -104,7 +104,7 @@ const tabs = p => p.$$eval('.sys-tab', l => l.map(b => ({ n: b.querySelector('.s
   await p.click('[data-eng="systems"]');
   await p.waitForSelector('#sec-ha:not([hidden])');
   assert.deepStrictEqual((await tabs(p)).filter(x => x.on).map(x => x.n), ['HOME NETWORK']);
-  assert.deepStrictEqual(await shown(p), ['NAS RELAY', 'HOME ASSISTANT']);
+  assert.deepStrictEqual(await shown(p), ['NAS RELAY', 'HOME ASSISTANT', 'LISTENING POST STATION']);
 
   // ---- phone width: the tabs wrap; nothing wider than the screen
   await p.setViewportSize({ width: 400, height: 860 });
