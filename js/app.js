@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.111.1";
+  var VERSION = "2.112.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -3074,38 +3074,62 @@
     wxHours(j).forEach(function (x) { if (x.t >= from && x.t <= end && (low === null || x.temp < low.temp)) low = x; });
     return low ? { low: low.temp, at: low.t.slice(11, 16) } : null;
   }
-  /* The hive and frost rows: in the weather's details, and on their own in SHIP'S STATUS when there's a call to make (2.110, W7). */
-  function hiveRow(now) {
-    var hv = hiveCheck(now), rh = hiveDue(now);
-    if (rh && !rh.due) return '<div class="ov-envrow"><span class="k">HIVE CHECK · NEXT ~' + esc(shortDay(rh.next)) + '</span><span class="tx"><b>Last checked ' + esc(shortDay(rh.last)) + "</b><small class=\"ov-extra\">" +
-      (rh.winter ? "Winter: an outside look about every " + rh.every + " days" : "Every " + rh.every + " days this time of year") + '</small></span><span class="pill">REST</span></div>';
-    if (rh && rh.winter) return '<div class="ov-envrow"><span class="k">HIVE CHECK · OUTSIDE LOOK</span><span class="tx"><b>' + (rh.last ? "Last checked " + esc(shortDay(rh.last)) : "No check on record") + '</b><small class="ov-extra">Winter: no inspections. A look at the entrance and the weight.</small></span><span class="pill warn">DUE</span></div>';
-    if (hv) return '<div class="ov-envrow"><span class="k">HIVE CHECK · ' + hv.label + (rh ? (rh.over ? " · OVERDUE" : " · DUE") : "") + '</span><span class="tx"><b>' + hv.text + '</b><small class="ov-extra">' + hv.sub + (rh && rh.last ? " · last checked " + esc(shortDay(rh.last)) : "") + '</small></span><span class="pill ' + (hv.go ? "ok" : "warn") + '">' + (hv.go ? "GO" : "HOLD") + "</span></div>";
-    return "";
+  /* The hive and frost rows (2.112, D101): one row each in the weather sheet, and in SHIP'S STATUS when there's a call to
+     make (2.110, W7). Their chips say the state in words (B3). */
+  function hiveBits(now) {
+    var hv = hiveCheck(now), rh = hiveDue(now), last = rh && rh.last ? "last checked " + shortDay(rh.last) : "no check on record";
+    if (rh && !rh.due) return { k: "rb-hive", label: "HIVES", fact: "Last checked " + shortDay(rh.last), sub: "Next about " + shortDay(rh.next) + " · " + (rh.winter ? "winter: an outside look about every " + rh.every + " days" : "every " + rh.every + " days this time of year"), chip: "REST", lvl: "nt" };
+    if (rh && rh.winter) return { k: "rb-hive", label: "HIVES", fact: "An outside look is due", sub: "Winter: no inspections. A look at the entrance and the weight · " + last, chip: "DUE", lvl: "warn" };
+    if (!hv) return null;
+    var why = hv.go ? "GO" : /^Too cool/.test(hv.text) ? "TOO COOL" : /^Too windy/.test(hv.text) ? "TOO WINDY" : "RAIN LIKELY";
+    return { k: "rb-hive", label: "HIVES", fact: (hv.label === "TOMORROW" ? "Tomorrow: " : "") + hv.text, sub: hv.sub + (rh ? " · " + (rh.over ? "check overdue, " : "check due, ") + last : ""), chip: why, lvl: hv.go ? "ok" : "warn" };
   }
-  function frostRow(now) {
+  function frostBits(now) {
     var fr = frost(now);
-    if (!fr) return "";
+    if (!fr) return null;
     var lvl = fr.low <= 32 ? "bad" : fr.low <= 36 ? "warn" : "ok", hard = fr.low <= 28;   /* 2.102: 28°F and under is a hard freeze */
-    return '<div class="ov-envrow"><span class="k">FROST WATCH · TONIGHT</span><span class="tx"><b>Low ' + Math.round(fr.low) + "°F around " + fr.at + '</b><small class="ov-extra">' +
-      (lvl === "ok" ? "No frost expected" : lvl === "warn" ? "Near frost. Cover tender plants." : hard ? "Hard freeze. Protect plants, water lines and anything that holds water." : "Frost likely. Protect plants and water lines.") + '</small></span><span class="pill ' + lvl + '">' +
-      (lvl === "ok" ? "NO FROST" : lvl === "warn" ? "NEAR FROST" : hard ? "HARD FREEZE" : "FROST") + "</span></div>";
+    return { k: "rb-frost", label: "FROST", fact: "Low " + Math.round(fr.low) + "°F around " + fr.at,
+      sub: lvl === "ok" ? "No frost expected tonight" : lvl === "warn" ? "Near frost. Cover tender plants." : hard ? "Hard freeze. Protect plants, water lines and anything that holds water." : "Frost likely. Protect plants and water lines.",
+      chip: lvl === "ok" ? "NO FROST" : lvl === "warn" ? "NEAR FROST" : hard ? "HARD FREEZE" : "FROST", lvl: lvl };
   }
-  function envPanel(now, inStatus) {   /* inStatus: the Bridge's weather details, which leave out what SHIP'S STATUS already shows (W3) */
-    var pl = place(), html = phead("ENVIRONMENT", pl ? (pl.name ? esc(pl.name) : "") : "SETUP", "farm", pl ? moreBtn("env", "environment") : "");
-    if (!pl) return html + '<div class="stubbox"><span class="pill">SETUP</span><span>Weather, hive check and frost watch need your location. Set it in Systems.</span></div>' +
-      '<div class="btnrow" style="margin-top:12px"><button type="button" class="btn ghost" data-act="systems">SET LOCATION</button></div>';
+  function rbBits(b, attrs) { return b ? rbLine({ cls: "rb-env " + b.k, attrs: attrs, label: b.label, fact: esc(b.fact), sub: esc(b.sub), chip: b.chip, lvl: b.lvl }) : ""; }
+  function hiveRow(now) { return rbBits(hiveBits(now)); }
+  function frostRow(now) { return rbBits(frostBits(now)); }
+  /* The weather sheet (2.112, B4): the weather row in SHIP'S STATUS opens it over the screen. It is never kept open: it
+     closes on CLOSE, a tap outside or Escape, and a reload starts without it. (Until 2.112 the details opened inside the row and
+     stayed open across reloads.) */
+  function rbWxBody(now) {
     var j = wxData();
-    if (!j) return html + '<div class="empty">' + (state.wxErr ? "Weather didn't load. It retries in a minute." : "Loading weather…") + "</div>";
-    var c = j.current || {}, dly = j.daily, today = ymd(now), di = Math.max(0, dly.time.indexOf(today));
-    html += '<div class="ov-env"><span class="ov-temp tnum">' + Math.round(c.temperature_2m) + '°F</span><span class="tx"><b>' + wxText(c.weather_code) + "</b><small>High " +
-      Math.round(dly.temperature_2m_max[di]) + "° · Low " + Math.round(dly.temperature_2m_min[di]) + "°</small></span></div>" +
-      '<div class="ov-facts ov-extra tnum"><span>WIND <b>' + Math.round(c.wind_speed_10m) + " MPH</b></span><span>RAIN <b>" + (dly.precipitation_probability_max[di] == null ? "–" : dly.precipitation_probability_max[di] + "%") +
-      "</b></span><span>SUNRISE <b>" + dly.sunrise[di].slice(11, 16) + "</b></span><span>SUNSET <b>" + dly.sunset[di].slice(11, 16) + "</b></span></div>";
-    var rh = hiveDue(now), fr = frost(now), sr = canSickbay() && skDays().length ? skReady() : null;
-    html += (inStatus && rh && rh.due ? "" : hiveRow(now)) + (inStatus && sr && sr.lvl && sr.lvl !== "ok" ? "" : skEnvRow()) + (inStatus && fr && fr.low > 32 && fr.low <= 36 ? "" : frostRow(now));
-    return html + '<div class="ov-foot ov-extra">Weather by Open-Meteo · updated ' + esc(stamp(state.wx.fetched)) + ' · <button type="button" class="ov-link" data-act="atmo">THE SEASON SO FAR ›</button></div>';   /* 2.102: ATMOSPHERICS keeps the season; the Bridge stays today */
+    if (!j) return '<div class="empty">' + (state.wxErr ? "Weather didn't load. It retries in a minute." : "Loading weather…") + "</div>";
+    var c = j.current || {}, dly = j.daily, di = Math.max(0, dly.time.indexOf(ymd(now))), fact = function (k, v) { return "<span><small>" + k + "</small><b>" + v + "</b></span>"; };
+    return '<div class="rb-wxnow"><span class="rb-wxt tnum">' + Math.round(c.temperature_2m) + '°F</span><span class="rb-tx"><span class="rb-f">' + esc(rbCap(wxText(c.weather_code))) + "</span><small>High " +
+      Math.round(dly.temperature_2m_max[di]) + "° · low " + Math.round(dly.temperature_2m_min[di]) + "°</small></span></div>" +
+      '<div class="rb-wxfacts tnum">' + fact("WIND", Math.round(c.wind_speed_10m) + " mph") + fact("RAIN", dly.precipitation_probability_max[di] == null ? "–" : dly.precipitation_probability_max[di] + "%") +
+      fact("SUNRISE", dly.sunrise[di].slice(11, 16)) + fact("SUNSET", dly.sunset[di].slice(11, 16)) + "</div>" +
+      '<div class="rb-rows">' + hiveRow(now) + skEnvRow() + frostRow(now) + "</div>" +
+      '<div class="rb-wxsrc">Weather by Open-Meteo · updated ' + esc(stamp(state.wx.fetched)) + "</div>";
   }
+  function rbCap(t) { t = String(t || ""); return t.charAt(0) + t.slice(1).toLowerCase(); }
+  function rbWxPaint() {
+    var pl = place(), sh = $("detailSheet"), back = document.activeElement && document.activeElement.id === "detailClose";
+    var h = '<div class="sbar"><span>◆ WEATHER' + (pl && pl.name ? " · " + esc(pl.name.toUpperCase()) : "") + "</span><span>TODAY</span></div>" +
+      '<div class="sbody"><h3 id="detailTitle">WEATHER</h3><div class="rb-wxd">' + rbWxBody(new Date()) + "</div></div>" +
+      '<div class="sfoot btnrow"><button type="button" class="btn ghost" data-act="atmo">THE SEASON SO FAR</button><button type="button" class="btn" id="detailClose">CLOSE</button></div>';   /* 2.102: ATMOSPHERICS keeps the season; the Bridge stays today */
+    if (sh.classList.contains("rb-wxsheet") && sh.innerHTML === sh.dataset.rbh) return;   /* nothing new: leave it be */
+    sh.className = "sheet rb-wxsheet";
+    sh.style.setProperty("--c", "var(--chrome-a)");
+    sh.innerHTML = h; sh.dataset.rbh = sh.innerHTML;
+    if (back) $("detailClose").focus();
+  }
+  function rbWxOpen() { rbWxPaint(); showSheet("detailScrim"); $("detailClose").focus(); }
+  function rbWxShown() { return !$("detailScrim").hidden && $("detailSheet").classList.contains("rb-wxsheet"); }
+  function rbSheetClick(b) {   /* the weather sheet's own taps: they close it, then go */
+    if (!$("detailSheet").classList.contains("rb-wxsheet")) return false;
+    if (b.dataset.act === "atmo") { closeDetail(); go("atmospherics"); return true; }
+    if (b.dataset.skgo !== undefined) { closeDetail(); skClick(b); return true; }
+    return false;
+  }
+  if (bridgeOpen.env) { delete bridgeOpen.env; lsSet(LS_BOPEN, bridgeOpen); }   /* the old inline details' saved state (until 2.112) */
 
 
   /* --- captain's log + bearing (both stay on this iPad) --- */
@@ -3146,11 +3170,11 @@
   var condOpen = false;
   function condLevel(items) { return items.some(function (i) { return i.lvl === "bad"; }) ? "red" : items.length ? "yellow" : "green"; }
   function condItemHtml(i, today) {
-    if (i.clash) return '<div class="ov-alert rb-clash ' + i.lvl + '"><button type="button" class="rb-cmain" data-day="' + i.day + '"><span class="ic">' + i.ic + '</span><span class="tx"><b>' + i.txt + "</b><small>" + i.sub + "</small></span></button>" +
+    if (i.clash) return '<div class="ov-alert rb-clash ' + i.lvl + '"><button type="button" class="rb-cmain" data-day="' + i.day + '"><span class="ic">' + i.ic + '</span><span class="tx"><b>' + i.txt + "</b><small>" + i.sub + "</small></span>" + RB_CHEV + "</button>" +
       '<button type="button" class="btn sm rb-ack" data-clashack="' + esc(i.clash) + '">ACKNOWLEDGE</button></div>';
     var attrs = i.kd ? ' data-kd="' + esc(i.kd) + '"' : i.day ? ' data-day="' + i.day + '"' : i.act === "plan" ? ' data-act="plan" data-day="' + today + '"' : ' data-act="' + i.act + '"' + (i.fix ? ' data-fix="' + i.fix + '"' : "");
     return '<button type="button" class="ov-alert ' + i.lvl + '"' + attrs + '><span class="ic">' + i.ic + "</span><span class=\"tx\"><b>" + i.txt + "</b><small>" + i.sub + "</small></span>" +
-      (i.go ? '<span class="go">' + i.go + "</span>" : "") + "</button>";
+      (i.go ? '<span class="go">' + i.go + "</span>" : "") + RB_CHEV + "</button>";   /* 2.112 (D): the whole row is the tap; .go stays for VoiceOver */
   }
   function condNominal(today) {
     var data = canPlan() ? state.tasks[today] : null, facts = [];
@@ -3206,21 +3230,23 @@
     var brief = briefPanel(now), folded = brief.indexOf('class="br-fold"') > -1, paper = brief && !folded ? brief : "";
     var steps = rbSteps(now, today, list, items, folded), w = rbWatch(now, steps);
     state.rbWatch = w;
-    var rib = rbCard("rb-ribbon", "now", "chrome-c", rbRibbon(now, list, today));
+    var rib = rbCard("rb-ribbon", "now", "chrome-c", rbRibbon(now, list, today)), bank = rbBank(now, w);   /* B6: the bank, a strip of its own under the columns */
     var html;
     if (w === "morning") {
       var set = rbCard("rb-set", "set", "chrome-c", rbSetDay(today, steps)), al = rbAlerts(level, items.filter(function (i) { return !i.clash; }), today);
-      html = al + (paper ? '<div class="rb-cols rb-lead">' + paper + set + "</div>" + rib + rbStatusCard(now, today, "morning", true)
-        : '<div class="rb-cols">' + set + rbStatusCard(now, today, "morning") + "</div>" + rib);
+      html = al + (paper ? '<div class="rb-cols rb-lead">' + paper + set + "</div>" + rib + rbStatusCard(now, today, "morning", true) + bank
+        : '<div class="rb-cols">' + set + rbStatusCard(now, today, "morning") + "</div>" + bank + rib);
     } else if (w === "evening") {
       html = paper + rbAlerts(level, items, today) + rbMission(today, true) +
-        '<div class="rb-cols">' + rbCard("rb-sd", "standdown", "chrome-d", rbStandDown(now, today)) + '<div class="rb-stack">' + rbCard("rb-tm", "tomorrow", "chrome-c", rbTomorrow(now, list)) + rbStatusCard(now, today, "evening") + "</div></div>" + rib;
+        '<div class="rb-cols">' + rbCard("rb-sd", "standdown", "chrome-d", rbStandDown(now, today)) + '<div class="rb-stack">' + rbCard("rb-tm", "tomorrow", "chrome-c", rbTomorrow(now, list)) + rbStatusCard(now, today, "evening") + "</div></div>" + bank + rib;
     } else {
       html = paper + rbAlerts(level, items, today) + rbMission(today, false) + rib +
-        '<div class="rb-cols">' + rbCard("", "prio", "chrome-b", rbOrders(today)) + rbStatusCard(now, today, "day") + "</div>";
+        '<div class="rb-cols">' + rbCard("", "prio", "chrome-b", rbOrders(today)) + rbStatusCard(now, today, "day") + "</div>" + bank;
     }
     var c = $("content"), sy = window.scrollY || 0, sc = c.scrollTop;   /* the minute redraw never moves the page (2.62.1's rule) */
     c.innerHTML = '<div class="rb rb-' + w + '">' + html + "</div>";
+    c.querySelectorAll(".rb-bl").forEach(function (el) { if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) el.classList.add("rb-blx"); });   /* D: a ribbon block names itself only when the name fits */
+    if (rbWxShown()) rbWxPaint();   /* the weather sheet follows the minute and a fresh forecast */
     if (c.scrollTop !== sc) c.scrollTop = sc;
     if ((window.scrollY || 0) !== sy) window.scrollTo({ top: sy, left: 0, behavior: "instant" });
     if (state.screen === "bridge") rbSetEyebrow(now);
@@ -3335,31 +3361,43 @@
     return html + '</div><div class="ov-ticks">' + [7, 9, 11, 13, 15, 17, 19, 21].map(function (h) { return '<span class="tnum" style="left:' + pct(h) + '%">' + p2(h) + "</span>"; }).join("") + "</div>";
   }
   /* --- DAY: ORDERS OF THE DAY, the picks and what's due outside them --- */
+  var RB_DUE = 2;   /* 2.112: two, so the day watch still fits one screen with the bank strip under it (the Condition names the rest) */
   function rbOrders(today) {
     var due = rbDueList(today);
     var html = prioritiesPanel(today, true, "", "ORDERS OF THE DAY");
-    if (due.length) html += '<div class="ov-sub">' + due.length + (due.length === 1 ? " TASK" : " TASKS") + " DUE OR OVERDUE, NOT PICKED</div>" + due.slice(0, 3).map(function (t) {
+    if (due.length) html += '<div class="ov-sub">' + due.length + (due.length === 1 ? " TASK" : " TASKS") + " DUE OR OVERDUE, NOT PICKED</div>" + due.slice(0, RB_DUE).map(function (t) {
       return '<button type="button" class="ov-due a-' + taskArea(t.area) + '" data-act="plan" data-day="' + today + '"><span class="st"></span><span class="tx"><b>' + esc(t.title) + "</b><small>" +
         [bare(t.priority), bare(t.area)].filter(Boolean).map(esc).join(" · ") + '</small></span><span class="pill ' + (t.due < today ? "bad" : "warn") + '">' + dueLabel(t.due, today) + "</span></button>";
-    }).join("") + (due.length > 3 ? '<div class="muted ov-morenote">+' + (due.length - 3) + " more in Plan Day</div>" : "");
+    }).join("") + (due.length > RB_DUE ? '<div class="muted ov-morenote">+' + (due.length - RB_DUE) + " more in Plan Day</div>" : "");
     return html;
   }
-  /* --- SHIP'S STATUS: only rows with a call to make (W7), then the bank (W8) --- */
+  /* --- SHIP'S STATUS: only rows with a call to make (W7) ---
+     2.112 (D101, B1 to B5): every row is drawn the same way. A label block in the frame's colour, the fact at 17 px, a grey
+     line under it that wraps, a chip on the right that says its state in words (green ok, amber warn, red bad, grey
+     neutral: colour carries state only), and a chevron when a tap opens something. At most five rows show; the rest
+     wait behind +N MORE in the frame's title bar, and the cap never hides a row whose chip warns. */
+  var RB_CAP = 5, rbAll = false, rbHabOpen = false;   /* both for this visit only, never saved */
+  var RB_CHEV = '<i class="rb-chev" aria-hidden="true"></i>';
   function rbNoHead(h) { return String(h || "").replace(/^<div class="phead"[\s\S]*?<\/div>/, ""); }
-  function rbRow(cls, attrs, label, text, color, dim) {
-    return '<button type="button" class="rb-row' + (cls ? " " + cls : "") + (dim ? " dim" : "") + '" ' + attrs + ' style="--c: var(--' + color + ')"><b>' + label + "</b><span>" + text + "</span></button>";
+  function rbChip(lvl, text) { return text ? '<span class="rb-chip ' + (lvl || "nt") + '">' + text + "</span>" : ""; }
+  /* o: label, fact, sub (both HTML), chip + lvl, color (else the frame's), attrs (a button that opens something, with a
+     chevron), acts (buttons under the text), end (a button on the right). With acts or end, or no attrs, it is a div. */
+  function rbLine(o) {
+    var btn = o.attrs != null && !o.acts && !o.end, tag = btn ? "button" : "div";
+    return "<" + tag + (btn ? ' type="button"' : "") + ' class="rb-row' + (o.cls ? " " + o.cls : "") + (o.dim ? " dim" : "") + '"' + (o.attrs ? " " + o.attrs : "") +
+      (o.color ? ' style="--c: var(--' + o.color + ')"' : "") + "><b>" + o.label + '</b><span class="rb-tx"><span class="rb-f">' + o.fact + "</span>" + (o.sub ? "<small>" + o.sub + "</small>" : "") +
+      (o.acts ? '<span class="rb-acts">' + o.acts + "</span>" : "") + "</span>" + rbChip(o.lvl, o.chip) + (o.end || "") + (btn ? RB_CHEV : "") + "</" + tag + ">";
   }
-  function wxLine(j, now) {   /* one line: now, and rain if it's likely later today, else the day's range */
+  function wxBits(j, now) {   /* now, and rain if it's likely later today, else the day's range */
     var c = j.current || {}, d = j.daily, di = Math.max(0, d.time.indexOf(ymd(now))), from = ymd(now) + "T" + p2(now.getHours()) + ":00";
     var wet = wxHours(j).filter(function (x) { return x.day === ymd(now) && x.t >= from && x.hr <= 21 && x.rain != null && x.rain >= 50; })[0];
-    return Math.round(c.temperature_2m) + "°F " + wxText(c.weather_code).toLowerCase() + " · " + (wet ? "rain likely from " + p2(wet.hr) + ":00" : "high " + Math.round(d.temperature_2m_max[di]) + "°, low " + Math.round(d.temperature_2m_min[di]) + "°");
+    return { fact: Math.round(c.temperature_2m) + "°F " + wxText(c.weather_code).toLowerCase(), sub: (wet ? "Rain likely from " + p2(wet.hr) + ":00 · " : "") + "High " + Math.round(d.temperature_2m_max[di]) + "°, low " + Math.round(d.temperature_2m_min[di]) + "°" };
   }
   function rbWx(now) {
-    var pl = place();
-    if (!pl) return rbRow("", 'data-act="systems"', "WEATHER", "SET LOCATION in SYSTEMS for weather, hives and frost", "chrome-c", true);
-    var j = wxData(), open = !!bridgeOpen.env;
-    return '<div class="ov-pnl rb-wx' + (open ? " open" : "") + '" data-panel="env">' + '<button type="button" class="rb-row rb-wxrow" data-more="env" aria-expanded="' + open + '" aria-label="' + (open ? "Hide" : "Show") + ' the weather\'s details" style="--c: var(--chrome-c)"><b>WEATHER</b><span>' +
-      (j ? esc(wxLine(j, now)) : state.wxErr ? "Weather didn't load. It retries in a minute." : "Loading weather…") + '</span><i class="rb-chev" aria-hidden="true"></i></button>' + (open ? '<div class="rb-wxd">' + rbNoHead(envPanel(now, true)) + "</div>" : "") + "</div>";
+    if (!place()) return rbLine({ attrs: 'data-act="systems"', label: "WEATHER", fact: "Set your location", sub: "SET LOCATION in SYSTEMS, for weather, hives and frost", dim: true });
+    var j = wxData(), w = j ? wxBits(j, now) : null;
+    return rbLine({ cls: "rb-wxrow", attrs: 'data-more="env" aria-haspopup="dialog" aria-label="Weather' + (w ? ": " + esc(w.fact) : "") + '. Opens the details"', label: "WEATHER",
+      fact: w ? esc(w.fact) : state.wxErr ? "Weather didn't load" : "Loading weather…", sub: w ? esc(w.sub) : state.wxErr ? "It retries in a minute." : "" });
   }
   function rbKeyDate(today) {   /* the next key date within 14 days that the Condition doesn't already name */
     if (!canDates() || !state.dates) return "";
@@ -3367,32 +3405,58 @@
     if (!o) return "";
     var running = o.s < today, k = running ? daysBetween(today, o.e) : daysBetween(today, o.s);
     if (!running && k <= KD_WARN_DAYS) return "";   /* in the Condition already */
-    return rbRow("ov-kd", 'data-kd="' + esc(o.id) + '"', "KEY DATE", esc(o.d.title) + (o.d.holiday ? " · holiday" : "") + " · " + (running ? k + " days left" : "in " + k + " days"), "chrome-a", false);
+    return rbLine({ cls: "ov-kd", attrs: 'data-kd="' + esc(o.id) + '"', label: "KEY DATE", fact: esc(o.d.title) + (o.d.holiday ? " · holiday" : ""), sub: running ? k + " days left" : "In " + k + " days" });
   }
-  function rbStatus(now, today, w) {
-    var rows = "", eve = w === "evening";
-    if (!eve && canHabits()) { var hbm = habitMeta(); rows += '<div class="rb-hab" data-panel="habits">' + rbNoHead(habitsPanel(today)) + (hbm === "SAVED TO NOTION" || hbm === "LOADING" ? "" : '<small class="rb-hmeta">' + hbm + "</small>") + "</div>"; }   /* the saved state speaks only while a save is on its way or held */
-    if (!eve) { var meal = mealLine(); if (meal) rows += '<div class="rb-meal">' + meal + "</div>"; }
-    if (!eve) rows += rbWx(now);
+  /* HABITS (B1): one row, what's still open today, and a chip with the count. A tap opens the drawer with the habit chips. */
+  var RB_HABS = [["med", "Meditate"], ["walk", "Exercise"], ["water", "Water"], ["card", "Debit card"]];
+  function rbHabDone(d, id, goal) { return !!d && (id === "water" ? (d.water || 0) >= goal : id === "card" ? d.card != null : !!d[id]); }
+  function rbHabits(today) {
+    loadHabits(false);
+    var d = hDay(today), goal = waterGoal(), open = RB_HABS.filter(function (h) { return !rbHabDone(d, h[0], goal); }), n = RB_HABS.length - open.length, hbm = habitMeta();
+    var row = rbLine({ cls: "rb-habrow", attrs: 'data-rbhab="1" aria-expanded="' + rbHabOpen + '" aria-label="Habits: ' + n + " of " + RB_HABS.length + ' done. ' + (rbHabOpen ? "Hide" : "Show") + ' the habits"', label: "HABITS",
+      fact: !hb.data && !d ? (hb.err ? "Habits didn't load" : "Loading your habits…") : open.length ? open.length + " open today" : "All done today",
+      sub: open.map(function (h) { return h[0] === "water" ? "Water " + litres(d && d.water || 0).replace(" L", "") + " of " + litres(goal) : h[1]; }).join(" · "),
+      chip: hb.data || d ? n + " OF " + RB_HABS.length + " DONE" : "", lvl: open.length ? "nt" : "ok" });
+    return row + (rbHabOpen ? '<div class="rb-hab" data-panel="habits">' + rbNoHead(habitsPanel(today)) + (hbm === "SAVED TO NOTION" || hbm === "LOADING" ? "" : '<small class="rb-hmeta">' + hbm + "</small>") + "</div>" : "");   /* the saved state speaks only while a save is on its way or held */
+  }
+  function rbTonight(eve) {   /* TONIGHT: a row that opens MEALS; in STAND DOWN it asks what dinner was */
+    var m = mlTonight();
+    if (!m) return "";
+    return eve ? rbLine({ cls: "rb-meal", attrs: 'id="mlLine"', label: "TONIGHT", fact: esc(m.name), sub: esc(m.brief), acts: '<span class="btnrow">' + m.acts + "</span>" })
+      : rbLine({ cls: "rb-meal", attrs: 'id="mlLine" data-mlnow="open" aria-label="Tonight: ' + esc(m.name) + '. Opens MEALS"', label: "TONIGHT", fact: esc(m.name), sub: esc(m.brief) });
+  }
+  function rbStatus(now, today, w) {   /* [html, warns] per row, in a fixed order */
+    var rows = [], eve = w === "evening", add = function (h, b) { if (h) rows.push({ h: h, hot: !!(b && (b.lvl === "warn" || b.lvl === "bad")) }); };
+    if (!eve && canHabits()) add(rbHabits(today));
+    if (!eve) add(rbTonight(false));
+    if (!eve) add(rbWx(now));
+    var fb = frostBits(now);
+    if (!eve && fb && fb.lvl === "warn") add(rbBits(fb), fb);   /* at 32°F and under it's in the Condition */
+    var rh = hiveDue(now), hb2 = rh && rh.due ? hiveBits(now) : null;
+    if (hb2) add(rbBits(hb2), hb2);
+    if (canSickbay() && skDays().length) { var r = skReady(), sb = r && r.lvl && r.lvl !== "ok" ? skEnvBits() : null; if (sb) add(skEnvRow(), sb); }
     if (state.conn && canInbox()) {
       loadInbox(false);
       var n = ibCount(), wt = ibWaiting(), first = wt[0] || ibQueued()[0], at = first && first.at ? new Date(first.at) : null;
-      if (n) rows += rbRow("rb-inbox", 'data-act="inbox"', "INBOX · " + n, (n === 1 ? "1 note" : n + " notes") + " to sort" + (at && !isNaN(at) ? ", oldest " + DOW[at.getDay()] + " " + p2(at.getDate()) : ""), "chrome-c", false);
+      if (n) add(rbLine({ cls: "rb-inbox", attrs: 'data-act="inbox"', label: "INBOX", fact: (n === 1 ? "1 note" : n + " notes") + " to sort", sub: at && !isNaN(at) ? "Oldest " + DOW[at.getDay()] + " " + p2(at.getDate()) : "" }));
     }
-    var rh = hiveDue(now);
-    if (rh && rh.due) rows += '<div class="rb-env">' + hiveRow(now) + "</div>";
-    var fr = frost(now);
-    if (!eve && fr && fr.low > 32 && fr.low <= 36) rows += '<div class="rb-env">' + frostRow(now) + "</div>";   /* at 32°F and under it's in the Condition */
-    if (canSickbay() && skDays().length) { var r = skReady(); if (r && r.lvl && r.lvl !== "ok") rows += '<div class="rb-env">' + skEnvRow() + "</div>"; }
-    if (!eve) rows += rbKeyDate(today);
+    if (!eve) add(rbKeyDate(today));
     return rows;
   }
-  function rbStatusCard(now, today, w, wide) {
-    var rows = rbStatus(now, today, w), bank = rbBank(now, w);
-    if (!rows && !bank) return "";
-    return rbCard("rb-status" + (wide ? " wide" : ""), "status", "chrome-a", phead("SHIP'S STATUS", rows ? "" : "NOTHING NEEDS A CALL") + (rows ? '<div class="rb-rows">' + rows + "</div>" : "") + bank);
+  function rbCapRows(rows) {   /* B5: five at most; the hidden ones never include a warning */
+    if (rbAll || rows.length <= RB_CAP) return { show: rows, more: rows.length > RB_CAP ? -1 : 0 };
+    var keep = rows.filter(function (r) { return r.hot; }).length, room = Math.max(0, RB_CAP - keep), show = rows.filter(function (r) { return r.hot || room-- > 0; });
+    return { show: show, more: rows.length - show.length };
   }
-  /* --- the bank: quiet readouts, lit when they have something (W8) --- */
+  function rbStatusCard(now, today, w, wide) {
+    var all = rbStatus(now, today, w);
+    if (!all.length) return "";
+    var c = rbCapRows(all), meta = c.more > 0 ? '<button type="button" class="rb-moreb" data-rball="1" aria-label="Show ' + c.more + ' more">+' + c.more + " MORE ›</button>"
+      : c.more < 0 ? '<button type="button" class="rb-moreb" data-rball="0">FEWER ‹</button>' : "";
+    return rbCard("rb-status" + (wide ? " wide" : ""), "status", "chrome-a", phead("SHIP'S STATUS", meta) + '<div class="rb-rows">' + c.show.map(function (r) { return r.h; }).join("") + "</div>");
+  }
+  /* --- the bank: quiet readouts, lit when they have something (W8). Since 2.112 (B6) a strip of its own across the
+     screen, under the columns: outlined when quiet, filled when lit. --- */
   function rbBk(cls, attrs, label, readout, lit, color) {
     return '<button type="button" class="rb-bk' + (cls ? " " + cls : "") + (lit ? " lit" : "") + '" ' + attrs + ' style="--c: var(--' + color + ')"><b>' + label + "</b>" + (readout ? "<span>" + esc(readout) + "</span>" : "") + "</button>";
   }
@@ -3420,51 +3484,50 @@
     bk = bk.filter(Boolean);
     return bk.length ? '<div class="rb-bank" role="group" aria-label="Quiet readouts">' + bk.join("") + "</div>" : "";
   }
-  /* --- EVENING: STAND DOWN and TOMORROW (W10) --- */
-  function rbSdRow(label, color, body, act) {
-    return '<div class="rb-sdrow"><span class="rb-k" style="--c: var(--' + color + ')">' + label + '</span><div class="rb-sdb">' + body + "</div>" + (act || "") + "</div>";
-  }
+  /* --- EVENING: STAND DOWN and TOMORROW (W10), in the same rows since 2.112 --- */
   function rbStandDown(now, today) {
     var rows = "", open = 0;
     if (canPlan()) {
       var data = state.tasks[today];
-      if (!data) rows += rbSdRow("ORDERS", "chrome-b", '<span class="muted">' + (state.tasksErr ? esc(state.tasksErr.msg) : "Loading your Master Task List…") + "</span>");
+      if (!data) rows += rbLine({ label: "ORDERS", fact: '<span class="muted">' + (state.tasksErr ? esc(state.tasksErr.msg) : "Loading your Master Task List…") + "</span>" });
       else {
         var f = data.focus, left = f.filter(function (t) { return t.status !== DONE; });
         if (left.length) open++;
-        rows += rbSdRow("ORDERS", "chrome-b", "<b>" + (!f.length ? "No orders were picked today" : !left.length ? "All " + f.length + " done" : (f.length - left.length) + " of " + f.length + " done") + "</b>" +
-          left.slice(0, 3).map(function (t) {
+        rows += rbLine({ cls: "rb-sdorders", label: "ORDERS", fact: !f.length ? "No orders were picked today" : !left.length ? "All " + f.length + " done" : (f.length - left.length) + " of " + f.length + " done",
+          chip: f.length && !left.length ? "SECURED" : "", lvl: "ok",
+          acts: left.length ? left.slice(0, 3).map(function (t) {
             var busy = !!state.taskBusy[t.id];
-            return '<div class="rb-left"><span>' + esc(t.title) + '</span><span class="btnrow"><button type="button" class="chip sm" data-task="' + esc(t.id) + '" data-day="' + today + '"' + (busy ? " disabled" : "") + ">DONE</button>" +
-              '<button type="button" class="chip sm" data-rbmove="' + esc(t.id) + '"' + (busy ? " disabled" : "") + ">MOVE TO TOMORROW</button></span></div>";
-          }).join("") + (left.length > 3 ? '<span class="muted">+' + (left.length - 3) + " more in Plan Day</span>" : ""));
+            return '<span class="rb-left"><span>' + esc(t.title) + '</span><span class="btnrow"><button type="button" class="chip sm" data-task="' + esc(t.id) + '" data-day="' + today + '"' + (busy ? " disabled" : "") + ">DONE</button>" +
+              '<button type="button" class="chip sm" data-rbmove="' + esc(t.id) + '"' + (busy ? " disabled" : "") + ">MOVE TO TOMORROW</button></span></span>";
+          }).join("") + (left.length > 3 ? '<span class="muted">+' + (left.length - 3) + " more in Plan Day</span>" : "") : "" });
       }
     }
-    var meal = mealLine();
-    if (meal) { var dn = mlDinner(mlToday()); if (!dn || dn.status !== "eaten") open++; rows += '<div class="rb-meal">' + meal + "</div>"; }
+    var m = mlTonight();
+    if (m) { if (!m.done) open++; rows += rbTonight(true); }
     if (canHabits()) {
       var d = hDay(today), goal = waterGoal();
       if (!(d && d.med && d.walk && (d.water || 0) >= goal)) open++;
-      rows += rbSdRow("HABITS", "chrome-c", '<div data-panel="habits">' + rbNoHead(habitsPanel(today)) + "</div>");
+      rows += rbHabits(today);
     }
-    if (canLog()) rows += rbSdRow("LOG", "ok", "<b>Write today's entry</b><small>LOG asks for the PIN, then opens today</small>", '<button type="button" class="btn sm" data-rbgo="log">OPEN LOG</button>');
-    return phead("STAND DOWN", open ? open + " TO SECURE" : "SECURED") + '<div class="rb-sdrows">' + (rows || '<div class="empty">Nothing to close out tonight.</div>') + "</div>";
+    if (canLog()) rows += rbLine({ cls: "rb-sdlog", label: "LOG", fact: "Write today's entry", sub: "LOG asks for the PIN, then opens today", end: '<button type="button" class="btn sm" data-rbgo="log">OPEN LOG</button>' });
+    return phead("STAND DOWN", open ? open + " TO SECURE" : "SECURED") + '<div class="rb-rows rb-sdrows">' + (rows || '<div class="empty">Nothing to close out tonight.</div>') + "</div>";
   }
   function rbTomorrow(now, list) {
     var tm = addDays(sod(now), 1), de = dayEvents(visible(list), tm), t = de.timed.filter(function (e) { return !e.pending; }), rows = "";
+    var allDay = de.allDay.length ? "All day: " + de.allDay.map(function (e) { return esc(e.title); }).join(", ") : "";
     if (t.length) {
       state.index[t[0].id] = t[0];
       var last = t.reduce(function (m, e) { return e._e > m ? e._e : m; }, t[0]._e);
-      rows += '<button type="button" class="rb-row" data-id="' + esc(t[0].id) + '" style="--c: var(--' + (t[0].area === "work" ? "work" : "chrome-c") + ')"><b>FIRST</b><span>' + esc(t[0].title) + " at " + hm(t[0]._s) +
-        "<small>" + t.length + (t.length === 1 ? " event" : " events") + " · done by " + hm(last) + (de.allDay.length ? " · all day: " + de.allDay.map(function (e) { return esc(e.title); }).join(", ") : "") + "</small></span></button>";
-    } else rows += '<div class="rb-row dim" style="--c: var(--chrome-c)"><b>FIRST</b><span>Nothing on the calendar' + (de.allDay.length ? " · all day: " + de.allDay.map(function (e) { return esc(e.title); }).join(", ") : "") + "</span></div>";
+      rows += rbLine({ attrs: 'data-id="' + esc(t[0].id) + '"', label: "FIRST", fact: esc(t[0].title) + " at " + hm(t[0]._s), sub: t.length + (t.length === 1 ? " event" : " events") + " · done by " + hm(last) + (allDay ? " · " + allDay : "") });
+    } else rows += rbLine({ label: "FIRST", fact: "Nothing on the calendar", sub: allDay, dim: true });
     var j = wxData();
     if (j) {
       var k = ymd(tm), di = j.daily.time.indexOf(k), noon = wxHours(j).filter(function (x) { return x.day === k && x.hr === 12; })[0], rain = di > -1 ? j.daily.precipitation_probability_max[di] : null;
-      if (di > -1) rows += rbRow("", 'data-act="atmo" aria-label="Tomorrow\'s weather. Opens ATMOSPHERICS"', "WEATHER", (noon ? wxText(noon.code).charAt(0) + wxText(noon.code).slice(1).toLowerCase() + " · " : "") + "high " + Math.round(j.daily.temperature_2m_max[di]) + "°F, low " + Math.round(j.daily.temperature_2m_min[di]) + "°F" + (rain != null && rain >= 30 ? " · rain " + rain + "%" : ""), "chrome-c", false);
+      if (di > -1) rows += rbLine({ attrs: 'data-act="atmo" aria-label="Tomorrow\'s weather. Opens ATMOSPHERICS"', label: "WEATHER", fact: noon ? rbCap(wxText(noon.code)) : "High " + Math.round(j.daily.temperature_2m_max[di]) + "°F",
+        sub: "High " + Math.round(j.daily.temperature_2m_max[di]) + "°F, low " + Math.round(j.daily.temperature_2m_min[di]) + "°F" + (rain != null && rain >= 30 ? " · rain " + rain + "%" : "") });
     }
-    var fr = frost(now);
-    if (fr && fr.low > 32 && fr.low <= 36) rows += '<div class="rb-env">' + frostRow(now) + "</div>";   /* at 32°F and under it's in the Condition */
+    var fb = frostBits(now);
+    if (fb && fb.lvl === "warn") rows += rbBits(fb);   /* at 32°F and under it's in the Condition */
     rows += rbKeyDate(ymd(now));
     return phead("TOMORROW", SK_DOWL[tm.getDay()].toUpperCase() + " " + p2(tm.getDate()) + " " + MON[tm.getMonth()]) + '<div class="rb-rows">' + rows + "</div>" +
       (canPlan() ? '<div class="btnrow"><button type="button" class="btn plan" data-act="plan" data-day="' + ymd(tm) + '">PICK TOMORROW\'S ORDERS</button></div>' : "");
@@ -3475,6 +3538,9 @@
     if (d.clashack) { clashAck(d.clashack); return true; }
     if (d.rbmove) { rbMove(d.rbmove); return true; }
     if (d.rbgo === "log") { go("log"); return true; }
+    if (d.rbhab) { rbHabOpen = !rbHabOpen; render(true); var hr = document.querySelector(".rb-habrow"); if (hr) hr.focus(); return true; }
+    if (d.rball) { rbAll = d.rball === "1"; render(true); return true; }
+    if (d.more === "env" && state.screen === "bridge") { rbWxOpen(); return true; }
     return false;
   }
   function rbMove(id) {
@@ -15725,17 +15791,22 @@
   function arbGo(view, zid) { if (state.screen !== "arboretum") go("arboretum"); arb.show(view, zid); render(false); $("content").scrollTop = 0; }   /* COMPUTER: go() alone would send a second tap to the map */
 
   /* TONIGHT, on TODAY and the Bridge: what's planned, and from 4 PM, what it was */
-  function mealLine() {
-    if (!state.conn || !canMeals()) return "";
+  function mlTonight() {   /* the facts behind TONIGHT: the Bridge draws them as a row (2.112), TODAY as its line */
+    if (!state.conn || !canMeals()) return null;
     loadMeals(false);
-    if (!ml.data) return "";
+    if (!ml.data) return null;
     var t = mlToday(), dn = mlDinner(t), eve = mlEvening(), tm = mlDinner(ymd(addDays(new Date(), 1))), r = dn && dn.kind === "meal" ? mlRot(dn.meal) : null, G = mlGroceries();
     var sub = dn ? (dn.status === "eaten" ? "Recorded" : "Planned" + (r && r.since ? " · last made " + mlAgo(r.since) : "")) : eve ? "What was dinner?" : "Nothing planned yet";
-    var acts = eve && (!dn || dn.status === "planned")
+    var ask = eve && (!dn || dn.status === "planned");
+    var acts = ask
       ? (dn && dn.kind === "meal" ? '<button type="button" class="chip sm" data-mlnow="had" style="--c: var(--ok)">✓ HAD IT</button>' : "") + '<button type="button" class="chip sm" data-mlnow="leftovers">LEFTOVERS</button><button type="button" class="chip sm" data-mlnow="out">EATING OUT</button><button type="button" class="chip sm" data-mlnow="else">SOMETHING ELSE</button>'
       : dn && dn.status === "eaten" ? '<button type="button" class="chip sm" data-mlnow="undo">UNDO</button>' : '<button type="button" class="chip sm" data-mlnow="open">' + (dn ? "MEALS" : "PLAN") + "</button>";
-    return '<div class="ml-line" id="mlLine"><span class="ml-lt"><small>TONIGHT · DINNER</small><b>' + esc(dn ? mlDName(dn) : eve ? "Not recorded" : "Nothing planned") + "</b><small>" + esc(sub) +
-      (tm ? " · tomorrow: " + esc(mlDName(tm)) : "") + (G.left ? " · " + G.left + " to buy" : "") + '</small></span><span class="btnrow">' + acts + "</span></div>";
+    var buy = G.left ? " · " + G.left + " to buy" : "";
+    return { name: dn ? mlDName(dn) : eve ? "Not recorded" : "Nothing planned", sub: sub + (tm ? " · tomorrow: " + mlDName(tm) : "") + buy, brief: sub.split(" · ")[0] + buy, acts: acts, ask: ask, done: !!(dn && dn.status === "eaten") };   /* brief: the Bridge's shorter second line */
+  }
+  function mealLine() {
+    var m = mlTonight();
+    return m ? '<div class="ml-line" id="mlLine"><span class="ml-lt"><small>TONIGHT · DINNER</small><b>' + esc(m.name) + "</b><small>" + esc(m.sub) + '</small></span><span class="btnrow">' + m.acts + "</span></div>" : "";
   }
   function mealsSection() {   /* SYSTEMS */
     var html = "<section>" + phead("MEALS", canMeals() ? (ml.err ? "PROBLEM" : "NOTION") : "SETUP");
@@ -17037,14 +17108,16 @@
   }
 
   /* ---- beyond the station: the Bridge, Condition, SYSTEMS and ASK ---- */
-  function skEnvRow() {   /* the Bridge's weather panel: last night and readiness, on the iPad only (no AI) */
-    if (!canSickbay() || !skDays().length) return "";
+  function skEnvBits() {   /* the Bridge's weather sheet, and SHIP'S STATUS when readiness is down: last night and readiness, on the iPad only (no AI) */
+    if (!canSickbay() || !skDays().length) return null;
     var r = skReady(), sl = skLatest("sleep");
-    if (!r && !sl) return "";
-    return '<div class="ov-envrow"><span class="k">RECOVERY · SICKBAY</span><span class="tx"><b>' + (sl ? "Slept " + skHM(sl.v * 60) : "Sleep not in yet") + '</b><small class="ov-extra">' +
-      (r && r.why ? esc(r.why.join(", ")) : r && r.learning !== undefined ? "Learning your normal (" + r.learning + " of 7 days)" : "") + "</small></span>" +
-      (r && r.score !== undefined ? '<span class="pill ' + (r.lvl === "ok" ? "ok" : r.lvl === "warn" ? "warn" : "") + '">' + r.score + " · " + r.word.replace(/^[^A-Z]+/, "") + "</span>" : "") + "</div>";
+    if (!r && !sl) return null;
+    var word = r && r.word ? r.word.replace(/^[^A-Z]+/, "") : "";
+    return { k: "rb-rec", label: "RECOVERY", fact: sl ? "Slept " + skHM(sl.v * 60) : "Sleep not in yet",
+      sub: (r && r.score !== undefined ? "Readiness " + r.score + (r.why && r.why.length ? " · " : "") : "") + (r && r.why ? r.why.join(", ") : r && r.learning !== undefined ? "Learning your normal (" + r.learning + " of 7 days)" : ""),
+      chip: word ? "RECOVERY " + word : "", lvl: !r ? "nt" : r.lvl === "ok" ? "ok" : r.lvl === "warn" ? "warn" : "nt" };   /* B3: the chip says it in words */
   }
+  function skEnvRow() { return rbBits(skEnvBits(), 'data-skgo="" aria-label="Recovery. Opens SICKBAY"'); }
   function skConditions(now) {   /* `health: true` keeps them out of ASK unless SICKBAY is shared */
     if (!canSickbay() || !sk.data || !skDays().length) return [];
     var out = [], last = skLastSync();
@@ -20218,7 +20291,7 @@
   $("content").addEventListener("focusout", function (e) { if (e.target.id === "logIntent" && state.screen === "bridge" && state.rbWatch === "morning") setTimeout(function () { if (state.screen === "bridge") render(true); }, 400); });
   $("detailScrim").addEventListener("click", function (e) {
     var b = e.target.closest("button");
-    if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b))) return;
+    if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b) || rbSheetClick(b))) return;
     if (b && b.dataset.spin) { summaryPress(b.dataset.spin); return; }
     if (b && b.dataset.act === "sumplain") { lsum = null; closeDetail(); writeSummary(); return; }
     if (b && b.dataset.qretry) { closeDetail(); retryCapture(b.dataset.qretry); return; }

@@ -70,6 +70,30 @@ const strip = async (p, want) => {
     assert.deepStrictEqual(bank, BANK.filter(l => bank.includes(l)), tag + 'the bank, in its order: ' + bank.join());
     assert.ok(bank.includes('TAROT'), tag + bank.join());
     assert.deepStrictEqual(await reachIns(p, 'bridge'), [], tag + 'no rule from elsewhere reaches into the Bridge');
+    // 2.112 (B6): the bank is a strip of its own across the screen, not inside SHIP'S STATUS
+    assert.strictEqual(await p.locator('.rb-status .rb-bank').count(), 0, tag + 'the bank left SHIP\'S STATUS');
+    assert.strictEqual(await p.locator('.rb > .rb-bank').count(), 1, tag + 'the bank, a strip under the columns');
+    const bw = await p.$eval('.rb > .rb-bank', e => [Math.round(e.getBoundingClientRect().width), Math.round(document.querySelector('.rb').getBoundingClientRect().width)]);
+    assert.ok(bw[0] === bw[1], tag + 'full width: ' + bw);
+    // B5: five rows at most in SHIP'S STATUS
+    assert.ok(await p.locator('.rb-status .rb-rows > .rb-row').count() <= 5, tag + 'five rows at most');
+    // B3: every chip says its state in words
+    for (const c of await p.$$eval('.rb .rb-chip', l => l.map(x => x.textContent))) assert.ok(/^[A-Z0-9 ]{2,}$/.test(c) && /[A-Z]{2}/.test(c), tag + 'a chip in words: ' + c);
+    // C: the type ramp, five sizes: Antonio 40, 16, 13; Barlow 17, 15
+    const ramp = await p.evaluate(() => {
+      const seen = {}, w = document.createTreeWalker(document.querySelector('.rb'), NodeFilter.SHOW_TEXT);
+      for (let nd; (nd = w.nextNode());) {
+        const el = nd.parentElement; if (!nd.textContent.trim() || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+        const s = getComputedStyle(el), k = (/Antonio/.test(s.fontFamily) ? 'A' : 'B') + parseFloat(s.fontSize);
+        if (!/clip-path|inset/.test(s.clipPath) || s.clipPath === 'none') (seen[k] = seen[k] || []).push(el.className || el.tagName);
+      }
+      return seen;
+    });
+    assert.deepStrictEqual(Object.keys(ramp).filter(k => ['A40', 'A16', 'A13', 'B17', 'B15'].indexOf(k) < 0).map(k => k + ' ' + ramp[k].slice(0, 3)), [], tag + 'five type sizes on the Bridge');
+    // D: PLAN DAY leaves the header on the Bridge; CAPTURE is the one filled button
+    assert.ok(!(await p.isVisible('#planBtn')), tag + 'no PLAN DAY in the header');
+    const hb = await p.$$eval('.actions .btn', l => l.filter(x => x.getClientRects().length).map(x => [x.id, getComputedStyle(x).backgroundColor]));
+    assert.deepStrictEqual(hb.filter(x => x[1] !== 'rgba(0, 0, 0, 0)').map(x => x[0]), ['capBtn'], tag + 'one filled header button: ' + JSON.stringify(hb));
   };
 
   // ---- MORNING
@@ -83,10 +107,17 @@ const strip = async (p, want) => {
   assert.strictEqual(await p.locator('.rb-set #logIntent').count(), 1, tag + 'the intent is a step');
   assert.strictEqual(await p.locator('.rb-mission, [data-panel="prio"]').count(), 0, tag + 'the bar and ORDERS wait for the day watch');
   assert.strictEqual(await p.locator('.rb-brief').count(), 0, tag + 'no BRIEFING button in the morning: it is a step');
-  assert.ok(await p.$('.rb-status [data-panel="habits"] .hb-chip') && await p.$('.rb-status .ml-line') && await p.$('.rb-status .rb-row:has-text("WEATHER")'), tag + 'habits, tonight and the weather in SHIP\'S STATUS');
-  assert.ok(/^INBOX · 4 /.test(await txt(p, '.rb-status .rb-inbox')), tag + 'the inbox, with notes to sort');
+  assert.ok(await p.$('.rb-status .rb-habrow') && await p.$('.rb-status .rb-meal[data-mlnow="open"]') && await p.$('.rb-status .rb-row:has-text("WEATHER")'), tag + 'habits, tonight and the weather in SHIP\'S STATUS');
+  // B1: HABITS is one row, folded: what's open and a count; a tap opens the chips, another folds them
+  assert.ok(/^HABITS \d open today .* \d OF 4 DONE$/.test(await txt(p, '.rb-habrow')), tag + await txt(p, '.rb-habrow'));
+  assert.strictEqual(await p.locator('.rb-status .hb-chip').count(), 0, tag + 'habits folded');
+  await p.click('.rb-habrow');
+  await p.waitForSelector('.rb-status [data-panel="habits"] .hb-chip');
+  assert.strictEqual(await p.getAttribute('.rb-habrow', 'aria-expanded'), 'true');
+  await p.click('.rb-habrow'); await until(async () => (await p.locator('.rb-status .hb-chip').count()) === 0, 3000, 'habits folded again');
+  assert.ok(/^INBOX 4 notes to sort/.test(await txt(p, '.rb-status .rb-inbox')), tag + 'the inbox, with notes to sort');
   // 2.111.1: INBOX is a row like WEATHER, not the old INBOX line's grey 15 px (one class borrowed its style)
-  const inb = await p.$eval('.rb-status .rb-inbox', e => { const sp = e.querySelector(':scope > span'), s = getComputedStyle(sp), w = document.querySelector('.rb-status .rb-row:not(.rb-inbox) > span');
+  const inb = await p.$eval('.rb-status .rb-inbox', e => { const sp = e.querySelector('.rb-tx'), s = getComputedStyle(sp), w = document.querySelector('.rb-status .rb-row:not(.rb-inbox) .rb-tx');
     return { size: s.fontSize, color: s.color, row: getComputedStyle(e).color, wrap: s.whiteSpace, left: sp.getBoundingClientRect().left, wleft: w.getBoundingClientRect().left }; });
   assert.ok(inb.size === '17px' && inb.color === inb.row && inb.wrap === 'normal' && inb.left === inb.wleft, tag + 'INBOX reads like the rows beside it: ' + JSON.stringify(inb));
   assert.strictEqual(await p.locator('.rb-cols > .rb-set').evaluate(e => e.nextElementSibling.classList.contains('rb-status')), true, tag + 'SET THE DAY beside SHIP\'S STATUS');
@@ -127,6 +158,7 @@ const strip = async (p, want) => {
   assert.deepStrictEqual(cols.map(c => c.h2), ['ORDERS OF THE DAY', "SHIP'S STATUS"], tag + 'the columns');
   assert.ok(cols[0].y === cols[1].y && cols[0].x < cols[1].x, tag + 'side by side: ' + JSON.stringify(cols));
   assert.ok(await p.$('[data-panel="prio"] .prio'), tag + 'this morning\'s pick in ORDERS');
+  await p.setViewportSize({ width: 1180, height: 1500 }); await settled(p, 300); await p.screenshot({ path: D + 'bridge-day-all.png' }); await p.setViewportSize({ width: 1180, height: 820 }); await settled(p, 300);
   await frames(p, tag); await fits(p, '.rb', tag);
   // a redraw leaves the page where it was (2.62.1)
   const pos = () => p.evaluate(() => ({ y: Math.round(scrollY), c: document.getElementById('content').scrollTop }));
@@ -147,11 +179,11 @@ const strip = async (p, want) => {
   const sd = await txt(p, '.rb-sd .phead'), tm = await txt(p, '.rb-tm .phead');
   assert.ok(/^STAND DOWN (\d+ TO SECURE|SECURED)$/.test(sd), sd);
   assert.ok(/^TOMORROW [A-Z]+DAY \d\d [A-Z]{3}$/.test(tm), tm);
-  const keys = await p.$$eval('.rb-sd .rb-k', l => l.map(x => x.textContent));
+  const keys = await p.$$eval('.rb-sd .rb-row > b', l => l.map(x => x.textContent));
   assert.ok(keys[0] === 'ORDERS' && keys.includes('HABITS') && keys.includes('LOG'), tag + keys.join());
-  assert.ok(await p.$('.rb-sd .ml-line [data-mlnow="had"]'), tag + 'the dinner question');
-  assert.strictEqual(await p.locator('[data-panel="habits"]').count(), 1, tag + 'habits once, in STAND DOWN');
-  assert.strictEqual(await p.locator('.ml-line').count(), 1, tag + 'dinner once');
+  assert.ok(await p.$('.rb-sd .rb-meal [data-mlnow="had"]'), tag + 'the dinner question');
+  assert.strictEqual(await p.locator('.rb-habrow').count(), 1, tag + 'habits once, in STAND DOWN');
+  assert.strictEqual(await p.locator('.rb-meal').count(), 1, tag + 'dinner once');
   assert.strictEqual(await p.getAttribute('.rb-tm [data-act="plan"]', 'data-day'), TOMORROW, tag + 'PICK TOMORROW\'S ORDERS plans tomorrow');
   const ev = await p.$$eval('.rb-cols > *', cs => cs.map(c => { const r = c.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), c: c.className }; }));
   assert.ok(/rb-sd/.test(ev[0].c) && /rb-stack/.test(ev[1].c) && ev[0].y === ev[1].y && ev[0].x < ev[1].x, tag + 'STAND DOWN beside TOMORROW: ' + JSON.stringify(ev));
@@ -159,7 +191,7 @@ const strip = async (p, want) => {
   await frames(p, tag); await fits(p, '.rb-cols', tag);
   await p.screenshot({ path: D + 'bridge-evening.png' });
   // MOVE TO TOMORROW: off today's orders, onto tomorrow's in Notion
-  const mv = await p.getAttribute('.rb-sd [data-rbmove] >> nth=0', 'data-rbmove'), title = await txt(p, '.rb-left:has([data-rbmove="' + mv + '"]) > span');
+  const mv = await p.getAttribute('.rb-sd [data-rbmove] >> nth=0', 'data-rbmove'), title = await txt(p, '.rb-left:has([data-rbmove="' + mv + '"]) > span:first-child');
   moved.push(mv);
   await p.click('[data-rbmove="' + mv + '"]');
   await until(async () => (await txt(p, '#toast')) === "Moved to tomorrow's orders.", 8000, 'the toast');

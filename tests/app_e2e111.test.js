@@ -16,6 +16,9 @@ async function open(b, missing) {
   const got = [];
   await ctx.route('**/sound/lounge/**', r => { got.push(r.request().url().split('/').pop()); return missing ? r.fulfill({ status: 404, body: '' }) : r.continue(); });
   await ctx.addInitScript(() => {
+    // a seeded Math.random: the lounge picks each beep's take at random, and unseeded about 1 run in 25 drew only two of
+    // the five takes in six beeps (15 Dec), failing "several takes" by chance alone
+    let sd = 20261215; Math.random = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__osc = []; const os = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function () { window.__osc.push(this.frequency.value); return os.apply(this, arguments); };
     window.__beds = []; window.__blips = []; const ids = new Map();

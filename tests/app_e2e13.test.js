@@ -88,22 +88,25 @@ function weather() {
 
   const due = await p.locator('.ov-due b').allTextContents();
   console.log('due not picked:', due.join(' | '));
-  assert.deepStrictEqual(due.slice(0, 3), ['Book furnace service', 'Order spring bulbs', 'Sugar syrup for Hive 2']);
+  assert.deepStrictEqual(due, ['Book furnace service', 'Order spring bulbs'], 'two, the rest in Plan Day (2.112)');
 
   const kd = (await p.locator('.ov-kd').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
   console.log('key dates:', kd.join(' | '));
-  assert.deepStrictEqual(kd, ['KEY DATE Garlic planting window · 19 days left'], 'COMMS: the next key date, a running window in days left');
+  assert.deepStrictEqual(kd, ['KEY DATE Garlic planting window 19 days left'], 'COMMS: the next key date, a running window in days left');
 
-  await p.click('[data-more="env"]'); await p.waitForTimeout(150);
-  assert.strictEqual(await p.getAttribute('[data-more="env"]', 'aria-expanded'), 'true');
+  // 2.112 (B4): the weather row opens a sheet over the screen, and it is never kept open
+  await p.click('[data-more="env"]'); await p.waitForSelector('#detailScrim:not([hidden]) .rb-wxsheet .rb-wxd');
   await p.reload(); await p.waitForTimeout(1500);
-  assert.strictEqual(await p.getAttribute('[data-more="env"]', 'aria-expanded'), 'true', 'the weather\'s details stay open');
-  const env = (await p.innerText('.ov-pnl:has(.ov-env)')).replace(/\s+/g, ' ');
+  assert.ok(await p.isHidden('#detailScrim'), 'the weather sheet is not kept open across a reload');
+  await p.click('[data-more="env"]'); await p.waitForSelector('#detailScrim:not([hidden]) .rb-wxd');
+  await p.waitForTimeout(500); await p.screenshot({ path: D + 'bridge-wxsheet.png' });
+  const env = (await p.innerText('.rb-wxd')).replace(/\s+/g, ' ');
   console.log('env:', env);
   assert.ok(wxUrl.includes('latitude=44.98') && wxUrl.includes('longitude=-93.27') && wxUrl.includes('temperature_unit=fahrenheit'));
-  assert.ok(env.includes('45°F') && env.includes('PARTLY CLOUDY') && env.includes('SUNRISE 07:12'));
+  assert.ok(env.includes('45°F') && env.includes('Partly cloudy') && env.includes('SUNRISE 07:12'), env);
   assert.ok(env.includes('Best window 12:00 to 17:00') && env.includes('64°F, light wind') && env.includes('GO'));
   assert.ok(env.includes('Low 31°F') && env.includes('FROST'));
+  await p.click('#detailClose'); await p.waitForSelector('#detailScrim', { state: 'hidden' });
 
   await p.screenshot({ path: D + 'bridge-ipad.png', fullPage: true });
   // ---- 2.88: BALANCE is gone entirely: no targets in Systems, no Balance row, no task-count read, its old copies cleared
@@ -116,7 +119,8 @@ function weather() {
   // no emoji anywhere in the interface (Notion labels are shown as plain text; ✓ and ✕ are text marks)
   const emojiIn = () => p.evaluate(() => (document.body.innerText.match(/[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{2600}-\u{2712}\u{2714}\u{2716}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu) || []).join(''));
   assert.strictEqual(await emojiIn(), '', 'bridge shows no emoji');
-  await p.click('#planBtn'); await p.waitForTimeout(600);
+  assert.ok(await p.isHidden('#planBtn'), 'no PLAN DAY in the header on the Bridge (2.112): ORDERS offers it');
+  await p.click('.rb [data-act="plan"] >> nth=0'); await p.waitForTimeout(600);
   assert.strictEqual(await emojiIn(), '', 'plan day shows no emoji');
   await p.click('#planCancel');
   await p.click('[data-screen="dates"].nav'); await p.waitForTimeout(400);

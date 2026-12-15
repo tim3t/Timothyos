@@ -2,6 +2,22 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.112.0 · 2026-12-15
+- **The Bridge reads at a glance** (packages B, C and D of the readability diagnostic, as in the mockup you approved).
+  - **One row design in SHIP'S STATUS:** each row is a label on the left, the fact, a grey line under it that wraps, a chip on the right that says its state in words (green all right, amber take care, red act now, grey a count), and **›** when a tap opens something. Colour now carries state only; the label blocks take the frame's colour.
+  - **Five rows at most.** Any more wait behind **+N MORE** in the frame's title bar, and a row with an amber or red chip is never the one held back.
+  - **HABITS is one row:** what's still open today and "N OF 4 DONE". Tap it for the habit chips, tap again to fold them.
+  - **The weather opens a sheet** over the screen: the temperature, wind, rain, sunrise, sunset, the hives, recovery, frost and **THE SEASON SO FAR**. **CLOSE**, Escape or a tap outside closes it, and it always starts closed (the old inline details remembered being open).
+  - **The bank is a strip across the screen** under the columns: outlined when quiet, filled with colour when lit.
+  - **Five type sizes on the Bridge:** Antonio 40 (the date and the big number), 16 (frame titles and buttons) and 13 (labels, chips, ticks); Barlow 17 (what you read) and 15 (the grey line). Facts like "45°F partly cloudy" are no longer in capitals.
+  - **The header on the Bridge:** PLAN DAY leaves it (ORDERS, SET THE DAY and TOMORROW each offer it); COMPUTER and ASK are outlined, so CAPTURE is the one filled button. Other screens keep PLAN DAY.
+  - **What needs you:** each item is one tap with **›**; ACKNOWLEDGE stays its own button.
+  - **The ribbon** names a block on up to two lines when the name fits, and leaves it blank rather than cut it short (tap the block for its event).
+  - **STAND DOWN and TOMORROW** use the same rows: ORDERS with DONE and MOVE TO TOMORROW, TONIGHT with the dinner question, HABITS folded, LOG with OPEN LOG.
+  - **ORDERS** lists the first two unpicked tasks that are due or overdue (the rest in Plan Day), so the day still fits one screen with the bank strip.
+- **Tests:** the Bridge's test walks every word on the screen in all three watches and fails on any size outside the five; it also checks the five-row cap, chips in words, the bank outside SHIP'S STATUS and one filled header button. The Lounge's sound test now uses a seeded random draw: it had failed about 1 run in 25 when six beeps happened to use only two of the five takes.
+- **Records:** decision D101. The app-wide type pass (too many fonts on the other stations) is parked in the backlog, as you asked to start with the Bridge.
+
 ## 2.111.1 · 2026-12-15
 - **SHIP'S STATUS reads cleanly** (package A of the Bridge readability diagnostic). The **SCIENCE** button had borrowed an old style: its label was the colour of its background, its headline grey on colour, and it stretched across the column (leaving BRIEFING on a row of its own). It is now dark text on the department's colour, at its own width. The **INBOX** row had borrowed another: small grey text on one line. It now reads like WEATHER and KEY DATE beside it. The quiet buttons' labels are no longer drawn heavier than every other label.
 

@@ -29,7 +29,7 @@ Farm weather with memory (2.102, D92; Timothy's mockup and postulates A1 to A6, 
 
 - **APIARY:** `atm.apiaryLine()` in the yard's top line (FLYING HOURS n THIS WEEK · N SEASON); `atm.hiveLine(day)` after each hive's "Checked …" (flying hours since). Empty until the season is in.
 - **ARBORETUM:** `atm.glance()` at the top of QUICK GLANCE (a button, `data-act="atmo"`, to ATMOSPHERICS). Classguard: APIARY and ARBORETUM list `atm-` under `borrows`.
-- **The Bridge:** FROST WATCH says HARD FREEZE at 28°F and under (from the Bridge's own weather), and its details (folded) link THE SEASON SO FAR (`.ov-link`, `data-act="atmo"`). Nothing else: the Bridge stays today.
+- **The Bridge:** the FROST row says HARD FREEZE at 28°F and under (from the Bridge's own weather), and the weather sheet (2.112) links THE SEASON SO FAR (its foot, `data-act="atmo"`, routed by `rbSheetClick`). Nothing else: the Bridge stays today.
 
 ## Test
 

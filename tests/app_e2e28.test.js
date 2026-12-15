@@ -28,7 +28,7 @@ const picked = p => p.$$eval('#planSheet .cand[aria-pressed="true"] b', bs => bs
   await p.reload(); await p.waitForTimeout(500);
 
   // ---- Plan Day opens on yesterday's list straight away, marked UPDATING, today's pick from Focus Date
-  await p.click('#planBtn'); await p.waitForTimeout(300);
+  await p.click('.rb [data-act="plan"][data-day="2026-10-06"] >> nth=0');   // 2.112: the Bridge's own PLAN DAY (the header's left it) await p.waitForTimeout(300);
   const head = await txt(p, '#planSheet .sbar');
   console.log('at once:', head, '|', await picked(p));
   assert.ok(head.includes('· UPDATING'), 'provisional');
@@ -54,7 +54,7 @@ const picked = p => p.$$eval('#planSheet .cand[aria-pressed="true"] b', bs => bs
   await p.evaluate(() => { const t = JSON.parse(localStorage.getItem('tos.tasks.v1')); delete t['2026-10-06']; localStorage.setItem('tos.tasks.v1', JSON.stringify(t)); });
   await p.evaluate(c => localStorage.setItem('tos.tasks.v1', JSON.stringify(c)), cached);
   await p.reload(); await p.waitForTimeout(500);
-  await p.click('#planBtn'); await p.waitForTimeout(300);
+  await p.click('.rb [data-act="plan"][data-day="2026-10-06"] >> nth=0');   // 2.112: the Bridge's own PLAN DAY (the header's left it) await p.waitForTimeout(300);
   assert.ok((await txt(p, '#planSheet .sbar')).includes('UPDATING'));
   await p.click('#planSheet .cand:has-text("Sugar syrup for Hive 2")');
   await p.waitForFunction(() => !document.getElementById('planCount').textContent.includes('UPDATING'), null, { timeout: 15000 });
@@ -69,7 +69,7 @@ const picked = p => p.$$eval('#planSheet .cand[aria-pressed="true"] b', bs => bs
   const later = {}; ['2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10'].forEach(d => { later[d] = Object.assign({}, cached['2026-10-05'], { fetched: Date.parse('2026-10-05T22:00:00-05:00') }); });
   await p.evaluate(c => localStorage.setItem('tos.tasks.v1', JSON.stringify(c)), Object.assign({}, cached, later));
   await p.reload(); await p.waitForTimeout(2500);
-  await p.click('#planBtn');
+  await p.click('.rb [data-act="plan"][data-day="2026-10-06"] >> nth=0');   // 2.112: the Bridge's own PLAN DAY (the header's left it)
   await p.waitForFunction(() => document.getElementById('planCount').textContent.includes('OF 3 PICKED') && !document.getElementById('planCount').textContent.includes('UPDATING'), null, { timeout: 8000 });
   const reqs = () => p.evaluate(() => JSON.parse(localStorage.getItem('tos.netlog.v1') || '[]').filter(n => /tasks/.test(n.a)).length);
   const r0 = await reqs(); await p.waitForTimeout(12000); const r1 = await reqs();

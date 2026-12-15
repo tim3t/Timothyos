@@ -31,7 +31,7 @@ const lastPost = async act => (await mode('')).posts.filter(x => x[0] === act).p
 
   // ---- TONIGHT, 18:30: nothing recorded yet
   let line = await txt(p, '#mlLine');
-  assert.ok(line.startsWith('TONIGHT · DINNER Not recorded What was dinner?') && line.includes('tomorrow: Sample fish') && line.includes('LEFTOVERS EATING OUT SOMETHING ELSE'), line);
+  assert.ok(line.startsWith('TONIGHT Not recorded What was dinner?') && line.includes('LEFTOVERS EATING OUT SOMETHING ELSE'), line);   /* 2.112: a STAND DOWN row, its second line short */
   await p.click('#mlLine [data-mlnow="leftovers"]');
   assert.deepStrictEqual((await until(() => lastPost('dinnerset')))[1], { date: TODAY, status: 'eaten', kind: 'leftovers', meal: null });
   line = await txt(p, '#mlLine');
@@ -41,6 +41,7 @@ const lastPost = async act => (await mode('')).posts.filter(x => x[0] === act).p
   assert.ok((await txt(p, '#mlLine')).includes('Not recorded'));
   // the same line on TODAY
   await p.click('[data-screen="today"].nav'); await p.waitForSelector('#mlLine');
+  assert.ok((await txt(p, '#mlLine')).includes('tomorrow: Sample fish'), 'TODAY keeps the long line');
   // SOMETHING ELSE: MEALS, tonight chosen; a card records it
   await p.click('#mlLine [data-mlnow="else"]'); await p.waitForSelector('.ml-days');
   assert.strictEqual(await p.getAttribute('.ml-days .ml-day.sel', 'data-mlday'), TODAY);

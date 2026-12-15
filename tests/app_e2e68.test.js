@@ -19,7 +19,7 @@ const hits = (p, id) => p.evaluate(idv => { const el = document.getElementById(i
   const posts = []; p.on('request', r => { if (r.method() === 'POST') posts.push(JSON.parse(r.postData() || '{}').action); });
   await p.goto('http://localhost:8080/');
   await p.evaluate(([k, u]) => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.start.v1', JSON.stringify('bridge')); }, [K, U]);
-  await p.reload(); await p.waitForSelector('#planBtn'); await settled(p, 2500);
+  await p.reload(); await p.waitForSelector('#planBtn', { state: 'attached' }); await settled(p, 2500);
 
   // ---- a short screen (2.110: the three watches fit a full portrait iPad, so 820 tall, as with the keyboard up): the page scrolls
   const tall = await p.evaluate(() => document.scrollingElement.scrollHeight - innerHeight);

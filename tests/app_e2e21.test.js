@@ -43,13 +43,10 @@ const has = (p, sel, cls) => p.evaluate(([s, c]) => { const el = document.queryS
   await p.evaluate(() => window.dispatchEvent(new Event('online'))); await p.waitForTimeout(800);
   assert.ok(!(await has(p, '#content', 'enter')) && !(await has(p, '#content', 'grow-in')), 'a background sync re-renders without animating');
 
-  // + details ease open and the + turns
+  // the weather row opens its sheet over the screen (2.112), and Escape closes it
   await p.click('.elbow'); await p.waitForTimeout(800);
-  await p.click('[data-more="env"]');
-  assert.ok(await has(p, '[data-more="env"]', 'turn') && await has(p, '[data-panel="env"]', 'opening'));
-  assert.strictEqual(await p.getAttribute('[data-more="env"]', 'aria-expanded'), 'true');
-  await p.waitForTimeout(400);
-  assert.strictEqual(await p.evaluate(() => document.querySelector('[data-panel="env"]').style.height), '', 'height released after easing');
+  await p.click('[data-more="env"]'); await p.waitForSelector('#detailScrim:not([hidden]) .rb-wxsheet');
+  await p.keyboard.press('Escape'); await p.waitForSelector('#detailScrim', { state: 'hidden' });
 
   // sheets slide away before hiding
   await p.click('#capBtn'); await p.waitForTimeout(300);

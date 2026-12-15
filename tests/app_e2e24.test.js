@@ -116,6 +116,7 @@ const navs = p => p.$$eval('#pins .nav', bs => bs.map(x => x.textContent.trim())
   await p.click('[data-hgoal="3"]');
   // the Bridge strip: the same day, one tap each
   await p.click('.elbow'); await p.waitForTimeout(800);
+  await p.click('.rb-habrow'); await p.waitForSelector('[data-panel="habits"] .hb-chip');   // 2.112: one row, folded; a tap opens the chips
   const strip = await txt(p, '[data-panel="habits"]');
   console.log('strip:', strip);
   assert.ok(strip.includes('MEDITATED') && strip.includes('WATER 2 L / 3 L') && strip.includes('DID NOT SWIPE'), strip);

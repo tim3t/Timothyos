@@ -340,17 +340,22 @@
   function arbGo(view, zid) { if (state.screen !== "arboretum") go("arboretum"); arb.show(view, zid); render(false); $("content").scrollTop = 0; }   /* COMPUTER: go() alone would send a second tap to the map */
 
   /* TONIGHT, on TODAY and the Bridge: what's planned, and from 4 PM, what it was */
-  function mealLine() {
-    if (!state.conn || !canMeals()) return "";
+  function mlTonight() {   /* the facts behind TONIGHT: the Bridge draws them as a row (2.112), TODAY as its line */
+    if (!state.conn || !canMeals()) return null;
     loadMeals(false);
-    if (!ml.data) return "";
+    if (!ml.data) return null;
     var t = mlToday(), dn = mlDinner(t), eve = mlEvening(), tm = mlDinner(ymd(addDays(new Date(), 1))), r = dn && dn.kind === "meal" ? mlRot(dn.meal) : null, G = mlGroceries();
     var sub = dn ? (dn.status === "eaten" ? "Recorded" : "Planned" + (r && r.since ? " · last made " + mlAgo(r.since) : "")) : eve ? "What was dinner?" : "Nothing planned yet";
-    var acts = eve && (!dn || dn.status === "planned")
+    var ask = eve && (!dn || dn.status === "planned");
+    var acts = ask
       ? (dn && dn.kind === "meal" ? '<button type="button" class="chip sm" data-mlnow="had" style="--c: var(--ok)">✓ HAD IT</button>' : "") + '<button type="button" class="chip sm" data-mlnow="leftovers">LEFTOVERS</button><button type="button" class="chip sm" data-mlnow="out">EATING OUT</button><button type="button" class="chip sm" data-mlnow="else">SOMETHING ELSE</button>'
       : dn && dn.status === "eaten" ? '<button type="button" class="chip sm" data-mlnow="undo">UNDO</button>' : '<button type="button" class="chip sm" data-mlnow="open">' + (dn ? "MEALS" : "PLAN") + "</button>";
-    return '<div class="ml-line" id="mlLine"><span class="ml-lt"><small>TONIGHT · DINNER</small><b>' + esc(dn ? mlDName(dn) : eve ? "Not recorded" : "Nothing planned") + "</b><small>" + esc(sub) +
-      (tm ? " · tomorrow: " + esc(mlDName(tm)) : "") + (G.left ? " · " + G.left + " to buy" : "") + '</small></span><span class="btnrow">' + acts + "</span></div>";
+    var buy = G.left ? " · " + G.left + " to buy" : "";
+    return { name: dn ? mlDName(dn) : eve ? "Not recorded" : "Nothing planned", sub: sub + (tm ? " · tomorrow: " + mlDName(tm) : "") + buy, brief: sub.split(" · ")[0] + buy, acts: acts, ask: ask, done: !!(dn && dn.status === "eaten") };   /* brief: the Bridge's shorter second line */
+  }
+  function mealLine() {
+    var m = mlTonight();
+    return m ? '<div class="ml-line" id="mlLine"><span class="ml-lt"><small>TONIGHT · DINNER</small><b>' + esc(m.name) + "</b><small>" + esc(m.sub) + '</small></span><span class="btnrow">' + m.acts + "</span></div>" : "";
   }
   function mealsSection() {   /* SYSTEMS */
     var html = "<section>" + phead("MEALS", canMeals() ? (ml.err ? "PROBLEM" : "NOTION") : "SETUP");

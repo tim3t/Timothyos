@@ -317,7 +317,7 @@
   $("content").addEventListener("focusout", function (e) { if (e.target.id === "logIntent" && state.screen === "bridge" && state.rbWatch === "morning") setTimeout(function () { if (state.screen === "bridge") render(true); }, 400); });
   $("detailScrim").addEventListener("click", function (e) {
     var b = e.target.closest("button");
-    if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b))) return;
+    if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b) || rbSheetClick(b))) return;
     if (b && b.dataset.spin) { summaryPress(b.dataset.spin); return; }
     if (b && b.dataset.act === "sumplain") { lsum = null; closeDetail(); writeSummary(); return; }
     if (b && b.dataset.qretry) { closeDetail(); retryCapture(b.dataset.qretry); return; }

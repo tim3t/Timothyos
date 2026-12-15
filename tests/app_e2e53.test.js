@@ -83,9 +83,9 @@ const hits = {};
     const lum = c => { const v = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const cr = (c1, c2) => { const x = lum(c1), y = lum(c2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const bg = getComputedStyle(e).backgroundColor;
-    return { lit: e.classList.contains('lit'), label: cr(getComputedStyle(e.querySelector('b')).color, bg), head: cr(getComputedStyle(e.querySelector('span')).color, bg), w: e.getBoundingClientRect().width, bank: e.parentElement.getBoundingClientRect().width, border: getComputedStyle(e).borderLeftWidth };
+    return { lit: e.classList.contains('lit'), label: cr(getComputedStyle(e.querySelector('b')).color, bg), head: cr(getComputedStyle(e.querySelector('span')).color, bg), w: e.getBoundingClientRect().width, bank: e.parentElement.getBoundingClientRect().width, border: [getComputedStyle(e).borderLeftWidth, getComputedStyle(e).borderTopWidth] };
   });
-  assert.ok(sciLook.lit && sciLook.label >= 4.5 && sciLook.head >= 4.5 && sciLook.w < sciLook.bank && sciLook.border === '0px', 'SCIENCE readable, its own size: ' + JSON.stringify(sciLook));
+  assert.ok(sciLook.lit && sciLook.label >= 4.5 && sciLook.head >= 4.5 && sciLook.w < sciLook.bank && sciLook.border[0] === sciLook.border[1], 'SCIENCE readable, its own size: ' + JSON.stringify(sciLook));
   assert.ok(!/SCIENCE|quake/i.test(await txt(p, '.ov-cond')), 'Condition never counts SCIENCE');
   assert.ok(!hits['air-quality-api.open-meteo.com'] && !hits['api.inaturalist.org'] && !(await stats()).sky, 'away from the station: only the light read');
 

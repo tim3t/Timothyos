@@ -481,18 +481,19 @@ The app opens here (or on Today; **SYSTEMS → BRIDGE → Opens on**). Since 2.1
 | Watch | When | Shows |
 |---|---|---|
 | **MORNING** | From 06:00 until the steps of **SET THE DAY** are done, or 10:30 | **SET THE DAY**: today's bearing, then numbered steps: read the briefing (**DONE READING**), set today's intent, pick today's orders (**PLAN DAY**), and **CLEAR THE CLASH** when your events overlap others. A step ticks itself when it's done; when all are, the day watch takes over. Beside it, **SHIP'S STATUS** |
-| **DAY** | Until 17:00 (and before 06:00, named NIGHT WATCH) | A bar under the header with your **BEARING** (tap for the next) and **INTENT**, both in full, then the ribbon, then **ORDERS OF THE DAY** (your picks, tap to check off, or **PLAN TODAY**; tasks due or overdue that you didn't pick) beside **SHIP'S STATUS** |
+| **DAY** | Until 17:00 (and before 06:00, named NIGHT WATCH) | A bar under the header with your **BEARING** (tap for the next) and **INTENT**, both in full, then the ribbon, then **ORDERS OF THE DAY** (your picks, tap to check off, or **PLAN TODAY**; the first two tasks due or overdue that you didn't pick, the rest in Plan Day) beside **SHIP'S STATUS** |
 | **EVENING** | From 17:00 | The bar (the intent reads **YOU SET OUT TO**), then **STAND DOWN**: the orders still open, each with **DONE** and **MOVE TO TOMORROW** (it becomes one of tomorrow's picks in Notion); the dinner question; today's habits; **OPEN LOG**. Beside it, **TOMORROW**: the first event, near frost, the weather, a key date within 14 days, and **PICK TOMORROW'S ORDERS** |
 
 | Part | Shows |
 |---|---|
 | **Condition pill** (beside the date) | **GREEN**, **YELLOW** or **RED**. YELLOW or RED carry a count, and what needs you is listed in a strip under the header; tap an item to fix it (rules in **Condition rules**). On GREEN, a tap on the pill shows the nominal line (priorities picked, nothing overdue, last sync). "No priorities picked" isn't in the strip: ORDERS, SET THE DAY or STAND DOWN already say it |
 | **Clashes** | One line for each event of yours that overlaps another calendar's, in YELLOW: "Dentist (Personal) overlaps Standup (Work)". **ACKNOWLEDGE** takes it off the strip for the rest of the day on this iPad; the ribbon still outlines it, dashed |
-| **The ribbon** | Free time until your next event (or time left in the current one), and one **NEXT** line: the next event, how many follow and the next free stretch. Below it, today from 07:00 to 21:00 with each event's name on its block. Add events with **CAPTURE** in the header |
-| **SHIP'S STATUS** | Only what has a call to make: today's habits (tap to record), **TONIGHT**'s dinner, the **weather** in one line (tap for wind, rain, sunrise, sunset, the hive check, frost watch and **THE SEASON SO FAR**), **INBOX · N** while notes wait, the **hive check** when one is due, **near frost** (33 to 36°F; at 32°F and under it's in the Condition), **RECOVERY** when SICKBAY flags it, and a **key date** within 14 days that the Condition doesn't already name. In the evening, habits and dinner move to STAND DOWN and the weather to TOMORROW |
-| **The bank** | Quiet buttons at the foot of SHIP'S STATUS, lit when they have something: **BRIEFING** (after the morning; **COMPILE NOW** if it couldn't be written), **SCIENCE** (today's headline), **TAROT** (lit until this week's card is drawn) and **ON THIS DAY** (how many past years have something) |
+| **The ribbon** | Free time until your next event (or time left in the current one), and one **NEXT** line: the next event, how many follow and the next free stretch. Below it, today from 07:00 to 21:00, each block named when the name fits (on up to two lines; tap a block for its event). Add events with **CAPTURE** in the header |
+| **SHIP'S STATUS** | Only what has a call to make, one row each: a label on the left, the fact, a grey line under it, a chip on the right that says the state in words (green all right, amber take care, red act now, grey for a count) and **›** when a tap opens something. **HABITS** (what's still open today and how many are done; tap for the habit chips, tap again to fold them), **TONIGHT** (the dinner; opens MEALS), **WEATHER** (opens a sheet over the screen: wind, rain, sunrise, sunset, the hives, recovery, frost and **THE SEASON SO FAR**; **CLOSE**, Escape or a tap outside closes it), **FROST** when it's near (33 to 36°F; at 32°F and under it's in the Condition), **HIVES** when a check is due, **RECOVERY** when SICKBAY flags it, **INBOX** while notes wait, and a **KEY DATE** within 14 days that the Condition doesn't already name. Five rows at most: the rest wait behind **+N MORE** in the frame's title bar, and a row with an amber or red chip is never the one held back. In the evening, habits and dinner move to STAND DOWN and the weather to TOMORROW |
+| **The bank** | A strip across the screen under the columns: quiet buttons, outlined, that fill with colour when they have something: **BRIEFING** (after the morning; **COMPILE NOW** if it couldn't be written), **SCIENCE** (today's headline), **TAROT** (lit until this week's card is drawn) and **ON THIS DAY** (how many past years have something) |
+| **The header** | On the Bridge, **PLAN DAY** leaves the header (ORDERS, SET THE DAY and TOMORROW each offer it), and **CAPTURE** is the one filled button beside **COMPUTER** and **ASK** |
 
-HORIZON and BALANCE left the Bridge in 2.63, and the rest of BALANCE (its targets and its task counts) in 2.88. The weather remembers whether its details are open.
+HORIZON and BALANCE left the Bridge in 2.63, and the rest of BALANCE (its targets and its task counts) in 2.88. The weather sheet always starts closed.
 
 **ON THIS DAY** (bridge 1.48)
 - **Where:** the **ON THIS DAY** button in the Bridge's bank, lit with the number of the last five years that have something on today's date. It opens the nearest year, with tabs to the others. When the date itself is empty, a year says **THAT WEEK** and shows the three days either side.
@@ -518,7 +519,7 @@ Your calendars in day, week and month views. The arrows beside the title move th
 
 ### INBOX
 
-Notes you captured to sort later (CAPTURE → **NOTE**), saved in **📥 Inbox** in Notion. Open it from **ALL STATIONS**, **COMPUTER**, or the Bridge's **INBOX · N** line in SHIP'S STATUS (shown only while notes wait; Condition never counts them).
+Notes you captured to sort later (CAPTURE → **NOTE**), saved in **📥 Inbox** in Notion. Open it from **ALL STATIONS**, **COMPUTER**, or the Bridge's **INBOX** row in SHIP'S STATUS (shown only while notes wait; Condition never counts them).
 
 - **WAITING:** oldest first. Each note has **TASK · KEY DATE · EVENT · QUEUE · KEEP**. The first four open the usual form filled in from the note (a task takes a Life Area, priority and due date; QUEUE adds to the bottom of the Replicator Queue). **SAVE** makes it, then marks the note Sorted with what it became; it leaves the list and Notion keeps it as the record. **KEEP** moves it to KEPT as it is.
 - **SUGGEST SORTING:** Sonnet reads the waiting notes with your Life Areas, priorities, key date types and calendars, and puts a suggestion on each (about 1¢, counted in ASK's monthly total as INBOX SORTING). Nothing is saved until **CONFIRM**; **CHANGE** opens the form filled in; **SKIP** drops it. Names Notion doesn't have are left blank for you to pick.
@@ -895,7 +896,7 @@ Farm weather with memory, in the SCIENCE group. The Bridge's weather is today on
 - **NEXT 7 DAYS:** each day's high and low (FROST or HARD FREEZE marked), rain and flying hours.
 - **SEASON FROM** sets the month the season starts (1 March unless you change it).
 - The first visit reads every day since 1 January, which takes a few seconds; after that only the new days are read, at most every 6 hours (the forecast every hour). The most recent few days come from the forecast until Open-Meteo's archive catches up.
-- **Elsewhere:** APIARY's yard shows flying hours this week and this season, and each hive the flying hours since its last check; ARBORETUM's QUICK GLANCE shows growing degree days, the frost dates, soil and the last 7 days' rain (tap it to open ATMOSPHERICS); the Bridge's FROST WATCH says HARD FREEZE at 28°F and under, and its details link to THE SEASON SO FAR.
+- **Elsewhere:** APIARY's yard shows flying hours this week and this season, and each hive the flying hours since its last check; ARBORETUM's QUICK GLANCE shows growing degree days, the frost dates, soil and the last 7 days' rain (tap it to open ATMOSPHERICS); the Bridge's FROST row says HARD FREEZE at 28°F and under, and its weather sheet links to THE SEASON SO FAR.
 
 ### LISTENING POST
 
@@ -1170,12 +1171,12 @@ Each item has a switch: off, it stays on that iPad only. **PAUSE ON THIS IPAD** 
 | Add a key date | **CAPTURE → KEY DATE**, or **+ ADD** on the Key Dates panel or DATES |
 | Change or delete a key date | Tap it → **OPEN IN NOTION** |
 | Hide or show a calendar | Tap its chip on Today |
-| Plan your day | **PLAN DAY**. Pick up to 3 open tasks, or add a new one, then **SET PRIORITIES** |
+| Plan your day | **PLAN DAY** (on the Bridge: **PLAN TODAY** in ORDERS, or PLAN DAY in SET THE DAY). Pick up to 3 open tasks, or add a new one, then **SET PRIORITIES** |
 | Finish a priority | Tap it on Today. It's marked ✅ Done in Notion. Tap again to reopen |
 | Record habits | **HABITS**, or the strip on the Bridge |
 | Log a hive check | **APIARY** → the hive → **+ NEW CHECK** |
 | Watch TV or listen to a podcast | **HOLODECK** → **VISUAL** (**TUNE IN**) or **AUDIO** (tap a folder, then an episode) |
-| Sort captured notes | **INBOX** (or the Bridge's **INBOX · N** line) |
+| Sort captured notes | **INBOX** (or the Bridge's **INBOX** row) |
 | Look up the sky, quakes or birds nearby | **SCIENCE** |
 | Find every Log entry that mentions something | **LOG** → **SEARCH THE LOG** |
 | Write up a counseling session | **LOG** → your code → **SESSIONS** → **+ SOLO SESSION** or **+ COUPLES SESSION** |

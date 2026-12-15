@@ -450,14 +450,16 @@
   }
 
   /* ---- beyond the station: the Bridge, Condition, SYSTEMS and ASK ---- */
-  function skEnvRow() {   /* the Bridge's weather panel: last night and readiness, on the iPad only (no AI) */
-    if (!canSickbay() || !skDays().length) return "";
+  function skEnvBits() {   /* the Bridge's weather sheet, and SHIP'S STATUS when readiness is down: last night and readiness, on the iPad only (no AI) */
+    if (!canSickbay() || !skDays().length) return null;
     var r = skReady(), sl = skLatest("sleep");
-    if (!r && !sl) return "";
-    return '<div class="ov-envrow"><span class="k">RECOVERY · SICKBAY</span><span class="tx"><b>' + (sl ? "Slept " + skHM(sl.v * 60) : "Sleep not in yet") + '</b><small class="ov-extra">' +
-      (r && r.why ? esc(r.why.join(", ")) : r && r.learning !== undefined ? "Learning your normal (" + r.learning + " of 7 days)" : "") + "</small></span>" +
-      (r && r.score !== undefined ? '<span class="pill ' + (r.lvl === "ok" ? "ok" : r.lvl === "warn" ? "warn" : "") + '">' + r.score + " · " + r.word.replace(/^[^A-Z]+/, "") + "</span>" : "") + "</div>";
+    if (!r && !sl) return null;
+    var word = r && r.word ? r.word.replace(/^[^A-Z]+/, "") : "";
+    return { k: "rb-rec", label: "RECOVERY", fact: sl ? "Slept " + skHM(sl.v * 60) : "Sleep not in yet",
+      sub: (r && r.score !== undefined ? "Readiness " + r.score + (r.why && r.why.length ? " · " : "") : "") + (r && r.why ? r.why.join(", ") : r && r.learning !== undefined ? "Learning your normal (" + r.learning + " of 7 days)" : ""),
+      chip: word ? "RECOVERY " + word : "", lvl: !r ? "nt" : r.lvl === "ok" ? "ok" : r.lvl === "warn" ? "warn" : "nt" };   /* B3: the chip says it in words */
   }
+  function skEnvRow() { return rbBits(skEnvBits(), 'data-skgo="" aria-label="Recovery. Opens SICKBAY"'); }
   function skConditions(now) {   /* `health: true` keeps them out of ASK unless SICKBAY is shared */
     if (!canSickbay() || !sk.data || !skDays().length) return [];
     var out = [], last = skLastSync();
