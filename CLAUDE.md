@@ -72,7 +72,7 @@ On the Listening Post Pi (2.111, D100): pi/stationd.py (stdlib, 127.0.0.1:8765, 
   served to the tailnet by `tailscale serve`; LISTENING POST's STATION panel (js/src/40) calls it directly.
 ```
 
-Current versions: **app 2.111.0**, **bridge 1.59.0** (release checklist step 2 keeps this line current).
+Current versions: **app 2.111.1**, **bridge 1.59.0** (release checklist step 2 keeps this line current).
 
 ## Rules
 

@@ -61,8 +61,10 @@ const strip = async (p, want) => {
   const frames = async (p, tag) => {
     const fr = await p.$$eval('.rb-card', cs => cs.map(c => ({ bg: getComputedStyle(c).backgroundColor, bar: getComputedStyle(c.querySelector(':scope > .phead')).backgroundColor, arm: getComputedStyle(c, '::before').width })));
     assert.ok(fr.length >= 3 && fr.every(f => f.bg === 'rgba(0, 0, 0, 0)' && f.bar !== 'rgba(0, 0, 0, 0)' && f.arm === '14px'), tag + 'every section an LCARS frame: ' + JSON.stringify(fr));
-    const pt = await txt(p, '#condSlot .ov-cond'), n = await p.locator('.rb-alerts .ov-alert').count();
-    assert.ok(n === 0 ? pt === 'CONDITION GREEN' : pt.endsWith(' · ' + n), tag + 'the pill counts the strip: ' + pt + ' / ' + n);
+    // the pill counts what needs you: the strip, and in the morning the clash it leaves to SET THE DAY's step (the
+    // simulated week has one on some weekdays; found on a Tuesday, 15 Dec)
+    const pt = await txt(p, '#condSlot .ov-cond'), n = await p.locator('.rb-alerts .ov-alert').count() + await p.locator('.rb-set .rb-sclash:not(.done)').count();
+    assert.ok(n === 0 ? pt === 'CONDITION GREEN' : pt.endsWith(' · ' + n), tag + 'the pill counts the strip and the clash step: ' + pt + ' / ' + n);
     assert.strictEqual(await p.locator('.rb-alerts .ov-alert:has-text("No priorities picked yet")').count(), 0, tag + 'ORDERS says it, not the strip (W3)');
     const bank = await p.$$eval('.rb-bank .rb-bk', bs => bs.map(x => x.firstChild.textContent.trim()));
     assert.deepStrictEqual(bank, BANK.filter(l => bank.includes(l)), tag + 'the bank, in its order: ' + bank.join());
@@ -82,7 +84,11 @@ const strip = async (p, want) => {
   assert.strictEqual(await p.locator('.rb-mission, [data-panel="prio"]').count(), 0, tag + 'the bar and ORDERS wait for the day watch');
   assert.strictEqual(await p.locator('.rb-brief').count(), 0, tag + 'no BRIEFING button in the morning: it is a step');
   assert.ok(await p.$('.rb-status [data-panel="habits"] .hb-chip') && await p.$('.rb-status .ml-line') && await p.$('.rb-status .rb-row:has-text("WEATHER")'), tag + 'habits, tonight and the weather in SHIP\'S STATUS');
-  assert.ok(/^INBOX · 4 /.test(await txt(p, '.rb-status .ib-line')), tag + 'the inbox, with notes to sort');
+  assert.ok(/^INBOX · 4 /.test(await txt(p, '.rb-status .rb-inbox')), tag + 'the inbox, with notes to sort');
+  // 2.111.1: INBOX is a row like WEATHER, not the old INBOX line's grey 15 px (one class borrowed its style)
+  const inb = await p.$eval('.rb-status .rb-inbox', e => { const sp = e.querySelector(':scope > span'), s = getComputedStyle(sp), w = document.querySelector('.rb-status .rb-row:not(.rb-inbox) > span');
+    return { size: s.fontSize, color: s.color, row: getComputedStyle(e).color, wrap: s.whiteSpace, left: sp.getBoundingClientRect().left, wleft: w.getBoundingClientRect().left }; });
+  assert.ok(inb.size === '17px' && inb.color === inb.row && inb.wrap === 'normal' && inb.left === inb.wleft, tag + 'INBOX reads like the rows beside it: ' + JSON.stringify(inb));
   assert.strictEqual(await p.locator('.rb-cols > .rb-set').evaluate(e => e.nextElementSibling.classList.contains('rb-status')), true, tag + 'SET THE DAY beside SHIP\'S STATUS');
   await frames(p, tag); await fits(p, '.rb', tag);
   await p.screenshot({ path: D + 'bridge-morning.png' });
@@ -93,6 +99,8 @@ const strip = async (p, want) => {
   // today's orders: the last step, and the day watch takes over
   await p.click('.rb-sorders [data-act="plan"]'); await p.waitForSelector('.cand:not(.isdone)');
   await p.click('.cand:not(.isdone):not([aria-pressed="true"]) >> nth=0'); await p.click('#planSave');
+  // a clash today (some weekdays of the simulated week): its step is the last one, acknowledged here
+  if (await p.locator('.rb-sclash:not(.done) .rb-ack').count()) { await until(async () => (await p.locator('.rb-sorders.done').count()) === 1, 5000, 'the orders step done'); await p.click('.rb-sclash .rb-ack'); }
   await until(async () => (await txt(p, '#eyebrow')).startsWith('DAY WATCH · '), 10000, 'the day watch, once every step is done');
   assert.ok(await p.$('.rb.rb-day [data-panel="prio"] .prio'), 'ORDERS with the pick');
   await strip(p, 'DAY');   // the strip moves with it

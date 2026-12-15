@@ -75,13 +75,22 @@ const hits = {};
   await p.reload();
 
   // ---- the Bridge: one SCIENCE line, never a Condition item; a light read only (no aircraft, no air quality)
-  await p.waitForSelector('.sci-line', { timeout: 15000 });
-  assert.strictEqual(await txt(p, '.sci-line'), 'SCIENCE M 4.2 earthquake 110 km S');   /* 2.63: a COMMS row, the headline alone */
+  await p.waitForSelector('.rb-sci', { timeout: 15000 });
+  assert.strictEqual(await txt(p, '.rb-sci'), 'SCIENCE M 4.2 earthquake 110 km S');   /* 2.63: a COMMS row, the headline alone */
+  // 2.111.1: lit, the label and headline are dark on the department's colour (it once borrowed the old line's style:
+  // the label the colour of its background, the headline grey on it at about 1.4:1, the button full width)
+  const sciLook = await p.$eval('.rb-sci', e => {
+    const lum = c => { const v = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const cr = (c1, c2) => { const x = lum(c1), y = lum(c2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const bg = getComputedStyle(e).backgroundColor;
+    return { lit: e.classList.contains('lit'), label: cr(getComputedStyle(e.querySelector('b')).color, bg), head: cr(getComputedStyle(e.querySelector('span')).color, bg), w: e.getBoundingClientRect().width, bank: e.parentElement.getBoundingClientRect().width, border: getComputedStyle(e).borderLeftWidth };
+  });
+  assert.ok(sciLook.lit && sciLook.label >= 4.5 && sciLook.head >= 4.5 && sciLook.w < sciLook.bank && sciLook.border === '0px', 'SCIENCE readable, its own size: ' + JSON.stringify(sciLook));
   assert.ok(!/SCIENCE|quake/i.test(await txt(p, '.ov-cond')), 'Condition never counts SCIENCE');
   assert.ok(!hits['air-quality-api.open-meteo.com'] && !hits['api.inaturalist.org'] && !(await stats()).sky, 'away from the station: only the light read');
 
   // ---- SCIENCE opens on SKY TRAFFIC
-  await p.click('.sci-line'); await p.waitForSelector('.sci-scope svg');
+  await p.click('.rb-sci'); await p.waitForSelector('.sci-scope svg');
   assert.strictEqual(await txt(p, '#title'), 'SENSORS');
   await p.waitForFunction(() => /3 AIRCRAFT IN RANGE/.test(document.querySelector('#eyebrow').textContent), null, { timeout: 8000 });
   assert.strictEqual(await txt(p, '#eyebrow'), 'SCIENCE · SKY TRAFFIC · 3 AIRCRAFT IN RANGE');
@@ -154,12 +163,12 @@ const hits = {};
   assert.strictEqual(await p.getAttribute('[data-scistar="ac:ae0f11:2026-10-24"]', 'aria-pressed'), 'true');
 
   // a reload sends nothing twice
-  await p.reload(); await p.waitForSelector('.sci-line');
+  await p.reload(); await p.waitForSelector('.rb-sci');
   await new Promise(r => setTimeout(r, 2500));
   assert.strictEqual(mine((await stats()).events).length, nAdded, 'no duplicates');
 
   // ---- the other departments
-  await p.click('.sci-line'); await p.waitForSelector('.sci-tile');
+  await p.click('.rb-sci'); await p.waitForSelector('.sci-tile');
   await p.click('[data-scitab="space"]'); await p.waitForSelector('.sci-kp i');
   // every Kp bar stays inside its chart (the current one once picked up the Today timeline's .now line: 2.42.1)
   const kpOut = await p.$$eval('.sci-kp i', (els) => { const box = els[0].parentElement.getBoundingClientRect(); return els.filter(e => { const r = e.getBoundingClientRect(); return getComputedStyle(e).position !== 'static' || r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1; }).length; });
@@ -209,7 +218,7 @@ const hits = {};
   await p.click('#sec-science [data-act="sciline"]');
   await p.click('.elbow'); await p.waitForSelector('.ov-cond');
   await new Promise(r => setTimeout(r, 500));
-  assert.strictEqual(await p.$('.sci-line'), null, 'line off');
+  assert.strictEqual(await p.$('.rb-sci'), null, 'line off');
 
   // ---- Systems: the landmarks, edited on this iPad
   await p.click('#status'); await p.waitForSelector('#sec-science');

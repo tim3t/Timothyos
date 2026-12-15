@@ -28,8 +28,8 @@ const note = async n => (await stats()).notes.find(x => x.id === id(n));
   await p.reload();
 
   // ---- the Bridge: INBOX · 4 under Condition
-  await p.waitForSelector('.ib-line', { timeout: 10000 });
-  assert.strictEqual(await txt(p, '.ib-line'), 'INBOX · 4 4 notes to sort, oldest MON 19');   /* 2.63: a COMMS row */
+  await p.waitForSelector('.rb-inbox', { timeout: 10000 });
+  assert.strictEqual(await txt(p, '.rb-inbox'), 'INBOX · 4 4 notes to sort, oldest MON 19');   /* 2.63: a COMMS row */
   assert.ok(!/INBOX|note/i.test(await txt(p, '.ov-cond')), 'Condition never counts notes');
 
   // ---- CAPTURE → NOTE: one box, no area or day
@@ -40,10 +40,10 @@ const note = async n => (await stats()).notes.find(x => x.id === id(n));
   await p.fill('#capNoteText', 'Ask the feed store about winter patties\nand the price of syrup');
   await p.click('#capSave');
   await until(async () => (await stats()).notes.some(n => n.text === 'Ask the feed store about winter patties\nand the price of syrup'));
-  await p.waitForFunction(() => /INBOX · 5/.test((document.querySelector('.ib-line') || {}).textContent || ''), null, { timeout: 5000 });
+  await p.waitForFunction(() => /INBOX · 5/.test((document.querySelector('.rb-inbox') || {}).textContent || ''), null, { timeout: 5000 });
 
   // ---- INBOX: oldest first, two tabs
-  await p.click('.ib-line'); await p.waitForSelector('.ib-note');
+  await p.click('.rb-inbox'); await p.waitForSelector('.ib-note');
   assert.strictEqual(await txt(p, '#title'), 'INBOX'); assert.strictEqual(await txt(p, '#eyebrow'), 'CAPTURE · 5 WAITING');
   const order = await p.$$eval('.ib-note .tx', els => els.map(e => e.textContent.slice(0, 20)));
   assert.deepStrictEqual(order, ['Get a quote for the ', 'Juniper felt light o', 'Truck registration r', 'Look into a second h', 'Ask the feed store a'], order.join('|'));
@@ -128,8 +128,8 @@ const note = async n => (await stats()).notes.find(x => x.id === id(n));
   await p.keyboard.press('Escape');
 
   // ---- back on the Bridge: one waiting
-  await p.click('.elbow'); await p.waitForSelector('.ib-line');
-  assert.ok((await txt(p, '.ib-line')).startsWith('INBOX · 1'));
+  await p.click('.elbow'); await p.waitForSelector('.rb-inbox');
+  assert.ok((await txt(p, '.rb-inbox')).startsWith('INBOX · 1'));
   // Systems: the INBOX section, and no standby placeholder any more
   await p.click('#status'); await p.waitForSelector('#sec-inbox');
   const sec = await txt(p, '#sec-inbox'); assert.ok(sec.startsWith('INBOX 1 WAITING · 0 KEPT'), sec);

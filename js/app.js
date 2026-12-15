@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.111.0";
+  var VERSION = "2.111.1";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -3377,7 +3377,7 @@
     if (state.conn && canInbox()) {
       loadInbox(false);
       var n = ibCount(), wt = ibWaiting(), first = wt[0] || ibQueued()[0], at = first && first.at ? new Date(first.at) : null;
-      if (n) rows += rbRow("ib-line", 'data-act="inbox"', "INBOX · " + n, (n === 1 ? "1 note" : n + " notes") + " to sort" + (at && !isNaN(at) ? ", oldest " + DOW[at.getDay()] + " " + p2(at.getDate()) : ""), "chrome-c", false);
+      if (n) rows += rbRow("rb-inbox", 'data-act="inbox"', "INBOX · " + n, (n === 1 ? "1 note" : n + " notes") + " to sort" + (at && !isNaN(at) ? ", oldest " + DOW[at.getDay()] + " " + p2(at.getDate()) : ""), "chrome-c", false);
     }
     var rh = hiveDue(now);
     if (rh && rh.due) rows += '<div class="rb-env">' + hiveRow(now) + "</div>";
@@ -3406,7 +3406,7 @@
     if (state.conn && canScience() && !lsGet(LS_SCILINEOFF)) {
       sciDaily();
       var h = sciHeadline();
-      bk.push(rbBk("sci-line", 'data-act="science"', "SCIENCE", h ? h.t : "", !!h, h ? SCI_DEPTS[h.d][1] : "chrome-c"));
+      bk.push(rbBk("rb-sci", 'data-act="science"', "SCIENCE", h ? h.t : "", !!h, h ? SCI_DEPTS[h.d][1] : "chrome-c"));
     }
     if (canTarot()) {
       loadTarot(false);
