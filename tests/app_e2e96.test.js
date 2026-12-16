@@ -93,6 +93,56 @@ const until = require('./lib/explain').until(10000, 150);
   await until(async () => (await txt(p, '#eyebrow')).startsWith('JOURNAL'), 5000, 'the journal');
   await until(async () => (await p.evaluate(() => [...document.querySelectorAll('#content textarea')].map(t => t.value).join(' '))).includes('Planted the garlic.'), 5000, 'that day\'s entry in the journal');
 
+  // ---- 2.113 (Option A, 16 Dec): ASK THE LOG from a new session's first step, journal entries since the last session of that type
+  const logasks = () => fetch(B + '&action=stats').then(r => r.json()).then(j => j.logasks);
+  await p.click('[data-sxtab="sessions"]'); await p.click('.sx-nav [data-sx="list"]'); await p.click('[data-sx="new"][data-t="couples"]'); await p.waitForSelector('#sxAsk');
+  let ask = await txt(p, '#sxAsk');
+  assert.ok(ask.startsWith('ASK THE LOG · SINCE 15 OCT 2026'), ask);
+  assert.ok(ask.includes('since your last couples session on 14 OCT 2026') && ask.includes('Session notes are never sent.'), ask);
+  assert.ok((await p.inputValue('#sxAskQ')).includes('between us since my last session'), 'a couples question, filled in');
+  await p.click('[data-sx="askpv"]');
+  await until(async () => (await p.locator('#sxAsk .errtxt').count()) === 1, 8000, 'the empty period said');
+  assert.strictEqual(await txt(p, '#sxAsk .errtxt'), 'No entries in this period.');
+  // another type starts afresh; an earlier date reaches back two months at most
+  await p.click('[data-sx="dtype"][data-v="solo"]');
+  assert.strictEqual(await p.locator('#sxAsk .errtxt').count(), 0, 'a new type, a new question');
+  assert.ok((await p.inputValue('#sxAskQ')).startsWith('What has been on my mind since my last session?'));
+  await p.fill('#sxDate', '2026-10-07'); await p.dispatchEvent('#sxDate', 'change');
+  await until(async () => (await txt(p, '#sxAsk')).startsWith('ASK THE LOG · SINCE 7 AUG 2026'), 5000, 'the scope follows the date');
+  assert.ok((await txt(p, '#sxAsk')).includes('the last two months'));
+  await p.click('[data-sx="askpv"]'); await p.waitForSelector('.sx-pv');
+  assert.ok((await txt(p, '.sx-pv')).startsWith('4 ENTRIES · 2 SEP 2026 TO 5 OCT 2026'), await txt(p, '.sx-pv'));
+  await p.fill('#sxDate', '2026-10-06'); await p.dispatchEvent('#sxDate', 'change');
+  await until(async () => (await p.locator('.sx-pv').count()) === 0, 5000, 'a moved date counts again');
+  const q0 = 'What stands out since my last session? Sample question.';
+  await p.fill('#sxAskQ', q0);
+  await p.click('[data-sx="askpv"]'); await p.waitForSelector('.sx-pv');
+  await p.locator('.sx-form').screenshot({ path: __dirname + '/out/sessions-ask-preview.png' });
+  const nAsk = (await logasks()).length;
+  await p.click('[data-sx="asksend"]'); await p.waitForSelector('.sx-ans', { timeout: 8000 });
+  const sentAsk = (await logasks()).slice(-1)[0];
+  assert.strictEqual((await logasks()).length, nAsk + 1, 'one question sent');
+  assert.deepStrictEqual(sentAsk.scope, { from: '2026-08-06', to: '2026-10-06' });
+  assert.strictEqual(sentAsk.mode, 'fast'); assert.strictEqual(sentAsk.turns, 1);
+  assert.ok((await txt(p, '.sx-ans')).startsWith(q0), 'the question above its answer');
+  assert.strictEqual(await p.locator('.sx-ans [data-sx="day"][data-v="2026-09-02"]').count(), 1, 'dates in the answer are links');
+  await p.locator('.sx-form').screenshot({ path: __dirname + '/out/sessions-ask-answer.png' });
+  // DROP IN: under BROUGHT FROM THE LOG, with no held page behind it; TAKE OUT re-arms it
+  await p.click('[data-sx="askin"]');
+  assert.strictEqual(await txt(p, '.sx-ans .pill'), 'DROPPED IN ✓');
+  assert.ok((await p.inputValue(box)).includes('a moment [2026-09-02]'));
+  assert.ok((await p.textContent('.sx-preptitle')).startsWith('Asked the Log · 6 AUG 2026 to 6 OCT 2026 · What stands out'), await p.textContent('.sx-preptitle'));
+  await p.click('[data-sx="pout"][data-i="0"]');
+  assert.strictEqual(await p.locator('[data-sx="askin"]').count(), 1, 'DROP IN again once taken out');
+  await p.click('[data-sx="askin"]');
+  const n1 = (await stats()).posts.length;
+  await p.click('[data-sx="save"]'); await p.waitForSelector('.sx-one');
+  const sent2 = (await until(async () => (await stats()).posts.length > n1 && (await stats()).posts.slice(-1)[0]));
+  assert.strictEqual(sent2.prep.length, 1);
+  assert.strictEqual(sent2.prep[0].id, '', 'no held page to file');
+  assert.ok(/^Asked the Log · /.test(sent2.prep[0].title) && sent2.prep[0].text.includes('a moment [2026-09-02]'), JSON.stringify(sent2.prep[0]));
+  assert.ok((await txt(p, '.sx-one')).includes('BROUGHT FROM THE LOG'));
+
   // ---- 2.91 (bridge 1.53): a refused read keeps Notion's own code in the error log, for COPY DIAGNOSTICS
   await mode('fail=notion_error:validation_error');
   await p.click('[data-sxtab="sessions"]'); await p.click('.sx-nav [data-sx="list"]'); await p.click('[data-sx="new"][data-t="solo"]'); await p.waitForSelector('.sx-form');
@@ -106,5 +156,5 @@ const until = require('./lib/explain').until(10000, 150);
 
   assert.deepStrictEqual(errs, []);
   await b.close(); await mode('reset=1');
-  console.log('A HELD ANSWER: held, listed, set aside, removed, dropped in, edited, saved with the session and filed: ok');
+  console.log('A HELD ANSWER: held, listed, set aside, removed, dropped in, edited, saved with the session and filed; ASK THE LOG from a new session: scoped, previewed, sent, dropped in, saved: ok');
 })().catch(async e => { console.error(e); await mode('reset=1').catch(() => {}); process.exit(1); });

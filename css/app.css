@@ -3129,6 +3129,14 @@ body:has(.hd-tv.big) { overflow: hidden; }
 .sx-held > small { font-family: var(--display); font-size: 12px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; }
 .sx-heldtext { color: var(--dim); font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
 .sx-held .btnrow { margin: 0; }
+.sx-ask { padding: 12px 14px; border-radius: 14px; border-left: 8px solid var(--chrome-c); background: var(--panel); }   /* 2.113: ASK THE LOG from a new session */
+.sx-ask textarea { background: var(--panel-2); }
+.sx-ask .btnrow { margin: 0; }
+.sx-pv { display: grid; gap: 6px; padding: 10px 14px; border-radius: 14px; background: var(--panel-2); font-size: 15px; line-height: 1.45; }
+.sx-pv > b { font-family: var(--display); font-weight: 600; letter-spacing: .12em; font-size: 15px; }
+.sx-ans { display: grid; gap: 8px; }
+.sx-askq { font-style: italic; color: var(--dim); }
+.sx-askoff { display: block; margin-top: 4px; }
 .sx-prepview { display: grid; gap: 4px; padding: 10px 14px; border-radius: 14px; background: var(--panel-2); margin-top: 6px; }
 .sx-prepview > b { font-family: var(--display); font-size: 13px; letter-spacing: .12em; color: var(--c, var(--chrome-c)); text-transform: uppercase; font-weight: 400; }
 .sx-prac { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }

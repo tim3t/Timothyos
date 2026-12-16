@@ -2,6 +2,14 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.113.0 · 2026-12-16
+- **SESSIONS asks the Log where a session starts** (Option A, as you picked). A new session's first step has **ASK THE LOG**: it reads your journal since your last session of that type (the last 30 days if there's none, two months at most), with a question already filled in for solo or couples that you can change.
+  - **PREVIEW** shows the entries and the cost; **SEND** asks; **THINK HARDER** uses Opus. Dates in the answer open those journal days.
+  - **DROP IN** puts the answer under **BROUGHT FROM THE LOG**, to edit, and it's saved with the session. **ASK AGAIN** starts over.
+  - Only journal entries go to Claude, never session notes. The answer is forgotten when LOG locks unless dropped in.
+  - **SAVE FOR SESSION** in the journal's ASK THE LOG still works as before. No bridge update needed.
+- **Tests:** the SESSIONS test asks from a new session: the period since the last session, an empty period, the two-month limit, a changed date, the request sent, DROP IN and the saved session.
+
 ## 2.112.0 · 2026-12-15
 - **The Bridge reads at a glance** (packages B, C and D of the readability diagnostic, as in the mockup you approved).
   - **One row design in SHIP'S STATUS:** each row is a label on the left, the fact, a grey line under it that wraps, a chip on the right that says its state in words (green all right, amber take care, red act now, grey a count), and **›** when a tap opens something. Colour now carries state only; the label blocks take the frame's colour.

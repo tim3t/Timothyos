@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.112.0";
+  var VERSION = "2.113.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -6181,7 +6181,7 @@
     var FELT = ["Hard", "Heavy but useful", "Steady", "Lighter", "Breakthrough"], WHERE = ["In person", "Video", "Phone"];
     var STEPS = ["SESSION", "TOPICS", "INSIGHT", "PRACTICE", "WRAP UP"], QN = ["JAN – MAR", "APR – JUN", "JUL – SEP", "OCT – DEC"];
     var DID = [["y", "DONE"], ["p", "PARTLY"], ["n", "NOT YET"]];
-    function st() { return lg.sn || (lg.sn = { list: null, url: "", busy: false, err: null, view: "list", sel: null, open: {}, step: 0, saving: false, saveErr: null, del: null, drop: false, sg: null, preps: null, prepBusy: false, prepErr: null, prm: null }); }
+    function st() { return lg.sn || (lg.sn = { list: null, url: "", busy: false, err: null, view: "list", sel: null, open: {}, step: 0, saving: false, saveErr: null, del: null, drop: false, sg: null, preps: null, prepBusy: false, prepErr: null, prm: null, ask: null }); }
     function topics(type) { var t = lsGet(LS_SNTOPICS) || {}; return Array.isArray(t[type]) && t[type].length ? t[type] : DEF_TOPICS[type]; }
     function draft() { return lsGet(LS_SNDRAFT); }
     function setDraft(d) { if (d) lsSet(LS_SNDRAFT, d); else lsDel(LS_SNDRAFT); }
@@ -6241,6 +6241,69 @@
       if (!held.length && !aside && !(d.prep || []).length) out += '<small class="muted">SAVE FOR SESSION under an ASK THE LOG answer holds it here, to drop in.</small>';
       return out;
     }
+    /* 2.113 (Timothy, 16 Dec, Option A): ASK THE LOG from a new session's first step. It reads the journal since the last
+       session of this type (the last 30 days if there is none; two months at most, the bridge's limit), never session
+       notes. The answer lives in memory until DROP IN puts it under BROUGHT FROM THE LOG, saved with the session. */
+    function askScope(d) {
+      var today = ymd(new Date()), to = d.day && d.day < today ? d.day : today;
+      var last = mine(d.type).filter(function (s) { return s.id !== d.id && s.day < to; })[0];
+      var from = last ? ymd(addDays(parseYmd(last.day), 1)) : ymd(addDays(parseYmd(to), -29)), floor = ymd(addDays(parseYmd(to), -61)), cut = from < floor;
+      if (cut) from = floor;
+      if (from > to) from = to;
+      return { from: from, to: to, last: last ? last.day : null, cut: cut };
+    }
+    function askQ(type, last) {
+      var since = last ? "since my last session" : "lately";
+      return type === "couples" ? "What has come up between us " + since + "? Name a few threads worth bringing to couples counseling, with dates."
+        : "What has been on my mind " + since + "? Name a few threads worth bringing to counseling, with dates.";
+    }
+    function askOf(d) {
+      var S = st();
+      if (!S.ask || S.ask.cid !== d.cid || S.ask.type !== d.type) S.ask = { cid: d.cid, type: d.type, q: null, deep: false, busy: false, preview: null, pvKey: "", ans: null, err: null, dropped: false };
+      return S.ask;
+    }
+    function askHtml(d) {
+      if (!canLogAsk()) return canLog() && state.caps.indexOf("logask") > -1 ? '<small class="muted sx-askoff">ASK THE LOG can suggest what to bring in from your journal: SYSTEMS → CAPTAIN\'S LOG → SHARE LOG WITH ASK.</small>' : "";
+      var a = askOf(d), sc = askScope(d), busy = !!a.busy, q = a.q != null ? a.q : askQ(d.type, sc.last), short = function (x) { return dLong(x).slice(4); };
+      if (a.preview && a.pvKey !== sc.from + sc.to) a.preview = null;   /* the date moved: count again */
+      var out = '<div class="sx-field sx-ask" id="sxAsk"><div class="sx-lab">ASK THE LOG · SINCE ' + short(sc.from) + "</div>" +
+        '<small class="muted">Journal entries from ' + short(sc.from) + " to " + short(sc.to) + (sc.last ? (sc.cut ? ", the last two months (the most one question reads)" : ", since your last " + TYPES[d.type].short.toLowerCase() + " session on " + short(sc.last)) : ", the last 30 days") + ". Session notes are never sent.</small>";
+      if (!a.ans) {
+        out += '<textarea id="sxAskQ" rows="3" maxlength="1500" aria-label="Question for the log">' + esc(q) + "</textarea>" +
+          '<div class="btnrow"><button type="button" class="chip sm" data-sx="askdeep" aria-pressed="' + a.deep + '">THINK HARDER</button>' +
+          '<button type="button" class="btn sm' + (a.busy === "pv" ? " busy" : "") + '" data-sx="askpv"' + (busy ? " disabled" : "") + ">" + (a.busy === "pv" ? '<span class="spin" aria-hidden="true"></span>COUNTING' : "PREVIEW") + "</button></div>";
+        var pv = a.preview;
+        if (pv) out += '<div class="sx-pv" role="status"><b>' + pv.count + (pv.count === 1 ? " ENTRY" : " ENTRIES") + (pv.from ? " · " + short(pv.from) + (pv.to !== pv.from ? " TO " + short(pv.to) : "") : "") + "</b>" +
+          "<span>About " + Math.round(pv.tokens / 100) / 10 + "K tokens · about " + money(a.deep ? pv.usd.deep : pv.usd.fast) + " with " + (a.deep ? "Opus (THINK HARDER)" : "Sonnet") + "</span>" +
+          '<span class="muted">These entries go to Anthropic for this question only. Nothing is kept unless you DROP IN the answer and save the session.</span>' +
+          '<div class="btnrow"><button type="button" class="btn sm' + (a.busy === "send" ? " busy" : "") + '" data-sx="asksend"' + (busy ? " disabled" : "") + ">" + (a.busy === "send" ? '<span class="spin" aria-hidden="true"></span>READING' : "SEND") + "</button></div></div>";
+        else if (!busy) out += '<small class="muted">PREVIEW counts the entries and the cost. Nothing is sent until SEND.</small>';
+      } else {
+        var full = (d.prep || []).length >= 5;
+        out += '<div class="sx-ans"><div class="sx-askq">' + esc(a.ans.q) + '</div><div class="la-text">' + prepText(a.ans.text) + "</div>" +
+          '<small class="muted">' + modelName(a.ans.model) + " · " + money(a.ans.cost || 0) + " · forgotten when LOG locks unless dropped in</small>" +
+          '<div class="btnrow">' + (a.dropped ? '<span class="pill ok">DROPPED IN ✓</span>' : '<button type="button" class="btn sm" data-sx="askin"' + (full ? " disabled" : "") + ">DROP IN</button>") +
+          '<button type="button" class="btn sm ghost" data-sx="asknew">ASK AGAIN</button></div>' + (full && !a.dropped ? '<small class="muted">Five answers are in already; TAKE OUT one to drop this in.</small>' : "") + "</div>";
+      }
+      if (a.err) out += '<div class="errtxt" role="alert">' + esc(a.err) + "</div>";
+      return out + "</div>";
+    }
+    function askLog(preview) {
+      var S = st(), d = draft(), a = S.ask, pin = lg.pin;
+      if (!d || !a || a.busy || !pin) return;
+      var qb = $("sxAskQ"), q = ((qb ? qb.value : a.q != null ? a.q : askQ(d.type, askScope(d).last)) || "").trim();
+      if (!q) { toast("Type a question for the log."); return; }
+      a.q = q;
+      var sc = askScope(d), wire = { from: sc.from, to: sc.to };
+      a.busy = preview ? "pv" : "send"; a.err = null; if (preview) a.preview = null; render(true);
+      logAiCall(preview ? { action: "logask", preview: true, scope: wire } : { action: "logask", mode: a.deep ? "deep" : "fast", scope: wire, messages: [{ role: "user", text: q }] }, preview ? 60000 : 150000).then(function (j) {
+        if (lg.pin !== pin || S.ask !== a) return;
+        if (preview) { a.preview = j.preview; a.pvKey = sc.from + sc.to; return; }
+        a.ans = { text: j.reply, model: j.model, cost: j.cost, q: q, from: sc.from, to: sc.to }; a.preview = null; a.dropped = false;
+        sfx.play("answer");
+        if (j.spend) { state.aiSpend = j.spend; lsSet(LS_AISPEND, j.spend); }
+      }).catch(function (e) { if (S.ask === a) a.err = logAiErr(e); }).then(function () { if (S.ask === a) { a.busy = false; if (state.screen === "log" && logTab === "sessions") render(true); } });
+    }
     /* A new session of a type carries last time's practice (to mark how it went) and shows what was to be brought up. */
     function fresh(type) {
       var last = mine(type)[0];
@@ -6266,6 +6329,7 @@
       if (v("sxNextD") != null) d.next = v("sxNextD");
       d.topics.forEach(function (t, i) { var n = v("sxNote-" + i); if (n != null) t.note = n; });
       (d.prep || []).forEach(function (x) { var n = v("sxPrep-" + x.k); if (n != null) x.text = n; });
+      if (v("sxAskQ") != null && st().ask) st().ask.q = v("sxAskQ");
       setDraft(d);
     }
 
@@ -6373,7 +6437,7 @@
           '<div class="sx-field"><div class="sx-lab">WHERE</div>' + chips(WHERE, d.where, "dwhere") + "</div>" +
           '<div class="sx-field"><div class="sx-lab">HOW I\'M ARRIVING</div>' + chips([1, 2, 3, 4, 5], d.arriving, "din", function (v) { return v + " · " + MOODS[v]; }) + "</div>" +
           '<div class="sx-field"><label class="sx-lab" for="sxMind">ON MY MIND GOING IN</label><textarea id="sxMind" rows="2" placeholder="A line or two (optional)">' + esc(d.onMind) + "</textarea></div>" +
-          (!d.id && last && last.nextTime ? '<div class="sx-carry"><b>From ' + dLong(last.day).slice(4) + ", to bring up:</b> " + txt(last.nextTime) + "</div>" : "") + prepHtml(d);
+          (!d.id && last && last.nextTime ? '<div class="sx-carry"><b>From ' + dLong(last.day).slice(4) + ", to bring up:</b> " + txt(last.nextTime) + "</div>" : "") + (d.id ? "" : askHtml(d)) + prepHtml(d);
       } else if (step === 1) {
         var names = d.topics.map(function (x) { return x.name; }), all = topics(d.type).concat(names.filter(function (n) { return topics(d.type).indexOf(n) < 0; }));
         out += '<div class="sx-field"><div class="sx-lab">WHAT CAME UP · TAP ANY THAT APPLY</div><div class="chips">' + all.map(function (n) { return '<button type="button" class="chip sm" data-sx="dtopic" data-v="' + esc(n) + '" aria-pressed="' + (names.indexOf(n) > -1) + '">' + esc(n) + "</button>"; }).join("") + "</div>" +
@@ -6540,6 +6604,9 @@
       else if (a === "sgchange") { S.sg.preview = null; S.sg.topics = null; S.sg.err = null; }
       else if (a === "sgadd") { addNext(+b.dataset.i); return; }
       else if (a === "sgdrop") { S.sg.gone[+b.dataset.i] = true; }
+      else if (a === "askdeep") { if (S.ask) S.ask.deep = !S.ask.deep; }
+      else if (a === "askpv" || a === "asksend") { askLog(a === "askpv"); return; }
+      else if (a === "asknew") { if (S.ask) { S.ask.ans = null; S.ask.preview = null; S.ask.err = null; S.ask.dropped = false; } }
       else if (d) {
         if (a === "step") { d.step = +v; window.scrollTo(0, 0); }
         else if (a === "dtype") { var nd = fresh(v); nd.cid = d.cid; nd.day = d.day; nd.onMind = d.onMind; nd.prep = d.prep || []; nd.notNow = d.notNow || []; d = nd; }
@@ -6547,7 +6614,14 @@
           var hp = (S.preps || []).filter(function (x) { return x.id === b.dataset.id; })[0]; d.prep = d.prep || [];
           if (hp && d.prep.length < 5 && !d.prep.some(function (x) { return x.id === hp.id; })) { d.prep.push({ id: hp.id, title: hp.title, text: hp.text, k: pkey() }); toast("Dropped in. It's filed as an insight once the session is saved"); }
         }
-        else if (a === "pout") (d.prep || []).splice(+b.dataset.i, 1);
+        else if (a === "askin") {   /* the answer goes in with no held page behind it: the bridge keeps it in the session only */
+          var an = S.ask && S.ask.ans; d.prep = d.prep || [];
+          if (an && !S.ask.dropped && d.prep.length < 5) {
+            d.prep.push({ id: "", title: "Asked the Log · " + dLong(an.from).slice(4) + (an.to !== an.from ? " to " + dLong(an.to).slice(4) : "") + " · " + an.q.slice(0, 60), text: an.text, k: pkey() });
+            S.ask.dropped = true; toast("Dropped in. It's kept with the session once saved");
+          }
+        }
+        else if (a === "pout") { var out1 = (d.prep || []).splice(+b.dataset.i, 1)[0]; if (out1 && !out1.id && S.ask && S.ask.ans && S.ask.ans.text === out1.text) S.ask.dropped = false; }
         else if (a === "pnot") { d.notNow = (d.notNow || []).concat([b.dataset.id]); }
         else if (a === "pshow") d.notNow = [];
         else if (a === "dwhere") d.where = d.where === v ? "" : v;
@@ -6593,7 +6667,7 @@
       return out + '<small class="muted">Topic lists are kept on this iPad (and in your backups). A session keeps the topics it was saved with.</small>';
     }
     document.addEventListener("input", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx/.test(e.target.id || "") && !/^sx(NewTopic|Prac|T-)/.test(e.target.id)) keep(); });
-    document.addEventListener("change", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx(Date|NextD)$/.test(e.target.id || "")) keep(); });
+    document.addEventListener("change", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx(Date|NextD)$/.test(e.target.id || "")) { keep(); if (e.target.id === "sxDate" && $("sxAsk")) render(true); } });
     return { tabs: tabs, html: html, click: click, tab: tab, systems: systems, load: load, keep: keep };
   })();
 
