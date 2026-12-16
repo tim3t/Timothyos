@@ -9,6 +9,7 @@ A heading ending in **(needs bridge 1.N)** means that version's new features nee
   - Only journal entries go to Claude, never session notes. The answer is forgotten when LOG locks unless dropped in.
   - **SAVE FOR SESSION** in the journal's ASK THE LOG still works as before. No bridge update needed.
 - **Tests:** the SESSIONS test asks from a new session: the period since the last session, an empty period, the two-month limit, a changed date, the request sent, DROP IN and the saved session.
+- **Fixed in a test:** the SCIENCE test's readability check (added in 2.111.1) found the SCIENCE button and then measured it in a second step. If the Bridge redrew in between, it measured a replaced button, read its colours as blank, and failed. That stopped this release on GitHub the first time. It now finds and measures in one step.
 
 ## 2.112.0 · 2026-12-15
 - **The Bridge reads at a glance** (packages B, C and D of the readability diagnostic, as in the mockup you approved).

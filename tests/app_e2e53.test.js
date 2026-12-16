@@ -79,8 +79,11 @@ const hits = {};
   assert.strictEqual(await txt(p, '.rb-sci'), 'SCIENCE M 4.2 earthquake 110 km S');   /* 2.63: a COMMS row, the headline alone */
   // 2.111.1: lit, the label and headline are dark on the department's colour (it once borrowed the old line's style:
   // the label the colour of its background, the headline grey on it at about 1.4:1, the button full width)
-  const sciLook = await p.$eval('.rb-sci', e => {
-    const lum = c => { const v = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+  // one evaluate, not $eval: $eval finds the element, then measures it in a second call, and a Bridge redraw between
+  // the two left a detached element whose colours read as "" (CI, 16 Dec)
+  const sciLook = await p.evaluate(() => {
+    const e = document.querySelector('.rb-sci');
+    const lum = c => { const m = c.match(/\d+(\.\d+)?/g); if (!m) throw new Error('not a colour: [' + c + '], connected ' + e.isConnected); const v = m.slice(0, 3).map(Number).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     const cr = (c1, c2) => { const x = lum(c1), y = lum(c2); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const bg = getComputedStyle(e).backgroundColor;
     return { lit: e.classList.contains('lit'), label: cr(getComputedStyle(e.querySelector('b')).color, bg), head: cr(getComputedStyle(e.querySelector('span')).color, bg), w: e.getBoundingClientRect().width, bank: e.parentElement.getBoundingClientRect().width, border: [getComputedStyle(e).borderLeftWidth, getComputedStyle(e).borderTopWidth] };
