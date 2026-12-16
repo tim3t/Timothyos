@@ -156,7 +156,7 @@ const tick = async (p, ms) => {
 
   // ---- phone width
   await p.setViewportSize({ width: 400, height: 860 }); await tick(p, 1);
-  await p.locator('.ec-vac').scrollIntoViewIfNeeded(); await p.screenshot({ path: __dirname + '/out/eng-vacuum-phone.png' });
+  await p.evaluate(() => document.querySelector('.ec-vac').scrollIntoView({ block: 'nearest' }));   /* one step: a redraw after the resize replaced the element between a locator's find and its scroll (CI, 16 Dec) */ await p.screenshot({ path: __dirname + '/out/eng-vacuum-phone.png' });
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
 
   assert.deepStrictEqual(errs, []);

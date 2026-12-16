@@ -128,7 +128,7 @@ const until = require('./lib/explain').until(8000, 150);   // B3: a timeout says
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(300);
   await p.click('.tr-pr:nth-child(3) [data-trbsug="2"]'); await p.waitForSelector('.tr-pr:nth-child(3) .tr-sug');
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
-  await p.locator('.tr-pr:nth-child(3) .tr-sug').scrollIntoViewIfNeeded();
+  await p.evaluate(() => document.querySelector('.tr-pr:nth-child(3) .tr-sug').scrollIntoView({ block: 'nearest' }));   /* one step, so a redraw can't detach it between find and scroll */
   await p.screenshot({ path: D + 'tarotbooks-phone.png' });
 
   // ---- an older bridge: no BOOKS anywhere

@@ -164,7 +164,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR
   await editOpen('m-curry');
   assert.deepStrictEqual([await p.inputValue('#mlServes'), await p.inputValue('#mlTime')], ['4', '40 min']);
   assert.ok((await txt(p, '.ml-rxextra')).includes('A sample note kept in the page'), 'the other text is named');
-  await (await p.$('.ml-rx')).scrollIntoViewIfNeeded(); await p.screenshot({ path: __dirname + '/out/e73-recipe-edit.png' });
+  await p.evaluate(() => document.querySelector('.ml-rx').scrollIntoView({ block: 'nearest' })); await p.screenshot({ path: __dirname + '/out/e73-recipe-edit.png' });
   assert.ok(!(await txt(p, '.ml-rxextra')).includes('From curry.example'), 'the source line is the recipe\'s own');
   await p.click('[data-ml="cancel"]');
   assert.deepStrictEqual(await p.evaluate(() => document.body.innerText.match(/\bCOOK\b/g)), null, 'COOK appears nowhere');
@@ -174,7 +174,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR
   await editOpen('m-curry');
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-  await (await p.$('.ml-rx')).scrollIntoViewIfNeeded(); await p.screenshot({ path: __dirname + '/out/e73-recipe-phone.png' });
+  await p.evaluate(() => document.querySelector('.ml-rx').scrollIntoView({ block: 'nearest' })); await p.screenshot({ path: __dirname + '/out/e73-recipe-phone.png' });
 
   assert.deepStrictEqual(errs, []);
   await b.close(); await mode('cap=0&reset=1');
