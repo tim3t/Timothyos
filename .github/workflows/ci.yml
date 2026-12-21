@@ -57,35 +57,36 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/ffmpeg-debs
-          key: ffmpeg-debs-ubuntu-24.04-v1
-      - name: Test tooling (Playwright at the version in package-lock.json, Chromium, ffmpeg)
+          key: ffmpeg-debs-ubuntu-24.04-v2
+      - name: Test tooling (Playwright at the version in package-lock.json, Chromium, ffmpeg, numpy and scipy for the Pi's signal chain)
         id: tooling
         timeout-minutes: 12
         run: |
           npm ci
           npx playwright install chromium
           from_copy=no
-          if [ -n "$(ls ~/ffmpeg-debs/*.deb 2>/dev/null)" ] && sudo dpkg -i ~/ffmpeg-debs/*.deb >/dev/null 2>dpkg.err && ffmpeg -version >/dev/null 2>&1; then
+          if [ -n "$(ls ~/ffmpeg-debs/*.deb 2>/dev/null)" ] && sudo dpkg -i ~/ffmpeg-debs/*.deb >/dev/null 2>dpkg.err && ffmpeg -version >/dev/null 2>&1 && python3 -c "import numpy, scipy" 2>/dev/null; then
             from_copy=yes; echo "ffmpeg installed from the kept copy ($(ls ~/ffmpeg-debs/*.deb | wc -l) packages)."
           else
             [ -s dpkg.err ] && { echo "The kept copy did not install; installing from Ubuntu instead:"; tail -3 dpkg.err; }
             mkdir -p ~/ffmpeg-debs/partial
             apt_get() { sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dir::Cache::archives="$HOME/ffmpeg-debs" -o APT::Keep-Downloaded-Packages=true "$@"; }
             for try in 1 2 3; do
-              if apt_get install -y --no-install-recommends ffmpeg || { apt_get update && apt_get install -y --no-install-recommends ffmpeg; }; then break; fi
-              if [ "$try" = 3 ]; then echo "::error::ffmpeg could not be installed: Ubuntu's package server did not answer, and there is no kept copy yet. Re-run this workflow later; nothing was published."; exit 1; fi
+              if apt_get install -y --no-install-recommends ffmpeg python3-numpy python3-scipy || { apt_get update && apt_get install -y --no-install-recommends ffmpeg python3-numpy python3-scipy; }; then break; fi
+              if [ "$try" = 3 ]; then echo "::error::ffmpeg, numpy or scipy could not be installed: Ubuntu's package server did not answer, and there is no kept copy yet. Re-run this workflow later; nothing was published."; exit 1; fi
               echo "Package server not reachable (try $try of 3). Waiting 30 seconds."; sleep 30
             done
             sudo rm -rf ~/ffmpeg-debs/partial ~/ffmpeg-debs/lock; sudo chown -R "$USER" ~/ffmpeg-debs
           fi
           echo "from_copy=$from_copy" >> "$GITHUB_OUTPUT"
           ffmpeg -version | head -1
+          python3 -c "import numpy, scipy; print('numpy', numpy.__version__, 'scipy', scipy.__version__)"
       - name: Keep a copy of ffmpeg for runs when Ubuntu's server is down
         if: steps.tooling.outputs.from_copy == 'no' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/ffmpeg-debs
-          key: ffmpeg-debs-ubuntu-24.04-v1
+          key: ffmpeg-debs-ubuntu-24.04-v2
       - name: Tests
         run: |
           set -o pipefail
