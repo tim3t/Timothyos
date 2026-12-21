@@ -174,10 +174,15 @@ def lock_holder_pids(lock_path, text=None):
 
 
 def choose_gain(rows):
-    """rows: [(dB, SNR, clipped fraction)]. The lowest gain within 1 dB of the best clean SNR."""
-    clean = [r for r in rows if r[2] < 1e-4] or [min(rows, key=lambda r: r[2])]
-    best = max(r[1] for r in clean)
-    return min(r[0] for r in clean if r[1] >= best - 1.0)
+    """rows: [(dB, SNR, clipped fraction)]. The lowest gain within 1 dB of the best SNR among the safe steps:
+    clean, with the step above clean too (headroom, his call 21 Dec: the first real search picked 16.6 dB, one step
+    below a 12.8% overload). Falls back to clean steps, then to the least clipped."""
+    rows = sorted(rows)
+    clean = [r[2] < 1e-4 for r in rows]
+    pool = [r for i, r in enumerate(rows) if clean[i] and (i + 1 == len(rows) or clean[i + 1])] \
+        or [r for i, r in enumerate(rows) if clean[i]] or [min(rows, key=lambda r: r[2])]
+    best = max(r[1] for r in pool)
+    return min(r[0] for r in pool if r[1] >= best - 1.0)
 
 
 def find_tones(x, fs=dsp.AUDIO):
@@ -1524,6 +1529,11 @@ def selftest():
         assert wav_seconds(p) == 0.1, wav_seconds(p)
     assert choose_gain([(0.9, 20, 0), (8.7, 39.5, 0), (12.5, 40, 0), (28.0, 41, 0.01)]) == 8.7
     assert choose_gain([(0.9, 10, 0.2), (8.7, 30, 0.5)]) == 0.9
+    first = [(0.9, 32.0, 0), (2.7, 35.8, 0), (7.7, 38.9, 0), (8.7, 38.6, 0), (12.5, 39.5, 0), (14.4, 38.8, 0),
+             (16.6, 40.9, 0), (19.7, 39.8, 0.128), (22.9, 42.3, 0.476), (44.5, 36.2, 0.544)]   # his antenna, 21 Dec
+    assert choose_gain(first) == 7.7, choose_gain(first)           # not 16.6: the step above it overloads
+    assert choose_gain([(0.9, 20, 0), (8.7, 30, 0), (44.5, 31, 0)]) == 8.7   # the top step, nothing above it
+    assert choose_gain([(0.9, 20, 0), (8.7, 30, 0.01)]) == 0.9      # only one clean step, no headroom: still it
     t = np.arange(48000 * 3) / 48000
     rng = np.random.default_rng(1)
     x = 0.05 * rng.standard_normal(len(t)) + 0.02 * np.sin(2 * np.pi * 4000 * t) + 0.02 * np.sin(2 * np.pi * 6000 * t)

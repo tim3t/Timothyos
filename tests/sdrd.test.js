@@ -160,6 +160,8 @@ async function startSdrd() {
   assert.strictEqual(g.rows.length, 15);
   assert.ok(g.rows.some(x => x.clip_pct > 0.01), 'the top steps overload: ' + JSON.stringify(g.rows.slice(-3)));
   assert.ok(g.best_db < 26 && s.gain_db === g.best_db, 'best ' + g.best_db);
+  const bi = g.rows.findIndex(x => x.gain_db === g.best_db);
+  assert.ok(g.rows[bi].clip_pct === 0 && g.rows[bi + 1].clip_pct === 0, 'headroom: the step above the pick is clean too ' + JSON.stringify(g.rows.slice(bi, bi + 2)));
   assert.strictEqual(fs.readFileSync(path.join(tmp, 'fmgain'), 'utf8'), g.best_db + '\n');
   assert.strictEqual(g.saved_to_terminal, true);
 
