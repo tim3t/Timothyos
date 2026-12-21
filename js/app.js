@@ -18539,7 +18539,7 @@
       var eb = $("eyebrow"); if (eb) eb.textContent = head().e;
       var m = $("lpMeters"); if (m) m.innerHTML = meters();
       var g = $("lpGain");
-      if (!X.dragging && !(g && document.activeElement === g)) { $("lpSide").innerHTML = side(); wireGain(); }
+      if (!X.dragging && !(g && document.activeElement === g)) { var sd = side(), box = $("lpSide"); if (box.dataset.sig !== sd) { box.dataset.sig = sd; box.innerHTML = sd; wireGain(); } }   /* only when it changed: a card swapped under a finger loses the tap */
       var t = $("lpTun"), inp = $("lpTune");
       if (t && !(inp && (document.activeElement === inp || inp.value))) { var sig = JSON.stringify([X.st && X.st.freq_hz, !!(X.st && X.st.recording), X.ok, kind(), cfg.recent]); if (t.dataset.sig !== sig) { t.dataset.sig = sig; t.innerHTML = tuner(); wireTune(); } }
       var a = $("lpAxis"); if (a) a.innerHTML = axis();
@@ -18560,7 +18560,7 @@
       var w = scr();
       $("content").innerHTML = html();
       $("lpSlot").appendChild(w);
-      $("lpTun").dataset.sig = "";
+      $("lpTun").dataset.sig = ""; $("lpSide").dataset.sig = "";
       lps.wire(); wireGain(); wireTune(); paint(); showSpec();
     }
 
