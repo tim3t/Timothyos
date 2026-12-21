@@ -1033,7 +1033,7 @@ class Station:
                 return
             self.last_active = time.time()
             if self.radio:
-                self.write_holder("listen" if self.listener else "idle")
+                self.write_holder("listen" if self.listener else "standby")   # held until the release, nobody using it
         secs = rec.close()
         info = dict(rec.info, seconds=secs, ended=now_iso(), ended_by=why, snr_db=self.meter["snr_db"])
         write_json(os.path.join(self.lp, rec.stem + ".json"), info)
