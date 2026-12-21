@@ -1,0 +1,53 @@
+#!/bin/bash
+# sdr-hold: run one command while holding the Listening Post's receiver lock (P3, 21 Dec).
+# Installed root-owned as /usr/local/bin/sdr-hold. Usage: sdr-hold <label> <command> [args...]
+#
+# One receiver, one user at a time. The lock is flock on /run/listening-post/dongle.lock, shared with
+# Bridge's sdrd and lp_bench.py: first come, first served, nobody is ever stopped. holder.json says who
+# holds it (sdr-who reads it). The command is exec'd, so it keeps this process's id and holds the lock
+# until it and everything it started have exited. Busy: prints who holds it and exits 75, running nothing.
+# LP_LOCK_HELD is set for the command, so a script that calls sdr-hold again (or lp_bench) inside a held
+# run goes straight through instead of refusing itself. LP_LOCK_DIR moves the folder (tests).
+set -u
+LOCK_DIR="${LP_LOCK_DIR:-/run/listening-post}"
+
+if [ $# -lt 2 ]; then
+  echo "usage: sdr-hold <label> <command> [args...]" >&2
+  exit 64
+fi
+label="$1"; shift
+if ! [[ "$label" =~ ^[a-z0-9_-]{1,24}$ ]]; then
+  echo "sdr-hold: label must be 1 to 24 of a-z 0-9 _ -" >&2
+  exit 64
+fi
+
+if [ -n "${LP_LOCK_HELD:-}" ]; then
+  exec "$@"
+fi
+
+if [ ! -d "$LOCK_DIR" ]; then
+  echo "sdr-hold: $LOCK_DIR is missing (made at boot by /etc/tmpfiles.d/listening-post.conf). Nothing was started." >&2
+  exit 69
+fi
+
+exec 9>>"$LOCK_DIR/dongle.lock" || { echo "sdr-hold: can't open $LOCK_DIR/dongle.lock" >&2; exit 73; }
+if ! flock -n 9; then
+  h="$LOCK_DIR/holder.json"
+  what=$(sed -n 's/.*"what": *"\([^"]*\)".*/\1/p' "$h" 2>/dev/null)
+  who=$(sed -n 's/.*"who": *"\([^"]*\)".*/\1/p' "$h" 2>/dev/null)
+  since=$(sed -n 's/.*"since": *"\([^"]*\)".*/\1/p' "$h" 2>/dev/null)
+  pid=$(sed -n 's/.*"pid": *\([0-9]*\).*/\1/p' "$h" 2>/dev/null)
+  if [ -n "$what" ]; then
+    echo "Receiver busy: $what ($who) since $since, pid $pid. Nothing was started." >&2
+  else
+    echo "Receiver busy (holder unknown). Nothing was started." >&2
+  fi
+  [ "$who" = "bridge" ] && echo "Stop it from Bridge, or wait for it to finish." >&2
+  exit 75
+fi
+
+tmp="$LOCK_DIR/holder.json.$$"
+printf '{"who": "terminal", "what": "%s", "pid": %d, "since": "%s"}\n' "$label" "$$" "$(date -Iseconds)" > "$tmp" \
+  && mv -f "$tmp" "$LOCK_DIR/holder.json"
+export LP_LOCK_HELD="$label"
+exec "$@"

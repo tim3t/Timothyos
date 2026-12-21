@@ -1,0 +1,30 @@
+#!/bin/bash
+# sdr-who: is the Listening Post's receiver free, and if not, who holds it (P3, 21 Dec).
+# Installed root-owned as /usr/local/bin/sdr-who. Prints FREE (exit 0) or BUSY and the holder (exit 1).
+# The lock itself is the truth: holder.json is only read while the lock is held, so a note left
+# behind by a finished run is never reported. LP_LOCK_DIR moves the folder (tests).
+set -u
+LOCK_DIR="${LP_LOCK_DIR:-/run/listening-post}"
+
+if [ ! -d "$LOCK_DIR" ]; then
+  echo "NO LOCK  $LOCK_DIR is missing (made at boot by /etc/tmpfiles.d/listening-post.conf)"
+  exit 2
+fi
+# flock opens the file itself: never reuse an inherited descriptor, which inside a held run would drop the lock.
+flock -n -E 75 "$LOCK_DIR/dongle.lock" true; st=$?
+if [ "$st" -eq 0 ]; then
+  echo "FREE"
+  exit 0
+fi
+[ "$st" -ne 75 ] && { echo "NO LOCK  can't open $LOCK_DIR/dongle.lock"; exit 2; }
+h="$LOCK_DIR/holder.json"
+what=$(sed -n 's/.*"what": *"\([^"]*\)".*/\1/p' "$h" 2>/dev/null)
+who=$(sed -n 's/.*"who": *"\([^"]*\)".*/\1/p' "$h" 2>/dev/null)
+since=$(sed -n 's/.*"since": *"\([^"]*\)".*/\1/p' "$h" 2>/dev/null)
+pid=$(sed -n 's/.*"pid": *\([0-9]*\).*/\1/p' "$h" 2>/dev/null)
+if [ -n "$what" ]; then
+  echo "BUSY  $what ($who) since $since, pid $pid"
+else
+  echo "BUSY  (holder unknown)"
+fi
+exit 1

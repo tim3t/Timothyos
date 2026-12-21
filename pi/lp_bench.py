@@ -53,7 +53,7 @@ FS1 = 256000             # the rate after the channel filter
 AUDIO = 48000            # the audio rate, as fmrec's
 BLOCK_S = 0.064          # one block: 65,536 samples at 1.024 MS/s
 FREQ_MIN, FREQ_MAX = 24.0, 1766.0
-LOCK_DIR = "/run/listening-post"
+LOCK_DIR = os.environ.get("LP_LOCK_DIR", "/run/listening-post")
 RTL_TCP = os.environ.get("LP_RTL_TCP", "/usr/bin/rtl_tcp")   # tests point this at a simulated rtl_tcp
 DEFAULT_NOTCH = "2000,4000,6000,8000,10000"
 TUNERS = {1: "E4000", 2: "FC0012", 3: "FC0013", 4: "FC2580", 5: "R820T/R820T2", 6: "R828D"}
@@ -222,8 +222,11 @@ def cpu_temp():
 
 def take_lock():
     """The receiver lock, once P3 has made its folder. Returns the open file (kept until exit) or None."""
+    if os.environ.get("LP_LOCK_HELD"):
+        print("Lock: already held for this run by sdr-hold (%s)." % os.environ["LP_LOCK_HELD"])
+        return None
     if not os.path.isdir(LOCK_DIR) or fcntl is None:
-        print("Lock: %s does not exist yet (it arrives in P3), so this run is not locked." % LOCK_DIR)
+        print("Lock: %s is missing (the P3 lock is not installed), so this run is not locked." % LOCK_DIR)
         print("      Make sure nothing else is using the receiver (fmrec, fmscan, fmtune, planes).")
         return None
     fh = open(os.path.join(LOCK_DIR, "dongle.lock"), "a+")
@@ -238,11 +241,13 @@ def take_lock():
         except (OSError, ValueError):
             pass
         print("Receiver busy: held by %s. Nothing was started." % holder)
-        sys.exit(3)
+        sys.exit(75)
     try:
-        with open(os.path.join(LOCK_DIR, "holder.json"), "w") as h:
+        tmp = os.path.join(LOCK_DIR, "holder.json.%d" % os.getpid())
+        with open(tmp, "w") as h:
             json.dump({"who": "terminal", "what": "lp_bench", "pid": os.getpid(),
                        "since": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}, h)
+        os.replace(tmp, os.path.join(LOCK_DIR, "holder.json"))
     except OSError:
         pass
     print("Lock: taken.")
