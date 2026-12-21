@@ -116,16 +116,23 @@ class Chain:
         self.de_b, self.de_a, self.de_z = [1 - a], [1, -a], np.zeros(1)
         self.h2 = (signal.firwin(301, 15e3, fs=3 * FS1) * 3).astype(np.float32)
         self.t2 = np.zeros(len(self.h2) - 1, np.float32)
-        sos = [signal.butter(2, 50, "highpass", fs=AUDIO, output="sos")]
-        for f in notches:
-            b, an = signal.iirnotch(f, 30, fs=AUDIO)
-            sos.append(signal.tf2sos(b, an))
-        self.sos = np.vstack(sos)
-        self.zs = np.zeros((self.sos.shape[0], 2))
+        self.set_notches(notches)
+        self.last = np.zeros(0, np.float32)                # the last block's audio before high-pass and notches
         self.win = np.hanning(2048).astype(np.float32)
         lo = 1024 + int(round((OFFSET - 75e3) / fs * 2048))
         hi = 1024 + int(round((OFFSET + 75e3) / fs * 2048))
         self.chan = slice(lo, hi + 1)                      # the station's bins, for the SNR estimate
+
+    def set_notches(self, notches):
+        """High-pass 50 Hz plus a notch at each tone. Safe between blocks; the high-pass keeps its state."""
+        sos = [signal.butter(2, 50, "highpass", fs=AUDIO, output="sos")]
+        for f in notches:
+            b, an = signal.iirnotch(f, 30, fs=AUDIO)
+            sos.append(signal.tf2sos(b, an))
+        zs = np.zeros((len(sos), 2))
+        if getattr(self, "zs", None) is not None:
+            zs[0] = self.zs[0]
+        self.sos, self.zs = np.vstack(sos), zs
 
     def block(self, raw):
         """raw: 2 * self.n bytes (I, Q, I, Q...). Returns (audio int16, spectrum row uint8, info dict)."""
@@ -162,6 +169,7 @@ class Chain:
         a48 = signal.oaconvolve(buf2, self.h2, mode="valid")[::16]
 
         # high-pass 50 Hz and the notches
+        self.last = a48
         a48, self.zs = signal.sosfilt(self.sos, a48, zi=self.zs)
         pcm = (np.clip(a48 * 0.8, -1, 1) * 32767).astype(np.int16)
         return pcm, row, {"clipped": clipped, "snr_db": float(snr)}

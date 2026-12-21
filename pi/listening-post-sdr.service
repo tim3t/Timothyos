@@ -1,0 +1,35 @@
+# LISTENING POST Live Tuner service (P4). Installed as /etc/systemd/system/listening-post-sdr.service.
+# STATION_USER is replaced by your user name when installed, as in listening-post-api.service.
+# Runs as your own user (it writes ~/captures and ~/.fmgain, as your fmrec and fmtune do), never as root, and
+# can't gain privileges. It reaches the receiver only through rtl_tcp, which it starts while holding the lock.
+# ProtectSystem=full (not strict): the NAS archive at /mnt/listening-post is an automount that appears after start.
+[Unit]
+Description=LISTENING POST Live Tuner for Bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=STATION_USER
+Group=STATION_USER
+SupplementaryGroups=plugdev
+ExecStart=/usr/bin/python3 /opt/listening-post/sdrd.py
+Restart=on-failure
+RestartSec=5
+MemoryMax=320M
+CPUQuota=60%
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/STATION_USER/captures -/home/STATION_USER/.fmgain
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

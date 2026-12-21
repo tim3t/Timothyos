@@ -52,11 +52,13 @@ run app_names.test.js
 run holo_net.test.js
 run backup_keys.test.js
 run sfx_logic.test.js
+run sdrd.test.js             # Listening Post P4: the Live Tuner service against a simulated receiver (about 40 s)
 run sdr_lock.test.js         # Listening Post P3: the receiver lock (pi/sdr-hold, sdr-who, lock-aliases.sh, lp_bench)
 if python3 ../tools/build_site.py --check >/dev/null 2>&1; then echo "PASS  build_site --check"; else echo "FAIL  build_site --check"; python3 ../tools/build_site.py --check 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../tools/ia_fetch.py --selftest >/dev/null 2>&1; then echo "PASS  ia_fetch --selftest"; else echo "FAIL  ia_fetch --selftest"; python3 ../tools/ia_fetch.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../tools/split_ads.py --selftest >/dev/null 2>&1; then echo "PASS  split_ads --selftest"; else echo "FAIL  split_ads --selftest"; python3 ../tools/split_ads.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../pi/stationd.py --selftest >/dev/null 2>&1; then echo "PASS  stationd --selftest"; else echo "FAIL  stationd --selftest"; python3 ../pi/stationd.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
+if python3 ../pi/sdrd.py --selftest >/dev/null 2>&1; then echo "PASS  sdrd --selftest"; else echo "FAIL  sdrd --selftest"; python3 ../pi/sdrd.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../pi/lp_bench.py --selftest >/dev/null 2>&1; then echo "PASS  lp_bench --selftest"; else echo "FAIL  lp_bench --selftest (needs numpy and scipy: python3-numpy python3-scipy)"; python3 ../pi/lp_bench.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 if python3 ../tools/fix_videos.py --selftest >/dev/null 2>&1; then echo "PASS  fix_videos --selftest"; else echo "FAIL  fix_videos --selftest"; python3 ../tools/fix_videos.py --selftest 2>&1 | sed 's/^/      /'; fail=1; fi
 run bridge_ledger.test.js
