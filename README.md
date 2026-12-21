@@ -901,15 +901,20 @@ Farm weather with memory, in the SCIENCE group. The Bridge's weather is today on
 
 ### LISTENING POST
 
-The station for the shortwave receiver (a Raspberry Pi with an RTL-SDR and a loop antenna). **Until the receiver is rigged it plays radio over the internet**, so the header reads INTERNET RELAY (with LOCAL RECEIVER OFFLINE until the station is linked, then STATION ONLINE or OFFLINE). Open it from **ALL STATIONS → LISTENING POST** (SCIENCE) or **COMPUTER** ("radio", "fm", "shortwave").
+The station for your own receiver: the Raspberry Pi 5 on the roof with its RTL-SDR (FM broadcast today; shortwave modes come with the HF loop). Bridge tunes it, listens live, records and plays back, through the **LIVE TUNER**. Open it from **ALL STATIONS → LISTENING POST** (SCIENCE) or **COMPUTER** ("radio", "fm", "tuner"). The header reads LIVE TUNER with ONLINE, OFFLINE, NOT LINKED or SIMULATED. Setup: **Link the Listening Post station**, then **Set up the Live Tuner**, below.
 
-- **BAND:** **AM** and **FM** list stations in your state that name their place on the dial (internet-only stations are left out); choose **STATE** once and it's remembered (only the state's name goes to the directory). **SHORTWAVE** lists shortwave broadcasters from anywhere: a few with their shortwave frequency, and international services (BBC World Service and others) whose many frequencies change by season, shown as DIAL NOT LISTED.
-- **The dial:** tap a station to play it; the big figures show where it sits on air (1010 KHZ, 97.7 MHZ). **SEEK** steps to the next station in the band, like a car radio; **LISTEN** and **STOP** start and stop it. A station that won't play says so and moves on to the next.
-- **The viewscreen** draws the station's own sound as a waterfall: audio from 0 to 8 kHz across, newest at the top (voice shows as soft bands low down, music as bright lines). Some stations don't let Bridge read their sound; they still play, and the waterfall is labelled **SIMULATED**.
-- **It keeps playing** as you move around Bridge, with a small bar at the bottom right: tap it to come back, or **STOP**. AUDIO, HOLODECK, RESSIKAN and the OBSERVATION LOUNGE stop it when their own sound starts.
-- **Where the stations come from:** Radio Browser (radio-browser.info), a free community directory of station streams, read again each day. The sound streams straight from each station. No bridge, keys or setup.
+- **The band at the top** says what the receiver is doing: **RECEIVER IDLE** (grey), **LIVE · THIS IPAD** or **LIVE · ANOTHER DEVICE** (green), **RECORDING 1:12 OF 5:00** (red), or **BUSY · HELD BY FMSCAN IN THE TERMINAL** (yellow). The receiver is shared with your terminal commands through one lock on the Pi: first come, first served, and nothing in Bridge can take it from a job that is running. Bridge asks again every 5 seconds.
+- **Tuning:** the big figures are the frequency. **−100K −10K +10K +100K** step it; **TUNE** takes a number in MHz (Enter or **GO**); **RECENT** keeps the last six. MODE is WFM for now; the others show greyed out.
+- **The viewscreen:** the spectrum (1.024 MHz across, the tuned station marked in amber) above a waterfall, newest at the top. It runs while you listen.
+- **Meters:** SIGNAL, SNR, CLIP (anything above 0 means the gain is too high), DELAY (how far behind live the sound is, about 0.3 s) and NAS (whether the archive is reachable, and how many recordings wait on the Pi).
+- **LISTEN** starts the receiver and the sound here; **STOP LISTENING** ends it. One listener at a time: LISTEN on the other iPad moves the sound there, and this one says so. Sound plays while Bridge is open on screen (the iPad stops web sound in the background or when it locks); recordings carry on, on the Pi. Elsewhere in Bridge a small bar at the bottom right brings you back or stops it. AUDIO, HOLODECK, RESSIKAN and the OBSERVATION LOUNGE stop it when their own sound starts.
+- **GAIN:** the slider moves through the tuner's 29 real steps. **FIND BEST GAIN** tries 15 of them (about 25 seconds), picks the lowest clean step with a clean step above it (headroom), sets it and saves it to `~/.fmgain`, so `fmrec` uses it too. There is no AUTO: it overloads.
+- **TONE FILTERS:** **FILTERED** or **RAW** (the default). **MEASURE TONES** listens for 3 seconds and keeps any steady whine it finds as the list to filter.
+- **RECORD** 1, 5, 15 or 30 minutes of what you hear (filtered or RAW, as set), or **STOP RECORDING** early. Recordings go to `~/captures` on the Pi as `fmrec`'s do, then to the NAS archive.
+- **RECORDINGS · NAS ARCHIVE:** every recording, from Bridge and from `fmrec` in the terminal, newest first, with where it is (on the Pi, copying to the NAS, or on the NAS). Tap one for its **SPECTROGRAM** (steady lines across are tones); **PLAY** plays it.
+- **SYSTEMS → LISTENING POST STATION → SIMULATE THE STATION** runs the tuner and the station panel on invented readings, without the Pi.
 
-- **STATION** (2.111): under the tuner, the Raspberry Pi itself: online or offline, **VITAL SIGNS** (uptime, CPU temperature, memory, disk, address), **POWER** in plain English, **BAND CONDITIONS** (hamqsl.com, as read by the station), **HAIL · ISS** (range and elevation from the station; your coordinates stay on the Pi), the **STATION LOG** (the last 10 entries of the same log your `log` command keeps on the Pi, and **LOG IT** to add one: one line of plain text, up to 280 characters) and the **STATUS LIGHT** (**BEACON** blinks it for 15 seconds; **LIGHTS** ON or NIGHT · DARK). It reads the station every 30 seconds while you're on the screen and waits 3 seconds at most; when the station doesn't answer it says **STATION OFFLINE** and the radio plays on. Until it's linked it is one line, **STATION NOT LINKED**. **SYSTEMS → LISTENING POST STATION → SIMULATE THE STATION** shows it with invented readings. Setup: **Link the Listening Post station**, below.
+- **STATION** (2.111): under the tuner, the Raspberry Pi itself: online or offline, **VITAL SIGNS** (uptime, CPU temperature, memory, disk, address), **POWER** in plain English, **BAND CONDITIONS** (hamqsl.com, as read by the station), **HAIL · ISS** (range and elevation from the station; your coordinates stay on the Pi), the **STATION LOG** (the last 10 entries of the same log your `log` command keeps on the Pi, and **LOG IT** to add one: one line of plain text, up to 280 characters) and the **STATUS LIGHT** (**BEACON** blinks it for 15 seconds; **LIGHTS** ON or NIGHT · DARK). It reads the station every 30 seconds while you're on the screen and waits 3 seconds at most; when the station doesn't answer it says **STATION OFFLINE**. Until it's linked it is one line, **STATION NOT LINKED**. **SYSTEMS → LISTENING POST STATION → SIMULATE THE STATION** shows it with invented readings. Setup: **Link the Listening Post station**, below.
 
 ### Link the Listening Post station
 
@@ -995,6 +1000,58 @@ Do these in a-Shell, logged in to the Pi over SSH as you usually are. Each step 
 - **A new version of the station:** run step 2 with the address Claude gives, then `sudo systemctl restart listening-post-api`.
 - **A new token:** run the middle line of step 3 and `sudo systemctl restart listening-post-api`, then step 9 on both iPads.
 - **What it's doing:** `journalctl -u listening-post-api -n 20 --no-pager` (it never writes tokens or what you log there).
+
+### Set up the Live Tuner
+
+The tuner is a second small service on the Pi (`pi/sdrd.py`, as your own user, on 127.0.0.1:8766), behind the same Tailscale address and token as the station. It takes the receiver only while something needs it, through the same lock your terminal commands use, and copies every recording to the NAS. Do **Link the Listening Post station** first. Each step ends with a check.
+
+1. **The packages** (numpy and scipy for the signal work, sox for spectrograms, the RTL-SDR tools):
+   ```
+   sudo apt install -y python3-numpy python3-scipy sox rtl-sdr
+   python3 -c "import numpy, scipy; print(numpy.__version__, scipy.__version__)"
+   ```
+   **See:** two version numbers.
+2. **The receiver lock** (a folder made at every boot, and the two lock commands):
+   ```
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/1a32e49d33ec0007ba255b06fb3cd06818aaf229/pi
+   curl -fsSL $R/listening-post-tmpfiles.conf | sed "s/STATION_USER/$USER/g" | sudo tee /etc/tmpfiles.d/listening-post.conf >/dev/null
+   sudo systemd-tmpfiles --create /etc/tmpfiles.d/listening-post.conf
+   for f in sdr-hold sdr-who; do curl -fsSL $R/$f -o /tmp/$f && sudo install -m 0755 -o root -g root /tmp/$f /usr/local/bin/$f && rm /tmp/$f; done
+   sdr-who
+   ```
+   **See:** `FREE`.
+3. **Your terminal commands take the lock too** (`fmrec`, `fmscan`, `fmtune`, `planes` and the `rtl_*` programs, typed as before):
+   ```
+   sudo mkdir -p /usr/local/share/listening-post
+   curl -fsSL $R/lock-aliases.sh -o /tmp/la.sh && sudo install -m 0644 -o root -g root /tmp/la.sh /usr/local/share/listening-post/lock-aliases.sh && rm /tmp/la.sh
+   cp ~/.bashrc ~/.bashrc.before-lock
+   echo '. /usr/local/share/listening-post/lock-aliases.sh' >> ~/.bashrc
+   . ~/.bashrc; type -t fmrec rtl_fm
+   ```
+   **See:** `function` twice. While Bridge or another window holds the receiver, a command says `Receiver busy: …` and starts nothing.
+4. **The NAS archive:** the share is mounted at `/mnt/listening-post` (NFS, set up once with Claude; its address stays on the Pi). **Check:** `ls /mnt/listening-post` lists the share's folders. Without it, recordings wait on the Pi and the tuner shows the NAS as offline.
+5. **The service:**
+   ```
+   sudo mkdir -p /opt/listening-post
+   for f in sdrd.py lp_bench.py; do curl -fsSL $R/$f -o /tmp/$f && sudo install -m 0644 -o root -g root /tmp/$f /opt/listening-post/$f && rm /tmp/$f; done
+   python3 /opt/listening-post/sdrd.py --selftest
+   curl -fsSL $R/listening-post-sdr.service | sed "s/STATION_USER/$USER/g" | sudo tee /etc/systemd/system/listening-post-sdr.service >/dev/null
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now listening-post-sdr
+   systemctl is-active listening-post-sdr
+   ```
+   **See:** `sdrd selftest: ok`, then `active`. It starts at every boot and restarts if it fails.
+6. **Its Tailscale route** (beside the station's):
+   ```
+   sudo tailscale serve --bg --set-path /sdr http://127.0.0.1:8766/sdr
+   tailscale serve status
+   ```
+   **See:** `/` to `http://127.0.0.1:8765` and `/sdr` to `http://127.0.0.1:8766/sdr`.
+7. **In Bridge:** **ALL STATIONS → LISTENING POST**. **See:** **RECEIVER IDLE** and LIVE TUNER · ONLINE. Tap **LISTEN**, then **FIND BEST GAIN** once.
+
+**Later:**
+- **A new version:** run step 5's first two lines with the address Claude gives, then `sudo systemctl restart listening-post-sdr`.
+- **What it's doing:** `journalctl -u listening-post-sdr -n 20 --no-pager`; who holds the receiver: `sdr-who`.
 
 ### SICKBAY
 

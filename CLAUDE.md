@@ -4,7 +4,7 @@ Personal, LCARS-inspired life dashboard for Timothy, installed as a home-screen 
 
 **This file is the short version** (kept under 30 KB; a test fails if it grows past that). It holds what applies to every change: the architecture, the rules, code conventions, the release checklist and testing. Everything about one station or subsystem lives in its own file under `docs/notes/`: **before changing a station, read its notes file** (the index below), and `docs/notes/quirks.md` before "fixing" anything that looks odd. When a change teaches something worth keeping, write it in that station's notes file, not here.
 
-`docs/DESIGN.md` holds the decisions (D1 to D100; its sections 1 to 13 are the original plan, kept as history) and `CHANGELOG.md` every release. Both are long: search them (`grep "D57" docs/DESIGN.md`, `grep -n "^## 2.59" CHANGELOG.md`) instead of reading them whole. `README.md` is Timothy's setup and daily-use guide: keep it accurate whenever behavior or setup changes.
+`docs/DESIGN.md` holds the decisions (D1 to D103; its sections 1 to 13 are the original plan, kept as history) and `CHANGELOG.md` every release. Both are long: search them (`grep "D57" docs/DESIGN.md`, `grep -n "^## 2.59" CHANGELOG.md`) instead of reading them whole. `README.md` is Timothy's setup and daily-use guide: keep it accurate whenever behavior or setup changes.
 
 **`docs/BACKLOG.md` is where parked work lives**: what is waiting on Timothy, what is agreed and not started, what was put off, and the roadmap. Whenever something is postponed, offered or promised in conversation, add it there in the same change; take it out when it is done. A conversation is summarized when it grows long, and anything kept only in chat is lost then.
 
@@ -33,7 +33,7 @@ Personal, LCARS-inspired life dashboard for Timothy, installed as a home-screen 
 | ARBORETUM | `docs/notes/arboretum.md` | The garden map, zones, Quick Glance |
 | ATMOSPHERICS | `docs/notes/atmospherics.md` | Farm weather with memory: Open-Meteo reads, the season year, normals, flying hours, GDD, frost, what APIARY, ARBORETUM and the Bridge borrow |
 | TEN FORWARD | `docs/notes/tenforward.md` | People in 🍸 Ten Forward: CREW, OCCASIONS, KEEP IN TOUCH, the queue, Key Date links, the briefing line; LINEAGE (the GEDCOM tree kept on the iPad, re-import, relationships, the fan, FOLLOW THIS LINE); the phases still to come |
-| LISTENING POST | `docs/notes/listening-post.md` | Internet relay now (Radio Browser, the audio waterfall, the small bar); the STATION link to the Pi (stationd.py, Tailscale, the token); the Pi 5 + RTL-SDR plan: phases, rules, open questions, postulates |
+| LISTENING POST | `docs/notes/listening-post.md` | The LIVE TUNER (part 35, `sdrd` on the Pi, the shared receiver lock, the NAS archive; the 2.101 internet relay removed); the STATION link to the Pi (stationd.py, Tailscale, the token); the Pi 5 + RTL-SDR plan: phases, rules, open questions, postulates |
 | Known quirks | `docs/notes/quirks.md` | Things that look wrong and are deliberate: read before "fixing" odd behaviour |
 
 **pstack** (Lauren Tan's agent skills, MIT) is copied into `.claude/` (skills, agents, adapter; source and exclusions in `.claude/pstack/README.md`), because cloud sessions don't load plugins. `/poteto-mode` and the others run only when Timothy types them; their TimothyOS overrides keep his approvals first.
@@ -70,9 +70,11 @@ On the NAS, run by hand: tools/ia_fetch.py (public access TV from archive.org in
 
 On the Listening Post Pi (2.111, D100): pi/stationd.py (stdlib, 127.0.0.1:8765, fixed requests, a token in a header),
   served to the tailnet by `tailscale serve`; LISTENING POST's STATION panel (js/src/40) calls it directly.
+  pi/sdrd.py (2.114, D103; 127.0.0.1:8766, served at /sdr): the LIVE TUNER (js/src/35): rtl_tcp under one lock
+  (pi/sdr-hold) shared with the terminal, a WebSocket for sound and spectrum, recordings moved to the NAS.
 ```
 
-Current versions: **app 2.113.0**, **bridge 1.59.0** (release checklist step 2 keeps this line current).
+Current versions: **app 2.114.0**, **bridge 1.59.0** (release checklist step 2 keeps this line current).
 
 ## Rules
 

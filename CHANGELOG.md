@@ -2,6 +2,19 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.114.0 · 2026-12-21
+- **LISTENING POST is now the LIVE TUNER** on your own receiver, as in the mockup of 21 Dec. The internet relay is gone, as you decided.
+  - **The band at the top** says RECEIVER IDLE, LIVE · THIS IPAD, LIVE · ANOTHER DEVICE, RECORDING 1:12 OF 5:00, or BUSY · HELD BY FMSCAN IN THE TERMINAL. The receiver is shared with your terminal through one lock: first come, first served, and nothing in Bridge takes it from a running job.
+  - **Tune** with the steps (−100K to +100K), by typing MHz in **TUNE**, or from **RECENT** (the last six).
+  - **LISTEN** plays it live, about 0.3 s behind, with the spectrum and a waterfall. One listener: LISTEN on the other iPad moves the sound there. A small bar elsewhere in Bridge brings you back or stops it.
+  - **GAIN** moves through the tuner's 29 steps; **FIND BEST GAIN** picks the lowest clean step with a clean step above it and saves it for `fmrec` too.
+  - **TONE FILTERS** FILTERED or RAW (the default), and **MEASURE TONES** in 3 seconds.
+  - **RECORD** 1, 5, 15 or 30 minutes, or stop early. **RECORDINGS · NAS ARCHIVE** lists Bridge's and the terminal's recordings with where each is, its **SPECTROGRAM**, and **PLAY**.
+  - **SIMULATE THE STATION** (SYSTEMS) now runs the tuner too, on invented stations and recordings.
+  - Setup is in the README under **Set up the Live Tuner** (all of it already done on your Pi). No bridge update needed.
+- **Tests:** the Listening Post test now runs the tuner on the simulation, then against the real Pi service run here on a simulated receiver: the live socket draws the waterfall, a recording plays by ticket, the token never appears in an address, and a terminal command holding the receiver shows BUSY. The station test checks the tuner shares the link.
+- **Records:** decision D103.
+
 ## 2.113.0 · 2026-12-16
 - **SESSIONS asks the Log where a session starts** (Option A, as you picked). A new session's first step has **ASK THE LOG**: it reads your journal since your last session of that type (the last 30 days if there's none, two months at most), with a question already filled in for solo or couples that you can change.
   - **PREVIEW** shows the entries and the cost; **SEND** asks; **THINK HARDER** uses Opus. Dates in the answer open those journal days.

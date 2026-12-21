@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.113.0";
+  var VERSION = "2.114.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -102,7 +102,7 @@
      that doesn't fit is simply not kept: it never pushes anything else out. The same goes for this iPad's running
      notes (LS_QUIET: recent requests, the error log): not kept when there's no room, and never an alarm. */
   var LS_COPIES = ["tos.cache.v1", "tos.tasks.v1", "tos.dates.v1", "tos.weeks.v1", "tos.rlog.v1", "tos.habits.v1", "tos.library.v1", "tos.tarot.v1", "tos.apiary.v1",
-    "tos.inbox.v1", "tos.ledger.v1", "tos.hols.v1", "tos.schema.v1", "tos.astro.v1", "tos.wx.v1", "tos.export.v1", "tos.sickbay.v1", "tos.meals.v1", "tos.mealrc.v1", "tos.otd.v1", "tos.lpdir.v1", "tos.atm.v1", "tos.tf.v1", "tos.lin.v1"];
+    "tos.inbox.v1", "tos.ledger.v1", "tos.hols.v1", "tos.schema.v1", "tos.astro.v1", "tos.wx.v1", "tos.export.v1", "tos.sickbay.v1", "tos.meals.v1", "tos.mealrc.v1", "tos.otd.v1", "tos.atm.v1", "tos.tf.v1", "tos.lin.v1"];
   var LS_REMADE = ["tos.nasart.v1", "tos.nastags.v1", "tos.naslen.v1", "tos.hololen.v1", "tos.holoadlen.v1", "tos.hololoud.v1"];   /* slow to measure again: dropped only when the copies weren't enough */
   var LS_QUIET = ["tos.netlog.v1", "tos.netday.v1", "tos.errlog.v1", "tos.visits.v1", "tos.sync.v1", "tos.capped.v1"];   /* this iPad's own running notes: never dropped for room, and no alarm when one doesn't fit */
   var store = { failed: {}, skipped: {}, dropped: 0, droppedAt: 0, said: false, t: 0 };
@@ -1331,7 +1331,7 @@
     ["ARBORETUM", [["arb", "The garden: its name, beds, plantings, jobs and ticks", ["tos.arb.v1"]]]],
     ["SOUNDS", [["sfx", "Sound effects: off, quiet or full", ["tos.sfx.v1"]]]],
     ["OBSERVATION LOUNGE", [["lounge", "Session length, breathing, sound and bells", ["tos.lounge.v1"]]]],
-    ["LISTENING POST", [["lp", "Your state and the band", ["tos.lp.v1"]]]],
+    ["LISTENING POST", [["lp", "The tuner's record length and recent frequencies", ["tos.lp.v1"]]]],
     ["TEN FORWARD", [["tenforward", "Which tab and circle it opens on", ["tos.tfcfg.v1"]], ["lineage", "LINEAGE: who you are in the tree, crew links, the view", ["tos.lncfg.v1"]]]],
     ["ATMOSPHERICS", [["atm", "The farm place and when the season starts", ["tos.atmcfg.v1"]]]],
     ["SICKBAY", [["sickview", "SICKBAY tabs, measure and range, activity goals, appointment words", ["tos.sickview.v1"]]]],
@@ -7112,7 +7112,7 @@
     { id: "apiary", name: "APIARY", g: "RESOURCES", sub: "Hives, checks and honey" },
     { id: "science", name: "SCIENCE", g: "SCIENCE", sub: "Sky traffic, space weather, earth, night sky, nature" },
     { id: "atmospherics", name: "ATMOSPHERICS", bar: "ATMOS", g: "SCIENCE", sub: "Farm weather with memory: rain, frost, soil, growing degree days, bee flying hours" },
-    { id: "listening", name: "LISTENING POST", bar: "LISTENING", g: "SCIENCE", sub: "Radio: AM, FM and shortwave on internet relay, until the receiver is rigged" },
+    { id: "listening", name: "LISTENING POST", bar: "LISTENING", g: "SCIENCE", sub: "The receiver on the Pi: tune, listen, record, the NAS archive" },
     { id: "sickbay", name: "SICKBAY", g: "SCIENCE", sub: "Health from your watch: vitals, sleep, medicines, readings" },
     { id: "meals", name: "MEALS", g: "RESOURCES", sub: "Plan dinners, the grocery list, what was for dinner" },
     { id: "arboretum", name: "ARBORETUM", g: "RESOURCES", sub: "The garden from above: zones, beds, what's planted, the season's jobs" }
@@ -18060,257 +18060,542 @@
       lens: LENS, name: function () { return BR[cfg.br][1]; }, len: function () { return cfg.len; } };
   })();
   function renderLounge() { obl.render(); }
-  /* ---------- LISTENING POST (2.101, D91): internet relay until the receiver ----------
-     The station for the Raspberry Pi and RTL-SDR still being rigged (docs/notes/listening-post.md). Until the Pi
-     answers it plays stations over the internet, from Radio Browser (radio-browser.info), a free community directory
-     the iPad reads directly (CORS open, no key). Timothy's picks (3 Dec): his state may go to the directory; AM and FM
-     list stations in that state whose listing names a dial frequency (internet-only stations left out); SHORTWAVE
-     lists shortwave broadcasters' streams from anywhere; only https streams (an HTTPS page can't play http audio).
-     The viewscreen draws the stream's own sound (audio 0 to 8 kHz, labelled so) through a Web Audio analyser when the
-     stream allows it (CORS); otherwise a SIMULATED waterfall, labelled. Two audio elements: one routed through the
-     analyser (crossOrigin), one plain (a stream that won't share its sound plays there; routed, it would be silent).
-     Both are unlocked inside the LISTEN tap, so a later switch or SEEK still plays on the iPad. The station keeps
-     playing around Bridge with a small bar (STOP, or a tap back here), as AUDIO's does; AUDIO, HOLODECK, RESSIKAN
-     and the LOUNGE stop it. Lists are read on entering the station, at most once a day, or when the state changes.
-     tos.lp.v1 = { state, band, last } (PROFILE SYNC, backups); tos.lpdir.v1 the lists (a copy). */
-  var LS_LP = "tos.lp.v1", LS_LPDIR = "tos.lpdir.v1";
+  /* ---------- LISTENING POST: the LIVE TUNER (2.114, D103) ----------
+     Bridge's side of the receiver on the roof (docs/notes/listening-post.md, Live Tuner v1; README, Set up the Live Tuner). The Pi runs sdrd
+     (pi/sdrd.py) behind the same Tailscale address and token as the STATION panel (tos.lpst.v1, part 40), under
+     /sdr/v1/. Bridge tunes, sets the gain, finds the best gain, switches the tone filters, records, lists the NAS
+     archive and plays it back, and listens live: one WebSocket brings a spectrum row and 64 ms of 48 kHz sound
+     each block, the sound queued through Web Audio about 0.3 s ahead. The receiver is shared with the terminal by
+     one lock on the Pi: first come, first served; BUSY names who holds it, and nothing here can take it away.
+     One listener: LISTEN on another device moves the sound there. SIMULATE THE STATION (tos.lpsim.v1) runs an
+     invented receiver here instead, so the whole screen works without the Pi.
+     Sound plays while Bridge is open on screen (the iPad stops Web Audio in the background); recordings carry on,
+     on the Pi. AUDIO, HOLODECK, RESSIKAN and the LOUNGE stop the live sound (lp.stop); LISTEN pauses AUDIO.
+     Replaces the 2.101 internet relay (his call, 21 Dec). tos.lp.v1 = { dur, recent } (PROFILE SYNC, backups). */
+  var LS_LP = "tos.lp.v1";
   var lp = (function () {
-    var HOSTS = ["de1", "de2", "all"], DAY = 864e5, LIST_MS = 12000, WAIT_MS = 15000, QUIET_S = 4, TOP_HZ = 8000, KEEP = 60;
-    var STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"];
-    var BANDS = [["am", "AM"], ["fm", "FM"], ["sw", "SHORTWAVE"]];
-    /* The directory tags few https streams "shortwave" (two on 3 Dec), so SHORTWAVE adds international broadcasters
-       that also transmit on shortwave, by their directory ids (one read): BBC World Service, Radio Exterior de Espana,
-       NHK World Radio, Radio Vaticana English, ABC Radio Australia, All India Radio News, Radio Romania International.
-       Their many frequencies change by season, so their dial reads DIAL NOT LISTED (a schedule could fill it later). */
-    var SW_IDS = ["598c4d0e-6b06-43fb-bff4-717c591213a9", "c9802580-7f04-46ea-be34-d8d0b98e8710", "a6d3e86c-0d17-4dd5-a587-5b30f31fd837", "5e5546ea-e811-4351-bb90-1cef3ed5be71",
-      "25846e2f-5ab8-4311-a8eb-338345cb421b", "de87b1e5-9108-4e1f-a602-53af7547ca8a", "ca4b428b-7652-44f6-ae27-dccf8213d76a"];
-    var cfg = Object.assign({ state: "", band: "fm", last: "" }, lsGet(LS_LP) || {});
-    if (STATES.indexOf(cfg.state) < 0) cfg.state = "";
-    if (!/^(am|fm|sw)$/.test(cfg.band)) cfg.band = "fm";
-    var dir = lsGet(LS_LPDIR) || {};   /* { local: { state, at, am: [], fm: [] }, sw: { at, list: [] } } */
-    var X = { cur: null, play: false, wait: false, mode: "", tried: {}, noRead: {}, waitT: 0, cors: null, plain: null, ac: null, an: null, buf: null, scr: null, raf: 0, last: 0, mt: 0,
-      quietT: 0, quietAt: 0, load: { local: false, sw: false }, err: { local: "", sw: "" }, unlocked: false };
+    var GAINS = [0, 0.9, 1.4, 2.7, 3.7, 7.7, 8.7, 12.5, 14.4, 15.7, 16.6, 19.7, 20.7, 22.9, 25.4, 28.0, 29.7, 32.8, 33.8, 36.4, 37.2, 38.6, 40.2, 42.1, 43.4, 43.9, 44.5, 48.0, 49.6];
+    var MODES = ["WFM", "NFM", "AM", "USB", "LSB", "CW"], LDUR = [[60, "1 MIN"], [300, "5 MIN"], [900, "15 MIN"], [1800, "30 MIN"]];
+    var STEPS = [[-100000, "\u2212100K"], [-10000, "\u221210K"], [10000, "+10K"], [100000, "+100K"]];
+    var FMIN = 24e6, FMAX = 1766e6, MS = 4000, LAT = 0.3, EVERY = 5000, EVERY_FAST = 1500;
+    var cfg = Object.assign({ dur: 300, recent: [] }, lsGet(LS_LP) || {});
+    if (!LDUR.some(function (d) { return d[0] === cfg.dur; })) cfg.dur = 300;
+    if (!Array.isArray(cfg.recent)) cfg.recent = [];
+    cfg.recent = cfg.recent.filter(function (f) { return typeof f === "number" && f >= FMIN && f <= FMAX; }).slice(0, 6);
+    if (lsGet("tos.lpdir.v1")) lsDel("tos.lpdir.v1");   /* the 2.101 relay's station lists, gone with it */
+    var X = { st: null, ok: false, err: "", at: 0, asked: 0, busy: false, live: false, ws: null, moved: false, ac: null, gn: null, nextT: 0,
+      recs: null, recsAt: 0, recsErr: "", sel: "", spec: {}, specErr: {}, player: null, playing: "", scr: null, rows: [], raf: 0, sig: "", dragging: false, lastJob: null };
 
     function save() { lsSet(LS_LP, cfg); }
-    function on() { return X.play; }
+    function on() { return X.live; }
+    function conf() { var c = lsGet("tos.lpst.v1"); return c && c.url && c.token ? c : null; }
+    function simOn() { return !!lsGet("tos.lpsim.v1"); }
+    function linked() { return simOn() || !!conf(); }
+    function base() { var c = conf(); return c ? c.url + "/sdr/v1/" : ""; }
+    function mhz(f) { return (f / 1e6).toFixed(3); }
+    function short(f) { return String(+(f / 1e6).toFixed(3)); }
+    function dayTxt(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.getDate() + " " + MON[d.getMonth()].charAt(0) + MON[d.getMonth()].slice(1).toLowerCase() + " " + hm(d); }
 
-    /* ---- the directory ---- */
-    function get(path) {
-      var i = 0;
-      function one() {
-        var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, LIST_MS);
-        return fetch("https://" + HOSTS[i] + ".api.radio-browser.info" + path, ctl ? { signal: ctl.signal } : {}).then(function (r) {
-          clearTimeout(t); if (!r.ok) throw new Error("http " + r.status); return r.json();
-        }).catch(function (e) { clearTimeout(t); if (++i < HOSTS.length) return one(); throw e; });
+    /* ---- the simulated receiver: invented readings, kept for the session ---- */
+    var SIMS = null, SIM_ST = [88.5e6, 90.1e6, 93.3e6, 97.7e6, 101.5e6];
+    function sim() {
+      if (!SIMS) {
+        var d = function (h) { var t = new Date(Date.now() - h * 36e5); return t; }, id = function (f, t) { return "fm_" + short(f) + "_" + t.getFullYear() + p2(t.getMonth() + 1) + p2(t.getDate()) + "_" + p2(t.getHours()) + p2(t.getMinutes()) + "00"; };
+        var r = [[90.1e6, 26, 300, "bridge"], [97.7e6, 49, 60, "bridge"], [90.1e6, 75, 900, "terminal"]].map(function (x) { var t = d(x[1]); return { id: id(x[0], t), freq_hz: x[0], started: t.toISOString(), seconds: x[2], bytes: x[2] * 96044, source: x[3], where: "nas", spectrogram: true }; });
+        SIMS = { freq: 90.1e6, gi: 6, filters: false, tones: [2000, 4000, 6000, 8000, 10000], on: false, since: null, listener: null, rec: null, last: null, job: null, jobAt: 0, jobRes: null, idle: 0, recs: r, t0: Date.now() };
       }
-      return one();
+      return SIMS;
     }
-    /* Where a station sits on the dial, from its name and tags: FM 88.1 to 107.9 MHz; AM 530 to 1700 kHz in steps of 10
-       with "AM" or a call sign beside it (WXYZ 1100); shortwave in kHz or MHz between 2.3 and 26.1 MHz. Hz, or null. */
-    function dialOf(s, band) {
-      var t = (s.name || "") + " " + (s.tags || "").replace(/,/g, " "), m;
-      var fm = t.match(/(?:^|[^\d.])(8[89]|9\d|10[0-7])\.(\d)(?![\d.])/);
-      if (band === "fm") return fm ? (+fm[1] + +fm[2] / 10) * 1e6 : null;
-      if (band === "am") {
-        if (fm) return null;
-        m = t.match(/(?:^|\D)(5[3-9]0|[6-9]\d0|1[0-6]\d0|1700)(?!\d|\.\d)/);
-        return m && (/\bAM\b/i.test(t) || /\b[KW][A-Z]{2,3}\b/.test(s.name || "")) ? +m[1] * 1e3 : null;
+    function simNear() { var s = sim(); return SIM_ST.some(function (f) { return Math.abs(f - s.freq) < 60000; }); }
+    function simTick() {
+      var s = sim(), now = Date.now();
+      if (s.rec && (now - s.rec.at) / 1000 >= s.rec.seconds) simEndRec("done");
+      if (s.job && now - s.jobAt > (s.job === "gain-find" ? 4000 : 3000)) {
+        if (s.job === "gain-find") {
+          var rows = [1, 3, 5, 6, 7, 8, 10, 11, 13, 14, 15, 17, 19, 22, 26].map(function (i) { var g = GAINS[i]; return { gain_db: g, snr_db: Math.round((Math.min(g, 16) * 0.6 + 30 + Math.sin(i) * 0.6) * 10) / 10, clip_pct: g >= 19.7 ? Math.round(Math.min(54, (g - 18) * 7) * 100) / 100 : 0 }; });
+          s.gi = 6; s.jobRes = { job: "gain-find", best_db: 8.7, saved_to_terminal: true, rows: rows, at: new Date().toISOString() };
+        } else s.jobRes = { job: "tones", tones: s.tones.slice(), kept: s.tones.slice(), filters: s.filters, at: new Date().toISOString() };
+        s.job = null; s.idle = now;
       }
-      m = t.match(/(?:^|\D)(\d{4,5})\s*khz/i);
-      if (m && +m[1] >= 2300 && +m[1] <= 26100) return +m[1] * 1e3;
-      m = t.match(/(?:^|[^\d.])(\d{1,2}\.\d{2,3})\s*mhz/i);
-      if (m && +m[1] >= 2.3 && +m[1] <= 26.1) return Math.round(+m[1] * 1e3) * 1e3;
-      return null;
+      if (s.on && !s.listener && !s.rec && !s.job && now - s.idle > 60000) { s.on = false; s.since = null; }
     }
-    function rec(s, band) {
-      var tags = (s.tags || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 2).join(", ");
-      var sub = [tags ? tags.charAt(0).toUpperCase() + tags.slice(1) : "", band === "sw" ? s.country || "" : s.codec && s.codec !== "UNKNOWN" ? s.codec + (s.bitrate ? " " + s.bitrate : "") : ""].filter(Boolean).join(" · ");
-      return { id: s.stationuuid, n: bare(s.name || "").slice(0, 60) || "Unnamed station", d: dialOf(s, band), u: s.url_resolved || s.url, s: sub };
+    function simEndRec(why) {
+      var s = sim(), r = s.rec; if (!r) return;
+      var secs = Math.min(r.seconds, Math.round((Date.now() - r.at) / 100) / 10);
+      s.recs.unshift({ id: r.id, freq_hz: r.freq, started: new Date(r.at).toISOString(), seconds: secs, bytes: Math.round(secs * 96000) + 44, source: "bridge", where: "pi", spectrogram: true });
+      s.last = { id: r.id, seconds: secs, ended_by: why }; s.rec = null; s.idle = Date.now();
     }
-    function shape(rows, band) {
-      var seen = {}, out = [];
-      (rows || []).forEach(function (s) {
-        var u = s.url_resolved || s.url || "";
-        if (!/^https:\/\//i.test(u) || !s.stationuuid) return;
-        var r = rec(s, band);
-        if (band !== "sw" && r.d == null) return;   /* AM and FM: only stations with a place on the dial */
-        var k = band === "sw" ? r.n.toLowerCase() : band + r.d;
-        if (seen[k]) return; seen[k] = 1; out.push(r);   /* the directory's order is by listeners: the first stream of a station wins */
-      });
-      out.sort(function (a, b) { return (a.d == null) - (b.d == null) || (a.d || 0) - (b.d || 0); });
-      return out.slice(0, KEEP);
+    function simStatus() {
+      simTick();
+      var s = sim(), f = s.freq, near = simNear(), held = s.on ? { who: "bridge", what: s.rec ? "record" : s.job || (s.listener ? "listen" : "standby"), pid: 4242, since: s.since } : null;
+      return { api: "1.0", simulated: true, state: s.rec ? "recording" : s.on ? "live" : "idle", holder: held, error: null, freq_hz: f, mode: "wfm", gain_db: GAINS[s.gi], gain_index: s.gi, gains: GAINS,
+        filters: s.filters, tones: s.tones, listener: s.listener ? { active: true, since: s.listener } : null,
+        recording: s.rec ? { id: s.rec.id, elapsed_s: Math.min(s.rec.seconds, Math.round((Date.now() - s.rec.at) / 100) / 10), seconds: s.rec.seconds } : null, last_recording: s.last,
+        job: s.job, job_progress: s.job ? Math.min(1, (Date.now() - s.jobAt) / 4000) : 0, job_result: s.jobRes,
+        meter: s.on ? { snr_db: near ? 38.6 : 3.1, clip_pct: 0, level_dbfs: near ? -21.4 : -47.9 } : { snr_db: null, clip_pct: null, level_dbfs: null },
+        view: { lo_hz: f - 250000 - 512000, hi_hz: f - 250000 + 512000, bins: 512, station_bin: 381, rows_per_s: 15.6 }, release_s: 60, disk_free_gb: 21.4,
+        nas: { state: "ok", waiting: s.recs.filter(function (r) { return r.where === "pi"; }).length, last_run: new Date().toISOString(), error: null } };
     }
-    function aged(part) { var d = dir[part]; return !d || Date.now() - d.at > DAY || (part === "local" && d.state !== cfg.state); }
-    function loadLocal(force) {
-      if (!cfg.state || X.load.local || (!force && !aged("local"))) return;
-      X.load.local = true; X.err.local = "";
-      var st = cfg.state;
-      get("/json/stations/search?countrycode=US&state=" + encodeURIComponent(st) + "&stateExact=true&hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=400").then(function (j) {
-        dir.local = { state: st, at: Date.now(), am: shape(j, "am"), fm: shape(j, "fm") }; lsSet(LS_LPDIR, dir);
-      }).catch(function () { X.err.local = "The station directory can't be reached just now." + (dir.local && dir.local.state === st ? " These are the stations kept from the last time." : ""); })
-        .then(function () { X.load.local = false; if (state.screen === "listening") render(true); });
+    function simOnRx(what) { var s = sim(); if (!s.on) { s.on = true; s.since = new Date().toISOString(); } s.idle = Date.now(); return what; }
+    function simPost(name, body) {
+      var s = sim(); simTick();
+      var fail = function (code, why) { return Promise.reject({ code: "http_" + code, why: why }); };
+      if (name === "tune") { if (s.rec) return fail(409, "recording"); s.freq = body.freq_hz; }
+      else if (name === "gain") { if (s.job === "gain-find") return fail(409, "job_running"); s.gi = body.index; }
+      else if (name === "filters") s.filters = body.enabled;
+      else if (name === "gain/find" || name === "tones/measure") { if (s.job) return fail(409, "job_running"); if (name === "gain/find" && s.rec) return fail(409, "recording"); simOnRx(); s.job = name === "gain/find" ? "gain-find" : "tones"; s.jobAt = Date.now(); s.jobRes = null; }
+      else if (name === "record/start") {
+        if (s.rec) return fail(409, "already_recording");
+        simOnRx(); var t = new Date();
+        s.rec = { id: "fm_" + short(s.freq) + "_" + t.getFullYear() + p2(t.getMonth() + 1) + p2(t.getDate()) + "_" + p2(t.getHours()) + p2(t.getMinutes()) + p2(t.getSeconds()), freq: s.freq, seconds: body.seconds, at: Date.now() };
+      } else if (name === "record/stop") simEndRec("stopped");
+      else if (name === "listen/stop") { s.listener = null; s.idle = Date.now(); }
+      else if (name === "release") { if (s.rec) return fail(409, "recording"); s.on = false; s.listener = null; s.since = null; }
+      return new Promise(function (res) { setTimeout(function () { res(simStatus()); }, 80); });
     }
-    function loadSw(force) {
-      if (X.load.sw || (!force && !aged("sw"))) return;
-      X.load.sw = true; X.err.sw = "";
-      Promise.all([get("/json/stations/search?tag=shortwave&hidebroken=true&is_https=true&order=clickcount&reverse=true&limit=150"),
-        get("/json/stations/byuuid?uuids=" + SW_IDS.join(",")).catch(function () { return []; })]).then(function (j) {
-        dir.sw = { at: Date.now(), list: shape(j[0].concat(j[1].filter(function (s) { return s.lastcheckok !== 0; })), "sw") }; lsSet(LS_LPDIR, dir);
-      }).catch(function () { X.err.sw = "The station directory can't be reached just now." + (dir.sw ? " These are the stations kept from the last time." : ""); })
-        .then(function () { X.load.sw = false; if (state.screen === "listening") render(true); });
-    }
-    function list(band) {
-      band = band || cfg.band;
-      if (band === "sw") return (dir.sw && dir.sw.list) || [];
-      return (dir.local && dir.local.state === cfg.state && dir.local[band]) || [];
-    }
-    function enter() { if (cfg.band === "sw") loadSw(false); else loadLocal(false); }
-
-    /* ---- the dial ---- */
-    function unitOf(s) { return !s || s.d == null ? "" : s.d < 2e6 ? "KHZ" : "MHZ"; }
-    function dialTxt(s) {
-      if (!s || s.d == null) return null;
-      if (s.d < 2e6) return String(Math.round(s.d / 1e3));
-      return s.d < 3e7 ? (s.d / 1e6).toFixed(3) : (s.d / 1e6).toFixed(1);
-    }
-    function bandOf(s) { return s.d == null || (s.d >= 2.3e6 && s.d < 3e7) ? "sw" : s.d < 2e6 ? "am" : "fm"; }
-
-    /* ---- sound ---- */
-    function els() {
-      if (!X.cors) {
-        X.cors = new Audio(); X.cors.crossOrigin = "anonymous"; X.cors.preload = "none";
-        X.plain = new Audio(); X.plain.preload = "none";
-        [X.cors, X.plain].forEach(function (a) {
-          a.addEventListener("playing", function () { if (X.play && a === cur()) { X.wait = false; clearTimeout(X.waitT); X.tried = {}; paint(); } });
-          a.addEventListener("error", function () { if (X.play && a === cur() && a.getAttribute("src")) failed(); });
-        });
-      }
-    }
-    function cur() { return X.mode === "cors" ? X.cors : X.mode === "plain" ? X.plain : null; }
-    function ctx() {
-      try {
-        if (!X.ac) {
-          X.ac = axMake("listening post");
-          X.an = X.ac.createAnalyser(); X.an.fftSize = 1024; X.an.smoothingTimeConstant = 0.5;
-          var src = X.ac.createMediaElementSource(X.cors); src.connect(X.an); X.an.connect(X.ac.destination);
+    /* the invented live sound: a soft chord on a station, quiet hiss between them; spectrum rows to match */
+    function simLive(put) {
+      var s = sim(), ph = [0, 0, 0], k = 0, t0 = Date.now(), n = 0, done = false;
+      simOnRx(); s.listener = new Date().toISOString();
+      var tm = setInterval(function () {
+        if (done) return;
+        var want = Math.min(n + 3, Math.floor((Date.now() - t0) / 64));
+        for (; n < want; n++) {
+          var near = simNear(), row = new Uint8Array(512), pcm = new Int16Array(3072), lo = s.freq - 762000, i, b;
+          for (i = 0; i < 512; i++) row[i] = 36 + Math.floor(Math.random() * 10);
+          SIM_ST.forEach(function (f) { var c = (f - lo) / 2000; if (c < -80 || c > 592) return; for (i = Math.max(0, Math.floor(c - 70)); i < Math.min(512, c + 70); i++) { var u = (i - c) / 70; row[i] = Math.max(row[i], Math.round(150 - 90 * u * u * u * u + Math.random() * 14)); } });
+          var ch = [[220, 277, 330], [196, 247, 294], [175, 220, 262], [196, 247, 330]][Math.floor(k / 16) % 4];
+          for (i = 0; i < 3072; i++) {
+            var v = (Math.random() - 0.5) * (near ? 600 : 1400);
+            if (near) for (b = 0; b < 3; b++) { ph[b] += 2 * Math.PI * ch[b] / 48000; v += Math.sin(ph[b]) * 1900; }
+            pcm[i] = v;
+          }
+          k++; put({ row: row, pcm: pcm });
         }
+        if (n % 16 === 0) put({ status: simStatus() });
+      }, 50);
+      return { close: function () { done = true; clearInterval(tm); s.listener = null; s.idle = Date.now(); } };
+    }
+    function simWav() {   /* a few seconds of the same chord, as a WAV, for PLAY */
+      var n = 48000 * 3, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), i, str = function (o, t) { for (var j = 0; j < t.length; j++) v.setUint8(o + j, t.charCodeAt(j)); };
+      str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 48000, true); v.setUint32(28, 96000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+      for (i = 0; i < n; i++) { var t = i / 48000; v.setInt16(44 + i * 2, Math.round((Math.sin(2 * Math.PI * 220 * t) + Math.sin(2 * Math.PI * 277 * t) + Math.sin(2 * Math.PI * 330 * t)) * 1800 * Math.min(1, t * 8, (3 - t) * 8)), true); }
+      return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+    }
+    function simSpec(id) {   /* an invented spectrogram: programme low down; the RAW ones show the 2 kHz comb */
+      var c = document.createElement("canvas"), g, x, y, raw = id.charCodeAt(id.length - 1) % 2 === 0;
+      c.width = 600; c.height = 256; g = c.getContext("2d");
+      g.fillStyle = "#04060c"; g.fillRect(0, 0, 600, 256);
+      for (x = 0; x < 600; x += 3) for (y = 0; y < 256; y += 2) {
+        var f = 1 - y / 256, e = Math.max(0, 1 - f * 3) * (0.5 + 0.5 * Math.sin(x / 17 + f * 9)) + Math.random() * 0.08 + (raw && Math.abs((f * 15) % 2 - 1) > 0.97 ? 0.6 : 0);
+        g.fillStyle = "rgba(246,198,107," + Math.min(1, e).toFixed(2) + ")"; g.fillRect(x, y, 3, 2);
+      }
+      return c.toDataURL("image/png");
+    }
+
+    /* ---- requests: the token in a header, never in the address; a ticket only where a header can't go ---- */
+    function req(path, body, ms) {
+      if (simOn()) return path === "status" ? Promise.resolve(simStatus()) : path === "recordings" ? Promise.resolve({ recordings: sim().recs.slice(), nas: "ok" }) : path === "session" ? Promise.resolve({ ticket: "sim", expires_s: 30 }) : simPost(path, body || {});
+      var c = conf(); if (!c) return Promise.reject({ code: "not_set" });
+      var ac = typeof AbortController === "function" ? new AbortController() : null, late = false;
+      var tm = setTimeout(function () { late = true; if (ac) ac.abort(); }, ms || MS);
+      var h = { Authorization: "Bearer " + c.token }; if (body) h["Content-Type"] = "application/json";
+      return fetch(base() + path, { method: body ? "POST" : "GET", headers: h, body: body ? JSON.stringify(body) : undefined, cache: "no-store", signal: ac ? ac.signal : undefined })
+        .catch(function () { clearTimeout(tm); throw { code: late ? "timeout" : navigator.onLine === false ? "offline" : "unreachable" }; })
+        .then(function (r) {
+          clearTimeout(tm);
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (r.status === 401) throw { code: "unauthorized" };
+            if (!r.ok) throw { code: "http_" + r.status, why: j && j.error, holder: j && j.holder, detail: j && j.detail };
+            return j;
+          });
+        });
+    }
+    function holderTxt(h) {
+      if (!h) return "something else";
+      var w = String(h.what || "?").toUpperCase();
+      return w + (h.who === "terminal" ? " IN THE TERMINAL" : h.who === "bridge" ? " FROM BRIDGE" : "");
+    }
+    function errText(e) {
+      var c = e && e.code, w = e && e.why;
+      if (c === "timeout") return "The tuner gave no answer within " + MS / 1000 + " seconds.";
+      if (c === "offline") return "This iPad is offline.";
+      if (c === "unreachable") return "Can't reach the tuner on the station.";
+      if (c === "unauthorized") return "The station refused the token. Check it in SYSTEMS \u2192 LISTENING POST STATION.";
+      if (c === "http_404" && (!w || w === "not_found")) return "The station answers, but has no tuner yet (README, Set up the Live Tuner).";
+      if (w === "busy") return "The receiver is busy: " + holderTxt(e.holder).toLowerCase() + ". Nothing here can take it away.";
+      if (w === "recording" || w === "already_recording") return "Not while recording.";
+      if (w === "job_running") return "Wait for the measurement to finish.";
+      if (w === "low_disk") return "The Pi is low on space: recording needs 2 GB free.";
+      if (w === "receiver_failed") return "The receiver didn't start: " + (e.detail || "no reason given") + ".";
+      if (c === "http_429") return "The tuner asked Bridge to slow down. Try again in a minute.";
+      if (/^http_/.test(c || "")) return "The tuner answered with an error (" + (w || c.slice(5)) + ").";
+      return "Something went wrong talking to the tuner.";
+    }
+
+    /* ---- reading the tuner ---- */
+    function take(s) {
+      var was = X.st;
+      X.st = s; X.ok = true; X.err = ""; X.at = Date.now();
+      if (was && was.recording && !s.recording) loadRecs(true);
+      if (was && was.job && !s.job && s.job_result && s.job_result !== X.lastJob) { X.lastJob = s.job_result; jobToast(s.job_result); }
+      if (state.screen === "listening") paint();
+      mini();
+    }
+    function poll(force) {
+      if (!linked() || X.busy) return;
+      if (!force && Date.now() - X.asked < 1000) return;
+      X.busy = true; X.asked = Date.now();
+      var wasOk = X.ok || !X.at;
+      req("status").then(take, function (e) {
+        X.ok = false; X.err = errText(e); X.at = Date.now();
+        if (wasOk) errLog("tuner", "status", e.code || "?", X.err);
+        if (state.screen === "listening") paint();
+      }).then(function () { X.busy = false; });
+    }
+    function loadRecs(force) {
+      if (!linked() || (!force && Date.now() - X.recsAt < 60000)) return;
+      X.recsAt = Date.now();
+      req("recordings").then(function (j) { X.recs = j.recordings || []; X.recsErr = ""; if (!X.sel && X.recs[0]) X.sel = X.recs[0].id; }, function (e) { X.recsErr = errText(e); })
+        .then(function () { if (state.screen === "listening") { paintRecs(); showSpec(); } });
+    }
+    setInterval(function () {
+      if (!linked() || document.hidden) return;
+      var s = X.st, fast = s && (s.job || s.state === "starting" || (s.recording && !X.ws));
+      if (state.screen === "listening") {
+        if (!X.ws && Date.now() - X.asked >= (fast ? EVERY_FAST : EVERY) - 200) poll();
+        if (X.ws && Date.now() - X.at > 8000) poll();
+        loadRecs(false);
+        if (s && s.recording) paintBanner();   /* the clock between readings */
+      }
+    }, 500);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && state.screen === "listening") poll(true); });
+    function enter() { if (linked()) { poll(true); loadRecs(true); } }
+    function jobToast(r) {
+      if (r.error) { toast(r.job === "tones" ? "Measuring tones failed: " + r.error : "The gain search failed: " + r.error); return; }
+      if (r.job === "gain-find") toast("Best gain " + r.best_db.toFixed(1) + " dB" + (r.saved_to_terminal ? ", saved for fmrec too" : ""));
+      else toast(r.tones.length ? "Found " + r.tones.length + " steady tone" + (r.tones.length === 1 ? "" : "s") : "No steady tones found; the list is kept");
+    }
+
+    /* ---- the live sound ---- */
+    function audioOn() {
+      try {
+        if (!X.ac || X.ac.state === "closed") { X.ac = axMake("listening post", { sampleRate: 48000 }) || axMake("listening post"); X.gn = null; }
+        if (!X.ac) return;
+        if (!X.gn) { X.gn = X.ac.createGain(); X.gn.connect(X.ac.destination); }
         if (X.ac.state !== "running") X.ac.resume();
-      } catch (e) { X.an = null; }
+      } catch (e) { X.ac = null; }
+      X.nextT = 0;
     }
-    /* Inside the tap: both elements play a silent clip once, so the iPad lets either play a stream later. */
-    function unlock() {
-      if (X.unlocked) return; X.unlocked = true;
-      [X.cors, X.plain].forEach(function (a) { a.src = VA_SILENT; var p = a.play(); if (p && p.then) p.then(function () { if (a.getAttribute("src") === VA_SILENT) a.pause(); }, function () { /* the next tap */ }); });
+    function audioOff() { if (X.gn) { try { X.gn.disconnect(); } catch (e) { /* already */ } X.gn = null; } X.nextT = 0; }
+    function playBlock(pcm) {
+      var a = X.ac; if (!a || !X.gn || a.state === "closed") return;
+      var now = a.currentTime;
+      if (X.nextT < now + 0.03) X.nextT = now + LAT;     /* starting, or the network fell behind: a fresh cushion */
+      else if (X.nextT > now + 1.5) return;               /* too far ahead: drop a block rather than drift */
+      var b = a.createBuffer(1, pcm.length, 48000), d = b.getChannelData(0);
+      for (var i = 0; i < pcm.length; i++) d[i] = pcm[i] / 32768;
+      var s = a.createBufferSource(); s.buffer = b; s.connect(X.gn); s.start(X.nextT); X.nextT += b.duration;
     }
-    function quiet(a) { try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) { /* nothing playing */ } }
-    function attempt(mode) {
-      var a = mode === "cors" ? X.cors : X.plain, other = mode === "cors" ? X.plain : X.cors;
-      quiet(other); X.mode = mode; X.wait = true; X.quietT = 0;
-      a.src = X.cur.u;
-      var p = a.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === "NotAllowedError" && X.play && a === cur()) { stop(); toast("Tap LISTEN again to start the sound."); } });
-      clearTimeout(X.waitT);
-      X.waitT = setTimeout(function () { if (X.play && X.wait && a === cur()) failed(); }, WAIT_MS);
+    function block(row, pcm) {
+      playBlock(pcm);
+      if (state.screen === "listening" && !document.hidden) { X.rows.push(row); if (X.rows.length > 8) X.rows.shift(); if (!X.raf) X.raf = requestAnimationFrame(drawRows); }
+    }
+    function listen() {
+      audioOn();                                          /* inside the tap, so the iPad lets it sound */
+      if (typeof pl !== "undefined" && pl.el && !pl.el.paused) pl.el.pause();   /* AUDIO gives way */
+      if (X.player && !X.player.paused) { X.player.pause(); X.playing = ""; }
+      X.live = true; X.moved = false; X.rows = [];
+      if (simOn()) {
+        X.ws = simLive(function (m) { if (m.status) take(m.status); else block(m.row, m.pcm); });
+        poll(true); paint(); mini(); return;
+      }
       paint();
+      req("session", { purpose: "live" }).then(function (j) { if (X.live) openLive(j.ticket); }, function (e) {
+        X.live = false; audioOff(); toast(errText(e)); errLog("tuner", "listen", e.code || "?", errText(e)); poll(true); paint(); mini();
+      });
     }
-    function start(fromTap) {
-      if (!X.cur) return;
-      els();
-      if (fromTap) { ctx(); unlock(); }
-      if (typeof pl !== "undefined" && pl.el && !pl.el.paused) pl.el.pause();   /* AUDIO's player gives way */
-      X.play = true;
-      attempt(X.noRead[X.cur.id] || !X.an ? "plain" : "cors");
-    }
-    /* A stream that wouldn't load: through the analyser first, then plain (it won't share its sound), then the next station. */
-    function failed() {
-      if (X.mode === "cors") { X.noRead[X.cur.id] = 1; attempt("plain"); return; }
-      X.tried[X.cur.id] = 1;
-      var L = list(bandOf(X.cur)), next = null, i = L.findIndex(function (s) { return s.id === X.cur.id; });
-      for (var k = 1; k <= L.length; k++) { var s = L[(i + k + L.length) % L.length]; if (!X.tried[s.id]) { next = s; break; } }
-      var name = X.cur.n;
-      if (!next) { stop(); X.tried = {}; toast(name + " won't play here, and nor would the others in this band just now."); return; }
-      toast(name + " won't play here. Trying " + next.n + ".");
-      X.cur = next; cfg.last = next.id; save(); start(false); render(true);
+    function openLive(ticket) {
+      var ws;
+      try { ws = new WebSocket(base().replace(/^http/, "ws") + "live?ticket=" + encodeURIComponent(ticket)); } catch (e) { X.live = false; audioOff(); toast("This iPad can't open the live sound."); paint(); return; }
+      ws.binaryType = "arraybuffer"; X.ws = ws;
+      ws.onmessage = function (e) {
+        if (ws !== X.ws) return;
+        if (typeof e.data === "string") {
+          var j; try { j = JSON.parse(e.data); } catch (x) { return; }
+          if (j.type === "status") take(j);
+          else if (j.type === "refused") { toast(errText({ code: "http_409", why: j.error, holder: j.holder, detail: j.detail })); errLog("tuner", "listen", j.error || "refused", j.detail || ""); }
+          else if (j.type === "bye" && j.reason === "moved") { X.moved = true; toast("The live sound moved to another device"); }
+          return;
+        }
+        var buf = e.data; if (!buf || buf.byteLength < 514 || new Uint8Array(buf, 0, 1)[0] !== 1) return;
+        block(new Uint8Array(buf, 2, 512), new Int16Array(buf, 514, (buf.byteLength - 514) >> 1));
+      };
+      ws.onclose = function () {
+        if (ws !== X.ws) return;
+        X.ws = null;
+        if (X.live) { X.live = false; audioOff(); if (!X.moved) toast("The live sound stopped"); }
+        poll(true); paint(); mini();
+      };
     }
     function stop() {
-      X.play = false; X.wait = false; X.mode = ""; clearTimeout(X.waitT);
-      if (X.cors) { quiet(X.cors); quiet(X.plain); }
-      paint(); render(true);
-    }
-    function tune(s) { X.cur = s; cfg.last = s.id; save(); X.tried = {}; if (X.play) start(false); render(true); }
-    function seek(n) {
-      var L = list(); if (!L.length) return;
-      var i = X.cur ? L.findIndex(function (s) { return s.id === X.cur.id; }) : -1;
-      tune(L[(i + n + L.length) % L.length]);
+      var w = X.ws; X.ws = null;
+      if (w) { try { w.close(); } catch (e) { /* closed */ } }
+      X.live = false; audioOff(); X.rows = [];
+      if (state.screen === "listening") { paint(); poll(true); }
+      mini();
     }
 
-    /* ---- the viewscreen: one element kept for the life of the app, moved into each redraw ---- */
+    /* ---- the viewscreen: spectrum above, waterfall below; one element kept for the life of the app ---- */
+    var STOPS = [[4, 6, 20], [20, 40, 120], [30, 150, 160], [246, 198, 107], [255, 240, 210]], PAL = null;
+    function pal() {
+      if (PAL) return PAL;
+      PAL = [];
+      for (var v = 0; v < 256; v++) {
+        var p = v / 255 * (STOPS.length - 1), i = Math.floor(p), k = p - i, a = STOPS[i], c = STOPS[Math.min(i + 1, STOPS.length - 1)];
+        PAL.push([Math.round(a[0] + (c[0] - a[0]) * k), Math.round(a[1] + (c[1] - a[1]) * k), Math.round(a[2] + (c[2] - a[2]) * k)]);
+      }
+      return PAL;
+    }
     function scr() {
       if (X.scr) return X.scr;
       var w = document.createElement("div");
       w.className = "lp-scr"; w.id = "lpScr";
-      w.innerHTML = '<span class="lp-src" id="lpSrc"></span><canvas class="lp-spec" id="lpSpec" aria-hidden="true"></canvas><canvas class="lp-wf" id="lpWf" aria-hidden="true"></canvas>' +
-        '<div class="lp-scale" aria-hidden="true"><span>AUDIO 0</span><span>2</span><span>4</span><span>6</span><span>8 KHZ</span></div>';
+      w.innerHTML = '<div class="lp-axis" id="lpAxis" aria-hidden="true"></div><canvas class="lp-spec" id="lpSpec" aria-hidden="true"></canvas><canvas class="lp-wf" id="lpWf" aria-hidden="true"></canvas><p class="lp-veil" id="lpVeil"></p>';
       return (X.scr = w);
     }
-    var STOPS = [[4, 6, 20], [20, 40, 120], [30, 150, 160], [246, 198, 107], [255, 240, 210]];
-    function col(v) {
-      v = Math.max(0, Math.min(1, v));
-      var p = v * (STOPS.length - 1), i = Math.floor(p), k = p - i, a = STOPS[i], c = STOPS[Math.min(i + 1, STOPS.length - 1)];
-      return "rgb(" + Math.round(a[0] + (c[0] - a[0]) * k) + "," + Math.round(a[1] + (c[1] - a[1]) * k) + "," + Math.round(a[2] + (c[2] - a[2]) * k) + ")";
-    }
-    function srcLabel() {
-      if (!X.play) return X.cur ? "READY" : "NO STATION";
-      if (X.wait) return "TUNING";
-      return X.mode === "cors" ? "FROM THE STATION'S SOUND" : "SIMULATED · THIS STREAM KEEPS ITS SOUND PRIVATE";
-    }
-    function nowLine() {
-      var s = X.cur;
-      return s ? "<b>" + esc(s.n) + "</b> on internet relay. " + (X.play && !X.wait && X.mode === "plain" ? "This stream doesn't let Bridge read its sound, so the viewscreen is simulated." : "Voice shows as soft bands low down; music as bright lines across.")
-        : "Choose a station. The viewscreen draws the sound it sends: voice as soft bands low down, music as bright lines across.";
-    }
-    function paint() {
-      var nl = document.getElementById("lpNow"); if (nl) nl.innerHTML = nowLine();
-      if (!X.scr) return;
-      var s = X.scr.querySelector("#lpSrc"), lab = srcLabel();
-      s.textContent = lab; s.classList.toggle("lp-sim", X.play && !X.wait && X.mode === "plain");
-      X.scr.dataset.src = !X.play ? "idle" : X.wait ? "tuning" : X.mode === "cors" ? "sound" : "simulated";
-      var g = document.querySelector('[data-lp="play"]'); if (g) g.textContent = X.play ? (X.wait ? "TUNING · STOP" : "STOP") : "LISTEN";
-      mini();
-    }
-    function frame(t) {
+    function drawRows() {
       X.raf = 0;
-      if (!X.scr || !X.scr.isConnected || document.hidden || state.screen !== "listening") return;
-      X.raf = requestAnimationFrame(frame);
-      if (t - X.last < 33) return; X.last = t;
-      var spec = X.scr.querySelector("#lpSpec"), wf = X.scr.querySelector("#lpWf"), W = Math.round(wf.clientWidth), H = Math.round(wf.clientHeight), SH = Math.round(spec.clientHeight);
-      if (!W || !H) return;
-      if (wf.width !== W || wf.height !== H) { wf.width = W; wf.height = H; spec.width = W; spec.height = SH; }
-      var row = new Float32Array(W), x, a = cur(), sound = X.play && !X.wait && X.mode === "cors" && X.an;
-      if (sound) {
-        X.buf = X.buf && X.buf.length === X.an.frequencyBinCount ? X.buf : new Uint8Array(X.an.frequencyBinCount);
-        X.an.getByteFrequencyData(X.buf);
-        var top = Math.max(1, Math.floor(TOP_HZ / (X.ac.sampleRate / 2) * X.buf.length)), sum = 0;
-        for (x = 0; x < W; x++) { row[x] = X.buf[Math.floor(x / W * top)] / 255; sum += row[x]; }
-        /* A stream that plays but gives the analyser nothing (an iPad that can't read a live stream's sound): plain, simulated. */
-        if (sum === 0 && a && !a.paused) { if (!X.quietT) { X.quietT = t; X.quietAt = a.currentTime; } else if (t - X.quietT > QUIET_S * 1000 && a.currentTime - X.quietAt > QUIET_S - 1) { X.noRead[X.cur.id] = 1; attempt("plain"); } }
-        else X.quietT = 0;
-      } else if (X.play && !X.wait) {   /* SIMULATED: a programme-like texture, not the stream's sound */
-        for (x = 0; x < W; x++) { var f = x / W; row[x] = 0.1 + Math.random() * 0.1 + (f < 0.4 ? 0.5 * Math.abs(Math.sin(t / 300 + f * 9)) * (1 - f * 1.8) : 0); }
-      } else for (x = 0; x < W; x++) row[x] = 0.04 + Math.random() * 0.05;
-      var wg = wf.getContext("2d"), sg = spec.getContext("2d");
-      wg.drawImage(wf, 0, 0, W, H - 1, 0, 1, W, H - 1);
-      for (x = 0; x < W; x++) { wg.fillStyle = col(row[x]); wg.fillRect(x, 0, 1, 1); }
-      sg.fillStyle = "#04060c"; sg.fillRect(0, 0, W, SH); sg.strokeStyle = "rgba(86,199,184,.9)"; sg.lineWidth = 1.5; sg.beginPath();
-      for (x = 0; x < W; x++) { var y = SH - 6 - Math.min(1, row[x]) * (SH - 16); if (x) sg.lineTo(x, y); else sg.moveTo(x, y); }
-      sg.stroke();
-      if (t - X.mt > 150) {
-        X.mt = t;
-        var m = document.getElementById("lpMeter"), lvl = 0;
-        if (X.play && !X.wait) { var n = Math.floor(W * 0.4), s = 0; for (x = 0; x < n; x++) s += row[x]; lvl = Math.round(Math.min(1, s / n * 2.2) * 20); }
-        if (m) { m.dataset.level = lvl; Array.prototype.forEach.call(m.children, function (c, i) { c.className = i < lvl ? (i > 15 ? "lp-hot" : "lp-lit") : ""; }); }
+      var w = X.scr; if (!w || !w.isConnected || !X.rows.length) { X.rows = []; return; }
+      var spec = w.querySelector("#lpSpec"), wf = w.querySelector("#lpWf"), W = Math.round(wf.clientWidth), H = Math.round(wf.clientHeight), SH = Math.round(spec.clientHeight);
+      if (!W || !H) { X.rows = []; return; }
+      if (wf.width !== W || wf.height !== H) { wf.width = W; wf.height = H; }
+      if (spec.width !== W || spec.height !== SH) { spec.width = W; spec.height = SH; }
+      var wg = wf.getContext("2d"), P = pal(), rows = X.rows, n = rows.length, x, r, st = (X.st && X.st.view && X.st.view.station_bin) || 381;
+      X.rows = [];
+      var R = 2, sh = n * R;   /* two pixels a row: the screen fills in about ten seconds */
+      wg.drawImage(wf, 0, 0, W, H - sh, 0, sh, W, H - sh);
+      var img = wg.createImageData(W, sh);
+      for (r = 0; r < sh; r++) {
+        var row = rows[n - 1 - Math.floor(r / R)];
+        for (x = 0; x < W; x++) { var c = P[row[Math.floor(x / W * 512)]], o = (r * W + x) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; }
       }
+      wg.putImageData(img, 0, 0);
+      var sg = spec.getContext("2d"), last = rows[n - 1], sx = st / 512 * W, cw = 200 / 1024 * W;   /* the channel: 200 kHz of the 1.024 MHz shown */
+      sg.fillStyle = "#0a0e1c"; sg.fillRect(0, 0, W, SH);
+      sg.fillStyle = "rgba(246,198,107,.10)"; sg.fillRect(sx - cw / 2, 0, cw, SH);
+      sg.strokeStyle = "#56c7b8"; sg.lineWidth = 1.5; sg.beginPath();
+      for (x = 0; x < W; x++) { var y = SH - 4 - last[Math.floor(x / W * 512)] / 255 * (SH - 10); if (x) sg.lineTo(x, y); else sg.moveTo(x, y); }
+      sg.stroke();
+      sg.strokeStyle = "#f6c66b"; sg.lineWidth = 2; sg.beginPath(); sg.moveTo(sx, 0); sg.lineTo(sx, SH); sg.stroke();
     }
-    function go2() { if (!X.raf) X.raf = requestAnimationFrame(frame); }
+    function axis() {
+      var v = X.st && X.st.view; if (!v) return "";
+      var out = [], i;
+      for (i = 0; i <= 4; i++) out.push("<span" + (Math.abs(i / 4 - v.station_bin / 512) < 0.09 ? ' class="lp-hide"' : "") + ">" + (((v.lo_hz + (v.hi_hz - v.lo_hz) * i / 4)) / 1e6).toFixed(2) + "</span>");   /* a tick under the station's own label steps aside */
+      return out.join("") + '<b style="left:' + (v.station_bin / 512 * 100).toFixed(1) + '%">' + short(X.st.freq_hz) + "</b>";
+    }
+
+    /* ---- what the screen says ---- */
+    function kind() {
+      var s = X.st;
+      if (!linked()) return "unlinked";
+      if (!X.ok) return X.at ? "offline" : "asking";
+      if (s.state === "busy") return "busy";
+      if (s.state === "starting") return "starting";
+      if (s.recording) return "rec";
+      if (X.live) return "here";
+      if (s.state === "live") return s.listener ? "other" : "standby";
+      return "idle";
+    }
+    function banner() {
+      var s = X.st || {}, h = s.holder || {}, k = kind(), since = h.since ? hm(new Date(h.since)) : "", r = s.recording, j = s.job;
+      var B = {
+        unlinked: ["off", "TUNER NOT LINKED", "Add the station's address and token in SYSTEMS, or turn on SIMULATE THE STATION there.", ""],
+        asking: ["off", "HAILING THE TUNER", "", ""],
+        offline: ["warn", "TUNER OFFLINE", X.err, "ASKS AGAIN EVERY 5 S"],
+        busy: ["warn", "BUSY \u00b7 HELD BY " + holderTxt(h), (h.who === "terminal" ? "Taken in the terminal" : "Taken") + (since ? " at " + since : "") + ". Bridge can use it once it is free; nothing here can take it away.", "ASKS EVERY 5 S"],
+        starting: ["live", "STARTING THE RECEIVER", "", ""],
+        rec: ["rec", "RECORDING " + (r ? mmss(r.elapsed_s) + " OF " + mmss(r.seconds) : ""), (X.live ? "Live here too. " : "") + "The recording carries on if you close Bridge.", s.filters ? "FILTERED" : "RAW"],
+        here: ["live", "LIVE \u00b7 THIS IPAD", "Since " + (since || hm(new Date())) + ". LISTEN on another device moves the sound there.", s.filters ? "FILTERED" : "RAW"],
+        other: ["live", "LIVE \u00b7 ANOTHER DEVICE", "Listening elsewhere since " + (s.listener && s.listener.since ? hm(new Date(s.listener.since)) : "?") + ". LISTEN HERE moves the sound to this iPad.", ""],
+        standby: ["live", "LIVE \u00b7 NOBODY LISTENING", "The receiver is let go " + Math.round(s.release_s || 60) + " s after the last listener, unless recording.", ""],
+        idle: ["idle", "RECEIVER IDLE", "Free." + (s.last_recording ? " Last recording " + short(freqOf(s.last_recording.id)) + " MHz, " + mmss(s.last_recording.seconds) + "." : ""), "READY"]
+      }[k];
+      if (j && X.ok) B = [B[0], j === "gain-find" ? "FINDING THE BEST GAIN \u00b7 " + Math.round((s.job_progress || 0) * 100) + "%" : "MEASURING TONES", "Tries each step and keeps the lowest clean one with a step of headroom.", B[3]];
+      if (j === "tones" && X.ok) B[2] = "Listens for steady tones in 3 s of sound.";
+      if (s.simulated && X.ok) B[3] = "SIMULATED" + (B[3] ? " \u00b7 " + B[3] : "");
+      return '<div class="lp-ban lp-b-' + B[0] + '" id="lpBan" data-kind="' + k + '"><i class="lp-dot"></i><b>' + esc(B[1]) + "</b><span>" + esc(B[2]) + "</span><em>" + esc(B[3]) + "</em></div>";
+    }
+    function freqOf(id) { var m = /^fm_([\d.]+)_/.exec(id || ""); return m ? +m[1] * 1e6 : 0; }
+    function veil() {
+      var k = kind(), h = (X.st && X.st.holder) || {};
+      if (X.live) return X.rows.length || X.st ? "" : "Opening the live sound\u2026";
+      return { unlinked: "Link the station, or simulate it, to tune from here.", asking: "Hailing the tuner\u2026", offline: "The tuner can't be reached just now. The STATION panel below shows what the Pi says.",
+        busy: "The terminal has the receiver (" + esc(String(h.what || "?")) + "). No spectrum until it is free.", other: "Another device is listening. LISTEN HERE moves the sound and the waterfall to this iPad.",
+        standby: "The receiver is on but nobody is listening. LISTEN to hear it and see the waterfall.", rec: "Recording. LISTEN to hear it and see the waterfall.",
+        starting: "Starting the receiver\u2026", idle: "Tap LISTEN to start the receiver. The spectrum and waterfall run while you listen." }[k] || "";
+    }
+    function meters() {
+      var s = X.st || {}, m = (X.ok && s.meter) || {}, has = X.ok && m.snr_db != null, n = s.nas || {};
+      var delay = X.live && X.ac && X.nextT ? Math.max(0, X.nextT - X.ac.currentTime).toFixed(1) + " S" : "\u00b7\u00b7";
+      var cell = function (l, v, c) { return "<span>" + l + ' <b class="' + (c || "") + '">' + v + "</b></span>"; };
+      return cell("SIGNAL", has ? Math.round(m.level_dbfs) + " DBFS" : "\u00b7\u00b7") + cell("SNR", has ? Math.round(m.snr_db) + " DB" : "\u00b7\u00b7", has ? (m.snr_db >= 20 ? "lp-ok" : "lp-dim") : "") +
+        cell("CLIP", has ? (+m.clip_pct).toFixed(2) + " %" : "\u00b7\u00b7", has && m.clip_pct > 0.01 ? "lp-bad" : "") + cell("DELAY", delay) +
+        cell("NAS", X.ok ? (n.state === "ok" ? "OK" : String(n.state || "?").toUpperCase()) + (n.waiting ? " \u00b7 " + n.waiting + " WAITING" : "") : "\u00b7\u00b7", X.ok && n.state !== "ok" ? "lp-warn" : "");
+    }
+    function canUse() { var k = kind(); return X.ok && k !== "busy" && k !== "offline"; }
+    function tuner() {
+      var s = X.st || {}, f = s.freq_hz || 90.1e6, k = kind(), lit = k === "here" || k === "rec" || k === "standby" || k === "other", lock = !X.ok || !!s.recording;
+      var h = '<div class="lp-tun"><div class="lp-freq"><b class="' + (lit ? "lp-lit" : "") + '" id="lpF">' + mhz(f) + "</b><span>MHZ \u00b7 WFM \u00b7 SPAN 1.024 MHZ</span></div>" +
+        '<div class="lp-steps">' + STEPS.map(function (x) { return '<button type="button" class="lp-key" data-lpstep="' + x[0] + '"' + (lock ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") +
+        '<label class="lp-tin">TUNE <input type="text" id="lpTune" inputmode="decimal" placeholder="MHz" autocomplete="off" enterkeyhint="go"' + (lock ? " disabled" : "") + '></label><button type="button" class="lp-key" data-lp="go"' + (lock ? " disabled" : "") + ">GO</button></div>" +
+        '<div class="lp-line"><span class="lp-lab">MODE</span>' + MODES.map(function (m, i) { return '<button type="button" class="lp-mode" aria-pressed="' + (i === 0) + '"' + (i ? " disabled" : "") + ">" + m + "</button>"; }).join("") + '<small class="lp-dim">Other modes arrive with the HF loop.</small></div>';
+      if (cfg.recent.length) h += '<div class="lp-line"><span class="lp-lab">RECENT</span>' + cfg.recent.map(function (r) { return '<button type="button" class="lp-pre" data-lprecent="' + r + '" aria-current="' + (r === f) + '"' + (lock ? " disabled" : "") + ">" + short(r) + "</button>"; }).join("") + "</div>";
+      return h + "</div>";
+    }
+    function side() {
+      var s = X.st || {}, k = kind(), job = s.job, use = canUse(), rec = !!s.recording, r = s.job_result, gi = s.gain_index != null ? s.gain_index : 6;
+      var lab = X.live ? "STOP LISTENING" : k === "other" ? "LISTEN HERE" : "LISTEN";
+      var lnote = !linked() ? "Link the station first." : k === "busy" ? "Waiting for the terminal. Bridge asks again every 5 s." : X.live ? "Sound plays while Bridge is open on screen. Recordings carry on, on the Pi." : "Starts the receiver at the last frequency and gain.";
+      var gr = r && r.job === "gain-find" && !r.error ? r : null, over = gr ? gr.rows.filter(function (x) { return x.clip_pct > 0.01; })[0] : null;
+      var gnote = job === "gain-find" ? "Searching: " + Math.round((s.job_progress || 0) * 100) + "%." : gr ? "Found " + gr.best_db.toFixed(1) + " dB" + (gr.at ? " at " + hm(new Date(gr.at)) : "") + (over ? "; overload from " + over.gain_db.toFixed(1) + " dB" : "") + "." + (gr.saved_to_terminal ? " fmrec uses it too." : "") : "AUTO is off: it overloads here. FIND BEST GAIN tries each step.";
+      var tres = r && r.job === "tones" && !r.error ? r : null;
+      var tones = (s.tones || []).map(function (t, i, a) { return '<span class="lp-tone">' + (t / 1000).toFixed(1) + (i === a.length - 1 ? " KHZ" : "") + "</span>"; }).join("");
+      var dl = LDUR.filter(function (d) { return d[0] === cfg.dur; })[0][1];
+      return '<div class="lp-card lp-c-listen"><button type="button" class="lp-big lp-k' + (X.live ? "stop" : "go") + '" data-lp="listen"' + (!X.live && (!use || k === "starting") ? " disabled" : "") + ">" + lab + '</button><p class="lp-dim">' + lnote + "</p></div>" +
+        '<div class="lp-card lp-c-gain"><div class="lp-hd"><span class="lp-lab">GAIN</span><b id="lpGv">' + GAINS[gi].toFixed(1) + " <small>DB</small></b></div>" +
+        '<input type="range" id="lpGain" min="0" max="28" step="1" value="' + gi + '" aria-label="Gain"' + (!X.ok || job === "gain-find" ? " disabled" : "") + ">" +
+        '<button type="button" class="lp-out" data-lp="find"' + (!use || job || rec ? " disabled" : "") + ">" + (job === "gain-find" ? "SEARCHING\u2026" : "FIND BEST GAIN") + '</button><p class="lp-dim">' + esc(gnote) + "</p></div>" +
+        '<div class="lp-card lp-c-tone"><span class="lp-lab">TONE FILTERS</span><div class="lp-seg" role="group" aria-label="Tone filters"><button type="button" data-lpfilt="on" aria-pressed="' + !!s.filters + '"' + (X.ok ? "" : " disabled") + '>FILTERED</button><button type="button" data-lpfilt="off" aria-pressed="' + !s.filters + '"' + (X.ok ? "" : " disabled") + ">RAW</button></div>" +
+        '<div class="lp-tones">' + (tones || '<span class="lp-dim">No tones listed.</span>') + "</div>" +
+        '<button type="button" class="lp-out" data-lp="measure"' + (!use || job ? " disabled" : "") + ">" + (job === "tones" ? "MEASURING\u2026" : "MEASURE TONES \u00b7 3 S") + "</button>" +
+        '<p class="lp-dim">' + (tres ? "Measured " + (tres.at ? hm(new Date(tres.at)) : "just now") + ": " + (tres.tones.length ? tres.tones.length + " steady tone" + (tres.tones.length === 1 ? "" : "s") + "." : "none found; the list is kept.") : "Off by default: the whine left with the old rtl_fm path.") + "</p></div>" +
+        '<div class="lp-card lp-c-rec"><span class="lp-lab">RECORD</span><div class="lp-durs">' + LDUR.map(function (d) { return '<button type="button" data-lpdur="' + d[0] + '" aria-pressed="' + (d[0] === cfg.dur) + '"' + (rec ? " disabled" : "") + ">" + d[1] + "</button>"; }).join("") + "</div>" +
+        '<button type="button" class="lp-big lp-k' + (rec ? "end" : "rec") + '" data-lp="rec"' + (!use || (!rec && job === "gain-find") ? " disabled" : "") + ">" + (rec ? "STOP RECORDING" : "RECORD " + dl) + "</button>" +
+        '<p class="lp-dim">' + (rec ? "Saving " + short(s.freq_hz) + " to captures. latest.wav will point here; the NAS copy follows." : "Records what you hear, " + (s.filters ? "filtered" : "RAW") + ". Starts the receiver if it is idle.") + "</p></div>";
+    }
+    function whereTxt(w) { return w === "pi" ? "on the Pi, copying to the NAS" : "on the NAS"; }
+    function recsHtml() {
+      var L = X.recs;
+      if (!linked()) return '<p class="lp-dim">Recordings from Bridge and the terminal appear here once the station is linked.</p>';
+      if (!L) return '<p class="lp-dim">' + (X.recsErr ? esc(X.recsErr) : "Reading the archive\u2026") + "</p>";
+      if (!L.length) return '<p class="lp-dim">No recordings yet. RECORD here, or fmrec in the terminal.</p>';
+      return L.slice(0, 40).map(function (r) {
+        return '<div class="lp-rec" aria-current="' + (r.id === X.sel) + '"><button type="button" class="lp-rsel" data-lprow="' + esc(r.id) + '"><b>' + short(r.freq_hz) + " WFM \u00b7 " + esc(dayTxt(r.started)) + "</b><small>" +
+          mmss(r.seconds) + " \u00b7 " + (r.source === "terminal" ? "from fmrec in the terminal" : "from Bridge") + " \u00b7 " + whereTxt(r.where) + "</small></button>" +
+          '<button type="button" class="lp-play" data-lpplay="' + esc(r.id) + '" aria-label="' + (X.playing === r.id ? "Pause" : "Play") + " " + short(r.freq_hz) + '">' + (X.playing === r.id ? "PAUSE" : "PLAY") + "</button></div>";
+      }).join("");
+    }
+    function specHtml() {
+      var r = (X.recs || []).filter(function (x) { return x.id === X.sel; })[0];
+      var t = r ? short(r.freq_hz) + " WFM \u00b7 " + dayTxt(r.started).toUpperCase() : "NONE SELECTED";
+      var body = !r ? '<p class="lp-dim">Pick a recording.</p>' : !r.spectrogram ? '<p class="lp-dim">No spectrogram yet: the Pi makes one when a recording ends.</p>' :
+        X.spec[r.id] ? '<img src="' + X.spec[r.id] + '" alt="Spectrogram of ' + esc(t.toLowerCase()) + '">' : '<p class="lp-dim">' + (X.specErr[r.id] ? esc(X.specErr[r.id]) : "Loading\u2026") + "</p>";
+      return '<span class="lp-lab">SPECTROGRAM \u00b7 ' + esc(t) + '</span><div class="lp-sg">' + body + '</div><p class="lp-dim lp-sgn"><span>0 kHz at the bottom, the top of the sound at the top</span><span>Steady lines across are tones</span></p>';
+    }
+    function showSpec() {
+      var id = X.sel, r = (X.recs || []).filter(function (x) { return x.id === id; })[0];
+      if (!r || !r.spectrogram || X.spec[id] || X.specErr[id] === "") return;
+      X.specErr[id] = "";
+      if (simOn()) { X.spec[id] = simSpec(id); paintRecs(); return; }
+      var c = conf(); if (!c) return;
+      fetch(base() + "recordings/" + encodeURIComponent(id) + "/spectrogram.png", { headers: { Authorization: "Bearer " + c.token } })
+        .then(function (res) { if (!res.ok) throw new Error("http " + res.status); return res.blob(); })
+        .then(function (b) { X.spec[id] = URL.createObjectURL(b); delete X.specErr[id]; }, function () { X.specErr[id] = "The spectrogram couldn't be read just now."; })
+        .then(function () { if (state.screen === "listening") paintRecs(); });
+    }
+    function play(id) {
+      if (!X.player) {
+        X.player = new Audio(); X.player.preload = "auto";
+        X.player.addEventListener("ended", function () { X.playing = ""; paintRecs(); });
+        X.player.addEventListener("error", function () { if (X.playing && X.player.getAttribute("src") !== VA_SILENT) { toast("That recording won't play just now."); X.playing = ""; paintRecs(); } });
+      }
+      var a = X.player;
+      if (X.playing === id) { a.pause(); X.playing = ""; paintRecs(); return; }
+      if (X.live) stop();
+      if (typeof pl !== "undefined" && pl.el && !pl.el.paused) pl.el.pause();
+      a.src = VA_SILENT; var p0 = a.play(); if (p0 && p0.catch) p0.catch(function () {});   /* unlocked inside the tap; the real address follows */
+      X.playing = id; paintRecs();
+      var go2 = function (url) { if (X.playing !== id) return; a.src = url; var p = a.play(); if (p && p.catch) p.catch(function () { if (X.playing === id) { X.playing = ""; paintRecs(); toast("Tap PLAY again to start it."); } }); };
+      if (simOn()) { go2(simWav()); return; }
+      req("session", { purpose: "audio", id: id }).then(function (j) { go2(base() + "recordings/" + encodeURIComponent(id) + "/audio?ticket=" + encodeURIComponent(j.ticket)); },
+        function (e) { X.playing = ""; paintRecs(); toast(errText(e)); errLog("tuner", "play", e.code || "?", errText(e)); });
+    }
+
+    /* ---- drawing: the whole screen once, then only the parts that change ---- */
+    function html() {
+      return '<div class="lp">' + banner() +
+        '<div class="lp-main"><div class="lp-col"><div id="lpTun">' + tuner() + '</div><div class="lp-slot" id="lpSlot"></div><div class="lp-meters" id="lpMeters">' + meters() + "</div></div>" +
+        '<div class="lp-side" id="lpSide">' + side() + "</div></div>" +
+        '<div class="lp-recs"><div class="lp-rl"><span class="lp-lab">RECORDINGS \u00b7 NAS ARCHIVE \u00b7 BRIDGE AND TERMINAL</span><div class="lp-list" id="lpRecs">' + recsHtml() + '</div></div><div class="lp-rs" id="lpSpecBox">' + specHtml() + "</div></div>" +
+        lps.html() + "</div>";
+    }
+    function paintBanner() { var b = $("lpBan"); if (b) b.outerHTML = banner(); }
+    function paint() {
+      if (state.screen !== "listening" || !$("lpSide")) return;
+      paintBanner();
+      var eb = $("eyebrow"); if (eb) eb.textContent = head().e;
+      var m = $("lpMeters"); if (m) m.innerHTML = meters();
+      var g = $("lpGain");
+      if (!X.dragging && !(g && document.activeElement === g)) { $("lpSide").innerHTML = side(); wireGain(); }
+      var t = $("lpTun"), inp = $("lpTune");
+      if (t && !(inp && (document.activeElement === inp || inp.value))) { var sig = JSON.stringify([X.st && X.st.freq_hz, !!(X.st && X.st.recording), X.ok, kind(), cfg.recent]); if (t.dataset.sig !== sig) { t.dataset.sig = sig; t.innerHTML = tuner(); wireTune(); } }
+      var a = $("lpAxis"); if (a) a.innerHTML = axis();
+      var v = $("lpVeil"); if (v) { var tx = veil(); v.innerHTML = tx; v.hidden = !tx; }
+      if (X.scr) X.scr.dataset.state = kind();
+    }
+    function paintRecs() { var l = $("lpRecs"); if (l) l.innerHTML = recsHtml(); var s = $("lpSpecBox"); if (s) s.innerHTML = specHtml(); }
+    function wireGain() {
+      var g = $("lpGain"); if (!g || g.dataset.w) return; g.dataset.w = "1";
+      g.addEventListener("input", function () { X.dragging = true; var v = $("lpGv"); if (v) v.innerHTML = GAINS[+g.value].toFixed(1) + " <small>DB</small>"; });
+      g.addEventListener("change", function () { X.dragging = false; send("gain", { index: +g.value }); });
+    }
+    function wireTune() {
+      var i = $("lpTune"); if (!i || i.dataset.w) return; i.dataset.w = "1";
+      i.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); typed(); } });
+    }
+    function draw() {
+      var w = scr();
+      $("content").innerHTML = html();
+      $("lpSlot").appendChild(w);
+      $("lpTun").dataset.sig = "";
+      lps.wire(); wireGain(); wireTune(); paint(); showSpec();
+    }
+
+    /* ---- acting ---- */
+    function send(name, body, ok) {
+      return req(name, body || {}).then(function (j) { if (j && j.state) take(j); if (ok) ok(j); return j; }, function (e) {
+        toast(errText(e)); errLog("tuner", name, e.code || "?", errText(e)); poll(true);
+      });
+    }
+    function tuneTo(f) {
+      f = Math.round(f);
+      if (!(f >= FMIN && f <= FMAX)) { toast("Tune from 24 to 1,766 MHz."); return; }
+      send("tune", { freq_hz: f, mode: "wfm" }, function () { cfg.recent = [f].concat(cfg.recent.filter(function (r) { return r !== f; })).slice(0, 6); save(); X.rows = []; paint(); });
+    }
+    function typed() {
+      var i = $("lpTune"); if (!i) return;
+      var v = parseFloat(String(i.value).replace(",", "."));
+      if (!isFinite(v)) { toast("Type the frequency in MHz, like 90.1"); return; }
+      i.value = ""; i.blur(); tuneTo(v * 1e6);
+    }
+    function click(b) {
+      var d = b.dataset;
+      if (d.lpstep) { if (X.st) tuneTo(X.st.freq_hz + +d.lpstep); return true; }
+      if (d.lprecent) { tuneTo(+d.lprecent); return true; }
+      if (d.lpdur) { cfg.dur = +d.lpdur; save(); paint(); return true; }
+      if (d.lpfilt) { send("filters", { enabled: d.lpfilt === "on" }); return true; }
+      if (d.lprow) { X.sel = d.lprow; paintRecs(); showSpec(); return true; }
+      if (d.lpplay) { play(d.lpplay); return true; }
+      if (d.lp === "go") { typed(); return true; }
+      if (d.lp === "listen") { if (X.live) stop(); else listen(); return true; }
+      if (d.lp === "find") { send("gain/find", {}, function () { poll(true); }); return true; }
+      if (d.lp === "measure") { send("tones/measure", {}, function () { poll(true); }); return true; }
+      if (d.lp === "rec") { if (X.st && X.st.recording) send("record/stop", {}, function () { loadRecs(true); }); else send("record/start", { seconds: cfg.dur }); return true; }
+      return false;
+    }
 
     /* ---- the small bar elsewhere in Bridge ---- */
     function mini() {
@@ -18319,56 +18604,20 @@
         m = document.createElement("div"); m.id = "lpMini"; m.className = "lp-mini"; m.hidden = true; document.body.appendChild(m);
         m.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.lpm === "stop") stop(); else go("listening"); });
       }
-      var show = X.play && !!X.cur && state.screen !== "listening";
+      var show = X.live && state.screen !== "listening";
       m.hidden = !show; document.body.classList.toggle("lp-pad", show);
       if (!show) return;
-      var d = dialTxt(X.cur), sig = X.cur.id + "|" + X.wait;
+      var s = X.st || {}, sig = (s.freq_hz || 0) + "|" + !!s.recording;
       if (m.dataset.sig === sig) return; m.dataset.sig = sig;
-      m.innerHTML = '<button type="button" class="lp-mt" data-lpm="open"><b>' + esc(X.cur.n) + "</b><small>INTERNET RELAY" + (d ? " · " + d + " " + unitOf(X.cur) : "") + (X.wait ? " · TUNING" : "") + "</small></button>" +
-        '<button type="button" class="lp-mstop" data-lpm="stop" aria-label="Stop the radio">STOP</button>';
+      m.innerHTML = '<button type="button" class="lp-mt" data-lpm="open"><b>LISTENING POST \u00b7 ' + (s.freq_hz ? short(s.freq_hz) + " MHZ" : "LIVE") + "</b><small>LIVE TUNER \u00b7 WFM" + (s.recording ? " \u00b7 RECORDING" : "") + "</small></button>" +
+        '<button type="button" class="lp-mstop" data-lpm="stop" aria-label="Stop the live sound">STOP</button>';
     }
-
-    /* ---- the screen ---- */
-    function html() {
-      var band = cfg.band, L = list(), s = X.cur, d = dialTxt(s), loading = band === "sw" ? X.load.sw : X.load.local, err = band === "sw" ? X.err.sw : X.err.local;
-      var h = '<div class="lp"><div class="lp-stage"><div class="lp-left"><div class="lp-slot" id="lpSlot"></div><p class="lp-now" id="lpNow">' + nowLine() + "</p></div>" +
-        '<div class="lp-card"><div class="lp-lab">ON THE DIAL · ' + (s ? BANDS.filter(function (b) { return b[0] === bandOf(s); })[0][1] : BANDS.filter(function (b) { return b[0] === band; })[0][1]) + "</div>" +
-        '<div class="lp-dial' + (s && !d ? " lp-nodial" : "") + '"><b id="lpDial">' + (s ? d || "DIAL NOT LISTED" : "----") + "</b><span>" + (s ? unitOf(s) : "") + "</span></div>" +
-        '<div class="lp-who">' + (s ? esc(s.n.toUpperCase()) + "<small>" + esc(s.s || "Internet relay") + "</small>" : "NO STATION<small>Pick one below</small>") + "</div>" +
-        '<div class="lp-meter" id="lpMeter">' + new Array(21).join("<i></i>") + "</div>" +
-        '<div class="lp-row"><button type="button" class="lp-seek" data-lp="prev" aria-label="Previous station">‹ SEEK</button><button type="button" class="lp-go" data-lp="play">' + (X.play ? (X.wait ? "TUNING · STOP" : "STOP") : "LISTEN") + '</button><button type="button" class="lp-seek" data-lp="next" aria-label="Next station">SEEK ›</button></div>' +
-        '<div class="lp-lab">BAND</div><div class="lp-chips">' + BANDS.map(function (b) { return '<button type="button" class="lp-chip" data-lpband="' + b[0] + '" aria-pressed="' + (b[0] === band) + '">' + b[1] + "</button>"; }).join("") + "</div>";
-      if (band !== "sw") h += '<label class="lp-state"><span class="lp-lab">STATE</span><select id="lpState" aria-label="Your state"><option value=""' + (cfg.state ? "" : " selected") + ">Choose your state</option>" +
-        STATES.map(function (n) { return '<option' + (n === cfg.state ? " selected" : "") + ">" + n + "</option>"; }).join("") + "</select></label>";
-      if (err) h += '<p class="lp-err">' + esc(err) + "</p>";
-      h += '<div class="lp-list" id="lpList">';
-      if (band !== "sw" && !cfg.state) h += '<p class="lp-msg">Choose your state to list its ' + band.toUpperCase() + " stations. Only the state's name goes to the directory.</p>";
-      else if (!L.length) h += '<p class="lp-msg">' + (loading ? "Reading the station directory…" : err ? "" : "No " + (band === "sw" ? "shortwave" : band.toUpperCase()) + " stations with a dial frequency are listed" + (band === "sw" ? "." : " for " + esc(cfg.state) + ".")) + "</p>";
-      else h += L.map(function (r) { var dd = dialTxt(r); return '<button type="button" class="lp-st" data-lpst="' + esc(r.id) + '" aria-current="' + (!!s && s.id === r.id) + '"><b>' + (dd || "·") + "</b><span>" + esc(r.n) + "<small>" + esc(r.s || "") + "</small></span></button>"; }).join("");
-      h += "</div></div></div>" + lps.html() +   /* 2.111: the STATION panel under the tuner (40-listening-station.js) */
-        '<p class="lp-foot">Station lists from Radio Browser, a free community directory, read again each day. The sound comes straight from each station over the internet; the receiver on the roof takes over once it is rigged.</p></div>';
-      return h;
+    function head() {
+      var e = !linked() ? "LIVE TUNER \u00b7 NOT LINKED" : simOn() ? "LIVE TUNER \u00b7 SIMULATED" : X.ok ? "LIVE TUNER \u00b7 ONLINE" : X.at ? "LIVE TUNER \u00b7 OFFLINE" : "LIVE TUNER";
+      return { e: e, t: "LISTENING POST" };
     }
-    function draw() {
-      if (!X.cur && cfg.last) X.cur = ["am", "fm", "sw"].reduce(function (f, b) { return f || list(b).filter(function (r) { return r.id === cfg.last; })[0]; }, null);
-      var old = $("lpList"), keep = old ? old.scrollTop : 0, w = scr();
-      $("content").innerHTML = html();
-      $("lpSlot").appendChild(w);
-      var nl = $("lpList"); if (nl) nl.scrollTop = keep;
-      var sel = $("lpState");
-      if (sel) sel.addEventListener("change", function () { cfg.state = sel.value; save(); if (cfg.state) loadLocal(true); render(true); });
-      lps.wire(); paint(); go2();
-    }
-    function click(b) {
-      var d = b.dataset;
-      if (d.lpband) { cfg.band = d.lpband; save(); enter(); render(true); return true; }
-      if (d.lpst) { var r = list().filter(function (x) { return x.id === d.lpst; })[0]; if (!r) return true; X.cur = r; cfg.last = r.id; save(); X.tried = {}; start(true); render(true); return true; }
-      if (d.lp === "play") { if (X.play) stop(); else { if (!X.cur) { var L = list(); if (!L.length) return true; X.cur = L[0]; } start(true); render(true); } return true; }
-      if (d.lp === "next" || d.lp === "prev") { if (X.play) { els(); ctx(); unlock(); } seek(d.lp === "next" ? 1 : -1); return true; }
-      return false;
-    }
-    function head() { return { e: lps.eyebrow(), t: "LISTENING POST" }; }
-    return { render: draw, click: click, head: head, enter: enter, stop: stop, on: on, mini: mini, dialOf: dialOf, shape: shape };
+    function forget() { X.st = null; X.ok = false; X.err = ""; X.at = 0; X.recs = null; X.recsAt = 0; X.spec = {}; X.specErr = {}; X.sel = ""; SIMS = null; if (X.live) stop(); }
+    return { render: draw, click: click, head: head, enter: enter, stop: stop, on: on, mini: mini, forget: forget, poll: poll };
   })();
   function renderListening() { lp.render(); }
   /* ---------- ATMOSPHERICS (2.102, D92): farm weather with memory ----------
@@ -19808,7 +20057,7 @@
      Pi, in the same file as the terminal's `log`), with BEACON and LIGHTS. The Pi's API (pi/stationd.py) is reached
      at its Tailscale address with a token; both are typed in SYSTEMS → LISTENING POST STATION and kept on this iPad
      (tos.lpst.v1, in backups, never synced). SIMULATE THE STATION (tos.lpsim.v1) shows invented readings instead.
-     Nothing here touches the radio: its own requests, its own timer, 3 s at most a request; offline is one card. */
+     Nothing here touches the tuner (part 35): its own requests, its own timer, 3 s at most a request; offline is one card. */
   var LS_LPST = "tos.lpst.v1", LS_LPSIM = "tos.lpsim.v1";
   var lps = (function () {
     var MS = 3000, EVERY = 30000, EVERY_OFF = 60000, MAX = 280;
@@ -19895,7 +20144,7 @@
     }, 5000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && state.screen === "listening") poll(); });
     function enter() { if (linked()) poll(); }
-    function forget() { S.data = null; S.ok = false; S.err = ""; S.last = null; S.asked = 0; SIM = null; }
+    function forget() { S.data = null; S.ok = false; S.err = ""; S.last = null; S.asked = 0; SIM = null; lp.forget(); }   /* the tuner shares the link */
 
     /* ---- drawing ---- */
     function upTxt(s) { if (s == null) return "?"; var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? d + " D " + h + " H" : h ? h + " H " + m + " M" : m + " M"; }
@@ -19941,7 +20190,7 @@
     }
     function offline() {
       var L = S.last, v = (L && L.vitals) || {}, l0 = L && L.log && L.log[0];
-      return '<div class="lps-row2"><div class="lps-card lps-offc" style="--c: var(--warn)"><p class="lps-big">STATION OFFLINE</p><p>' + esc(S.err) + " The radio above keeps playing. Bridge asks again every minute while you are here, or tap <b>TRY AGAIN</b>.</p>" +
+      return '<div class="lps-row2"><div class="lps-card lps-offc" style="--c: var(--warn)"><p class="lps-big">STATION OFFLINE</p><p>' + esc(S.err) + " Bridge asks again every minute while you are here, or tap <b>TRY AGAIN</b>.</p>" +
         (L ? '<p class="lps-lab lps-gap">LAST HEARD ' + hm(new Date(S.lastAt)) + '</p><p class="lps-dim">Up ' + upTxt(v.uptime_s).toLowerCase() + (v.cpu_c != null ? " · CPU " + n1(v.cpu_c) + " °C" : "") + (L.power && L.power.raw ? " · power " + (L.power.now && L.power.now.length ? "needs a look" : "healthy") : "") + (l0 ? " · log entry " + esc(l0.stardate) + " " + esc(l0.time) : "") + "</p>" : "") +
         '<p class="lps-lab lps-gap">WORTH A LOOK</p><p class="lps-dim">Is Tailscale on for this iPad? Does <b>station</b> answer over SSH in a-Shell? The ERROR LOG in SYSTEMS has each failure under STATION.</p></div></div>';
     }
@@ -19951,7 +20200,7 @@
       return '<p class="lps-dim lps-wait">Hailing the station…</p>';
     }
     function html() {
-      if (!linked()) return '<section class="lps" aria-label="Station"><div class="lps-card lps-unl" style="--c: var(--line)"><div><p class="lps-big lps-sm">STATION NOT LINKED</p><p class="lps-dim">Add the Raspberry Pi\'s address and token in SYSTEMS (README, Link the Listening Post station). Until then the radio works as it does today.</p></div>' +
+      if (!linked()) return '<section class="lps" aria-label="Station"><div class="lps-card lps-unl" style="--c: var(--line)"><div><p class="lps-big lps-sm">STATION NOT LINKED</p><p class="lps-dim">Add the Raspberry Pi\'s address and token in SYSTEMS (README, Link the Listening Post station). The tuner above uses the same address and token.</p></div>' +
         '<button type="button" class="lps-btn" data-lps="sys">OPEN SYSTEMS</button></div></section>';
       var name = S.last && S.last.station ? String(S.last.station).toUpperCase() : "LISTENING POST";
       return '<section class="lps' + (S.ok ? "" : S.at ? " lps-down" : "") + '" aria-label="Station"><div class="lps-band"><span class="lps-tag">STATION · ' + esc(name) + '</span><i class="lps-rule"></i><span id="lpsSt">' + statusLine() + "</span>" +
@@ -20024,7 +20273,7 @@
         '<div class="' + (S.testOk ? "okmsg" : "err") + '" id="lpsTest" role="alert">' + esc(S.test) + "</div></dd>" +
         '<dt>SIMULATE</dt><dd><button type="button" class="btn ' + (sim ? "" : "ghost") + '" data-act="lpssim" aria-pressed="' + sim + '">SIMULATE THE STATION: ' + (sim ? "ON" : "OFF") + "</button></dd></dl>" +
         '<small class="muted">The Raspberry Pi\'s own address inside Tailscale and the token made on it (README, Link the Listening Post station). Kept on this iPad and in backups, never sent to your other iPad. ' +
-        (sim ? "Simulation is on: the panel shows invented readings until you turn it off." : "SIMULATE THE STATION shows the panel with invented readings.") + "</small></section>";
+        (sim ? "Simulation is on: the tuner and this panel show invented readings until you turn it off." : "SIMULATE THE STATION runs the tuner and this panel on invented readings, without the Pi.") + "</small></section>";
     }
     function save() {
       var url = ($("lpsUrl").value || "").trim().replace(/\/+$/, ""), tok = ($("lpsTok").value || "").trim(), cur = conf(), out = $("lpsTest");
@@ -20039,12 +20288,7 @@
         say("Answered in " + (d.ms / 1000).toFixed(1) + " s. " + (d.station || "station") + " · API " + (d.api || "?") + " · up " + upTxt((d.vitals || {}).uptime_s).toLowerCase() + (was ? " · simulation turned off" : ""), true);
       }, function (e) { say(errText(e) + (e.code === "unreachable" || e.code === "timeout" ? " Is Tailscale on for this iPad, and is the station's API running (README, Link the Listening Post station)?" : "")); errLog("station", "test", e.code || "?", errText(e)); }).then(function () { render(true); });
     }
-    function eyebrow() {
-      if (!linked()) return "LOCAL RECEIVER OFFLINE · INTERNET RELAY";
-      if (S.ok) return "STATION " + (S.data && S.data.simulated ? "SIMULATED" : "ONLINE") + " · INTERNET RELAY";
-      return (S.at ? "STATION OFFLINE" : "STATION") + " · INTERNET RELAY";
-    }
-    return { html: html, wire: wire, enter: enter, click: click, section: section, eyebrow: eyebrow, poll: poll };
+    return { html: html, wire: wire, enter: enter, click: click, section: section, poll: poll };
   })();
   /* ---------- Text boxes grow with their text (2.26.1) ---------- */
   /* Every textarea except the Log's editor (growLog) sizes itself to its text: as you type, after any

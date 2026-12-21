@@ -26,7 +26,7 @@
     { id: "apiary", name: "APIARY", g: "RESOURCES", sub: "Hives, checks and honey" },
     { id: "science", name: "SCIENCE", g: "SCIENCE", sub: "Sky traffic, space weather, earth, night sky, nature" },
     { id: "atmospherics", name: "ATMOSPHERICS", bar: "ATMOS", g: "SCIENCE", sub: "Farm weather with memory: rain, frost, soil, growing degree days, bee flying hours" },
-    { id: "listening", name: "LISTENING POST", bar: "LISTENING", g: "SCIENCE", sub: "Radio: AM, FM and shortwave on internet relay, until the receiver is rigged" },
+    { id: "listening", name: "LISTENING POST", bar: "LISTENING", g: "SCIENCE", sub: "The receiver on the Pi: tune, listen, record, the NAS archive" },
     { id: "sickbay", name: "SICKBAY", g: "SCIENCE", sub: "Health from your watch: vitals, sleep, medicines, readings" },
     { id: "meals", name: "MEALS", g: "RESOURCES", sub: "Plan dinners, the grocery list, what was for dinner" },
     { id: "arboretum", name: "ARBORETUM", g: "RESOURCES", sub: "The garden from above: zones, beds, what's planted, the season's jobs" }

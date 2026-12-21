@@ -3,11 +3,12 @@
 // band report and ISS position read from local files. Not linked: one line and OPEN SYSTEMS. SIMULATE THE STATION shows
 // invented readings. SAVE AND TEST links it (and turns the simulation off). Online: vitals, power, bands, hail, the last
 // log entries; LOG IT writes to the Pi's own log file in the terminal's format; LIGHTS and BEACON switch the light.
-// A wrong token, a station that never answers (3 s) and a stopped station each show offline while the radio plays on.
+// A wrong token, a station that never answers (3 s) and a stopped station each show offline. The LIVE TUNER above (part 35, its own
+// test e105) shares the link: here, with no sdrd behind the station, it says so.
 const { chromium } = require('playwright');
 const { reachIns } = require('./lib/classguard');
 const assert = require('assert');
-const fs = require('fs'), path = require('path'), http = require('http'), { spawn, execFileSync } = require('child_process');
+const fs = require('fs'), path = require('path'), http = require('http'), { spawn } = require('child_process');
 const until = require('./lib/explain').until(10000, 150);
 const K = 'k'.repeat(64), U = 'http://127.0.0.1:9/macros/s/test/exec';   // no Google bridge needed
 const PORT = 8131, HANG = 8132, ST = 'http://127.0.0.1:' + PORT;
@@ -37,31 +38,24 @@ const stopPi = () => new Promise(res => { if (!pi) return res(); pi.once('exit',
 // a station that takes the call and never answers
 const hang = http.createServer(() => {}).listen(HANG, '127.0.0.1');
 
-const S = (name, url) => ({ stationuuid: 'id-' + name.replace(/\W+/g, '-').toLowerCase(), name, tags: 'news', url, url_resolved: url, codec: 'MP3', bitrate: 64, country: 'The United States Of America', state: 'Kansas' });
-const TONE = path.join(__dirname, 'out', 'lp-tone.mp3');
-if (!fs.existsSync(TONE)) execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=700:duration=40', '-ac', '1', '-ar', '22050', '-b:a', '64k', TONE]);
-const mp3 = fs.readFileSync(TONE);
 
 (async () => {
   await startPi();
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const errs = [];
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, timezoneId: 'America/Chicago', serviceWorkers: 'block' });
-  await ctx.route('https://*.api.radio-browser.info/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(new URL(r.request().url()).searchParams.get('state') === 'Kansas' ? [S('KSMP 89.3 Sample Public Radio', 'https://stream.test/cors')] : []) }));
-  await ctx.route('https://stream.test/**', r => r.fulfill({ status: 200, contentType: 'audio/mpeg', headers: { 'Access-Control-Allow-Origin': '*' }, body: mp3 }));
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://localhost:8080/');
-  await p.evaluate(([k, u]) => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.briefoff.v1', 'true'); localStorage.setItem('tos.lp.v1', JSON.stringify({ state: 'Kansas', band: 'fm', last: '' })); }, [K, U]);
+  await p.evaluate(([k, u]) => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.briefoff.v1', 'true'); }, [K, U]);
   await p.reload(); await p.waitForSelector('#allBtn');
   const txt = async sel => (await p.innerText(sel)).replace(/\s+/g, ' ').trim();
   const open = async () => { await p.click('#allBtn'); await p.click('[data-station="listening"]'); await p.waitForSelector('#content .lp .lps'); };
   const status = () => txt('#lpsSt');
 
-  // ---- not linked: one line, the radio as before
+  // ---- not linked: one line here, and the tuner says the same
   await open();
   assert.ok((await txt('.lps')).startsWith('STATION NOT LINKED'), await txt('.lps'));
-  assert.strictEqual(await txt('#eyebrow'), 'LOCAL RECEIVER OFFLINE · INTERNET RELAY');
-  await p.waitForSelector('[data-lpst]'); await p.click('[data-lpst]');
-  await until(async () => /sound|simulated/.test(await p.$eval('#lpScr', s => s.dataset.src)), 10000, 'the radio plays');
+  assert.strictEqual(await txt('#eyebrow'), 'LIVE TUNER · NOT LINKED');
+  assert.ok((await txt('#lpBan')).startsWith('TUNER NOT LINKED'), await txt('#lpBan'));
   await p.click('[data-lps="sys"]');
   await p.waitForSelector('#sec-lps:not([hidden])');
   assert.ok((await txt('#sec-lps .phead')).includes('OFF'), 'not set: OFF, no yellow nag');
@@ -72,7 +66,7 @@ const mp3 = fs.readFileSync(TONE);
   assert.ok((await txt('#sec-lps')).includes('SIMULATE THE STATION: ON'));
   await open();
   await until(async () => (await status()).startsWith('SIMULATED'), 5000, 'the simulated station answers');
-  assert.strictEqual(await txt('#eyebrow'), 'STATION SIMULATED · INTERNET RELAY');
+  assert.strictEqual(await txt('#eyebrow'), 'LIVE TUNER · SIMULATED');
   assert.ok((await txt('.lps-row3')).includes('SFI 142'), 'simulated bands');
   await p.fill('#lpsNew', 'A simulated entry.'); await p.click('[data-lps="log"]');
   await until(async () => (await txt('.lps-lg')).includes('A simulated entry.'), 5000, 'the simulated log takes it');
@@ -96,7 +90,8 @@ const mp3 = fs.readFileSync(TONE);
   // ---- online: the station's own readings
   await open();
   await until(async () => (await status()).startsWith('ONLINE'), 6000, 'online');
-  assert.strictEqual(await txt('#eyebrow'), 'STATION ONLINE · INTERNET RELAY');
+  await until(async () => (await txt('#eyebrow')) === 'LIVE TUNER · OFFLINE', 6000, 'the tuner, with no sdrd here');
+  assert.ok((await txt('#lpBan')).includes('has no tuner yet'), await txt('#lpBan'));
   const row3 = await txt('.lps-row3');
   assert.ok(row3.includes('CPU 48.2 °C cool'), row3);
   assert.ok(row3.includes('Healthy now. Since boot: under-voltage, throttled.'), row3);
@@ -132,14 +127,12 @@ const mp3 = fs.readFileSync(TONE);
   await until(async () => /^BLINKING · \d+ S$/.test(await txt('#lpsBeacon')), 4000, 'the beacon counts down');
   assert.ok(await p.isDisabled('#lpsBeacon'));
 
-  // ---- a wrong token: offline, says why, logged; the radio plays on
+  // ---- a wrong token: offline, says why, logged
   await p.evaluate(st => localStorage.setItem('tos.lpst.v1', JSON.stringify({ url: st, token: 'wrong-token-' + 'y'.repeat(40) })), ST);
   await p.click('[data-lps="refresh"]');
   await until(async () => (await status()).startsWith('OFFLINE'), 6000, 'offline on a wrong token');
   assert.ok((await txt('.lps-offc')).includes('The station refused the token.'));
   assert.ok((await txt('.lps-offc')).includes('LAST HEARD'), 'the last good reading is named');
-  assert.strictEqual(await txt('#eyebrow'), 'STATION OFFLINE · INTERNET RELAY');
-  assert.ok(/sound|simulated/.test(await p.$eval('#lpScr', s => s.dataset.src)), 'the radio keeps playing');
   assert.ok(await p.evaluate(() => (localStorage.getItem('tos.errlog.v1') || '').includes('"s":"station"')), 'in the ERROR LOG under STATION');
 
   // ---- a station that never answers: 3 seconds, then offline
@@ -161,7 +154,6 @@ const mp3 = fs.readFileSync(TONE);
   await startPi();
   await p.click('[data-lps="refresh"]');
   await until(async () => (await status()).startsWith('ONLINE'), 6000, 'back online');
-  assert.ok(/sound|simulated/.test(await p.$eval('#lpScr', s => s.dataset.src)), 'the radio never stopped');
 
   // ---- portrait and phone: no sideways scroll
   for (const w of [820, 400]) {

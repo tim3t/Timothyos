@@ -157,7 +157,7 @@
     ["ARBORETUM", [["arb", "The garden: its name, beds, plantings, jobs and ticks", ["tos.arb.v1"]]]],
     ["SOUNDS", [["sfx", "Sound effects: off, quiet or full", ["tos.sfx.v1"]]]],
     ["OBSERVATION LOUNGE", [["lounge", "Session length, breathing, sound and bells", ["tos.lounge.v1"]]]],
-    ["LISTENING POST", [["lp", "Your state and the band", ["tos.lp.v1"]]]],
+    ["LISTENING POST", [["lp", "The tuner's record length and recent frequencies", ["tos.lp.v1"]]]],
     ["TEN FORWARD", [["tenforward", "Which tab and circle it opens on", ["tos.tfcfg.v1"]], ["lineage", "LINEAGE: who you are in the tree, crew links, the view", ["tos.lncfg.v1"]]]],
     ["ATMOSPHERICS", [["atm", "The farm place and when the season starts", ["tos.atmcfg.v1"]]]],
     ["SICKBAY", [["sickview", "SICKBAY tabs, measure and range, activity goals, appointment words", ["tos.sickview.v1"]]]],

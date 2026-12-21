@@ -4,7 +4,7 @@
      Pi, in the same file as the terminal's `log`), with BEACON and LIGHTS. The Pi's API (pi/stationd.py) is reached
      at its Tailscale address with a token; both are typed in SYSTEMS → LISTENING POST STATION and kept on this iPad
      (tos.lpst.v1, in backups, never synced). SIMULATE THE STATION (tos.lpsim.v1) shows invented readings instead.
-     Nothing here touches the radio: its own requests, its own timer, 3 s at most a request; offline is one card. */
+     Nothing here touches the tuner (part 35): its own requests, its own timer, 3 s at most a request; offline is one card. */
   var LS_LPST = "tos.lpst.v1", LS_LPSIM = "tos.lpsim.v1";
   var lps = (function () {
     var MS = 3000, EVERY = 30000, EVERY_OFF = 60000, MAX = 280;
@@ -91,7 +91,7 @@
     }, 5000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && state.screen === "listening") poll(); });
     function enter() { if (linked()) poll(); }
-    function forget() { S.data = null; S.ok = false; S.err = ""; S.last = null; S.asked = 0; SIM = null; }
+    function forget() { S.data = null; S.ok = false; S.err = ""; S.last = null; S.asked = 0; SIM = null; lp.forget(); }   /* the tuner shares the link */
 
     /* ---- drawing ---- */
     function upTxt(s) { if (s == null) return "?"; var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? d + " D " + h + " H" : h ? h + " H " + m + " M" : m + " M"; }
@@ -137,7 +137,7 @@
     }
     function offline() {
       var L = S.last, v = (L && L.vitals) || {}, l0 = L && L.log && L.log[0];
-      return '<div class="lps-row2"><div class="lps-card lps-offc" style="--c: var(--warn)"><p class="lps-big">STATION OFFLINE</p><p>' + esc(S.err) + " The radio above keeps playing. Bridge asks again every minute while you are here, or tap <b>TRY AGAIN</b>.</p>" +
+      return '<div class="lps-row2"><div class="lps-card lps-offc" style="--c: var(--warn)"><p class="lps-big">STATION OFFLINE</p><p>' + esc(S.err) + " Bridge asks again every minute while you are here, or tap <b>TRY AGAIN</b>.</p>" +
         (L ? '<p class="lps-lab lps-gap">LAST HEARD ' + hm(new Date(S.lastAt)) + '</p><p class="lps-dim">Up ' + upTxt(v.uptime_s).toLowerCase() + (v.cpu_c != null ? " · CPU " + n1(v.cpu_c) + " °C" : "") + (L.power && L.power.raw ? " · power " + (L.power.now && L.power.now.length ? "needs a look" : "healthy") : "") + (l0 ? " · log entry " + esc(l0.stardate) + " " + esc(l0.time) : "") + "</p>" : "") +
         '<p class="lps-lab lps-gap">WORTH A LOOK</p><p class="lps-dim">Is Tailscale on for this iPad? Does <b>station</b> answer over SSH in a-Shell? The ERROR LOG in SYSTEMS has each failure under STATION.</p></div></div>';
     }
@@ -147,7 +147,7 @@
       return '<p class="lps-dim lps-wait">Hailing the station…</p>';
     }
     function html() {
-      if (!linked()) return '<section class="lps" aria-label="Station"><div class="lps-card lps-unl" style="--c: var(--line)"><div><p class="lps-big lps-sm">STATION NOT LINKED</p><p class="lps-dim">Add the Raspberry Pi\'s address and token in SYSTEMS (README, Link the Listening Post station). Until then the radio works as it does today.</p></div>' +
+      if (!linked()) return '<section class="lps" aria-label="Station"><div class="lps-card lps-unl" style="--c: var(--line)"><div><p class="lps-big lps-sm">STATION NOT LINKED</p><p class="lps-dim">Add the Raspberry Pi\'s address and token in SYSTEMS (README, Link the Listening Post station). The tuner above uses the same address and token.</p></div>' +
         '<button type="button" class="lps-btn" data-lps="sys">OPEN SYSTEMS</button></div></section>';
       var name = S.last && S.last.station ? String(S.last.station).toUpperCase() : "LISTENING POST";
       return '<section class="lps' + (S.ok ? "" : S.at ? " lps-down" : "") + '" aria-label="Station"><div class="lps-band"><span class="lps-tag">STATION · ' + esc(name) + '</span><i class="lps-rule"></i><span id="lpsSt">' + statusLine() + "</span>" +
@@ -220,7 +220,7 @@
         '<div class="' + (S.testOk ? "okmsg" : "err") + '" id="lpsTest" role="alert">' + esc(S.test) + "</div></dd>" +
         '<dt>SIMULATE</dt><dd><button type="button" class="btn ' + (sim ? "" : "ghost") + '" data-act="lpssim" aria-pressed="' + sim + '">SIMULATE THE STATION: ' + (sim ? "ON" : "OFF") + "</button></dd></dl>" +
         '<small class="muted">The Raspberry Pi\'s own address inside Tailscale and the token made on it (README, Link the Listening Post station). Kept on this iPad and in backups, never sent to your other iPad. ' +
-        (sim ? "Simulation is on: the panel shows invented readings until you turn it off." : "SIMULATE THE STATION shows the panel with invented readings.") + "</small></section>";
+        (sim ? "Simulation is on: the tuner and this panel show invented readings until you turn it off." : "SIMULATE THE STATION runs the tuner and this panel on invented readings, without the Pi.") + "</small></section>";
     }
     function save() {
       var url = ($("lpsUrl").value || "").trim().replace(/\/+$/, ""), tok = ($("lpsTok").value || "").trim(), cur = conf(), out = $("lpsTest");
@@ -235,10 +235,5 @@
         say("Answered in " + (d.ms / 1000).toFixed(1) + " s. " + (d.station || "station") + " · API " + (d.api || "?") + " · up " + upTxt((d.vitals || {}).uptime_s).toLowerCase() + (was ? " · simulation turned off" : ""), true);
       }, function (e) { say(errText(e) + (e.code === "unreachable" || e.code === "timeout" ? " Is Tailscale on for this iPad, and is the station's API running (README, Link the Listening Post station)?" : "")); errLog("station", "test", e.code || "?", errText(e)); }).then(function () { render(true); });
     }
-    function eyebrow() {
-      if (!linked()) return "LOCAL RECEIVER OFFLINE · INTERNET RELAY";
-      if (S.ok) return "STATION " + (S.data && S.data.simulated ? "SIMULATED" : "ONLINE") + " · INTERNET RELAY";
-      return (S.at ? "STATION OFFLINE" : "STATION") + " · INTERNET RELAY";
-    }
-    return { html: html, wire: wire, enter: enter, click: click, section: section, eyebrow: eyebrow, poll: poll };
+    return { html: html, wire: wire, enter: enter, click: click, section: section, poll: poll };
   })();

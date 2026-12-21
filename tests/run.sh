@@ -201,7 +201,7 @@ LANES=(
 #   app_e2e66      EMOJI: captured whole, kept on the Loom, the minute redraw waits while you write
 #   app_e2e65      PROFILE SYNC: two iPads (HUB, MOBILE), name, turn on, nothing secret sent, join with MERGE, SYNC NOW, a row kept local, AUDIO picked up, Upkeep in Notion, pause, missing channel folder asked once
 #   app_e2e113     PROFILE SYNC waits for a sit (2.109.1): a change from MOBILE mid-sit is kept and noted, no restart until after, then back on the Lounge naming the setting
-#   app_e2e114     LISTENING POST STATION (2.111): the real pi/stationd.py with invented files: not linked, SIMULATE, SAVE AND TEST, readings, STATION LOG to the file, LIGHTS and BEACON, wrong token, 3 s, stopped; the radio plays on
+#   app_e2e114     LISTENING POST STATION (2.111): the real pi/stationd.py with invented files: not linked, SIMULATE, SAVE AND TEST, readings, STATION LOG to the file, LIGHTS and BEACON, wrong token, 3 s, stopped; the tuner says it has no sdrd here
 #   app_e2e34      GROWTH: renamed area, Growth calendar linked: Today, Horizon, Balance, Capture, Review
 #   app_e2e35      HOLIDAYS: beside Key Dates, never counted, filter, hide, Systems row
 #   app_e2e36      BREAKS: whole-title breaks shown despite ignored Out of office, never counted as work
@@ -214,7 +214,7 @@ LANES=(
 #   app_e2e102     OBSERVATION LOUNGE OBSERVE and sights (2.97): nothing on the glass, sound, buttons on a tap, no Standby, four sights named (seeded), no session, STARS ONLY, COMPUTER, leaving
 #   app_e2e103     OBSERVATION LOUNGE SPOKEN GUIDE (2.99, bridge 1.57): VOICE, OPEN greyed, the guide asked with its context, clips placed by length, END stops, saved with its mantra, a late guide, a refusal, an older bridge
 #   app_e2e104     TURBOLIFT (2.100): the shaft on ALL STATIONS, every deck in order as it scrolls (the slim ones too), doors at the bottom, the ding, the drag, none on a phone
-#   app_e2e105     LISTENING POST (2.101): internet relay from a simulated Radio Browser; state read, AM/FM/SW lists, sound or SIMULATED, broken skipped, the small bar
+#   app_e2e105     LISTENING POST LIVE TUNER (2.114): SIMULATE (tune, RECENT, LISTEN and the waterfall, the small bar, FIND BEST GAIN, RECORD, PLAY), then the real pi/sdrd.py on the simulated receiver: the socket, a recording played by ticket, BUSY from the terminal
 #   app_e2e106     ATMOSPHERICS (2.102): a simulated Open-Meteo; season reads, SEASON tiles as worked out, YEARS, NEXT 7 DAYS, once a day, farm place, APIARY/ARBORETUM lines, the Bridge's HARD FREEZE
 #   app_e2e107     TEN FORWARD (2.103, bridge 1.58): crew, a person's card, LOG CONTACT, GIVEN, + NEW CREW with a Key Date, OCCASIONS, KEEP IN TOUCH, edit and remove, a failed save kept, phone, the briefing's PEOPLE
 #   app_e2e108     TEN FORWARD LINEAGE (2.104): the GEDCOM from the NAS and from Files, THIS IS ME, the chart, relations, DESCENDANTS, PLACES, RESEARCH, a crew link, ON THIS DAY, a renumbered re-import, nothing sent to the bridge, phone
