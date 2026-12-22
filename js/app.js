@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.115.0";
+  var VERSION = "2.116.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -1331,7 +1331,7 @@
     ["ARBORETUM", [["arb", "The garden: its name, beds, plantings, jobs and ticks", ["tos.arb.v1"]]]],
     ["SOUNDS", [["sfx", "Sound effects: off, quiet or full", ["tos.sfx.v1"]]]],
     ["OBSERVATION LOUNGE", [["lounge", "Session length, breathing, sound and bells", ["tos.lounge.v1"]]]],
-    ["LISTENING POST", [["lp", "The tuner's record length and recent frequencies", ["tos.lp.v1"]]]],
+    ["LISTENING POST", [["lp", "The tuner's record length and starred stations", ["tos.lp.v1"]]]],
     ["TEN FORWARD", [["tenforward", "Which tab and circle it opens on", ["tos.tfcfg.v1"]], ["lineage", "LINEAGE: who you are in the tree, crew links, the view", ["tos.lncfg.v1"]]]],
     ["ATMOSPHERICS", [["atm", "The farm place and when the season starts", ["tos.atmcfg.v1"]]]],
     ["SICKBAY", [["sickview", "SICKBAY tabs, measure and range, activity goals, appointment words", ["tos.sickview.v1"]]]],
@@ -6316,6 +6316,37 @@
         leaving: s.leaving, felt: s.felt || "", nextTime: s.nextTime || "", next: s.next || "", step: 0,
         prep: (s.prep || []).map(function (x) { return { id: x.id || "", title: x.title || "", text: x.text, k: pkey() }; }), notNow: [] };
     }
+    /* 2.116 (D105): the next session's date becomes a Key Date, once only, under a plain title and nothing from the notes.
+       It goes through CAPTURE's queue, so it waits out a lost connection and never doubles. Bridge can't change or remove
+       a Key Date, so a date that moved leaves the old one in Notion, and the form says so. */
+    function kdName(type) { return type === "couples" ? "Couples counseling" : "Solo counseling"; }
+    function kdHas(type, day) { return ((state.dates && state.dates.dates) || []).filter(function (x) { return !x.yearly && x.start === day && norm1(x.title) === norm1(kdName(type)); })[0] || null; }
+    function kdState(type, day) {   /* "" nothing to do; off; in; wait; can */
+      if (!day || day < ymd(new Date())) return "";
+      if (!canDates()) return "off";
+      if (kdHas(type, day)) return "in";
+      return state.queue.some(function (q) { return q.kind === "date" && q.start === day && norm1(q.title) === norm1(kdName(type)); }) ? "wait" : "can";
+    }
+    function kdAdd(type, day) {
+      if (kdState(type, day) !== "can") return false;
+      var pick = function (list, re) { return (list || []).filter(function (x) { return re.test(x); })[0] || null; }, D = state.dates || {};
+      state.queue.push({ kind: "date", cid: newCid(), title: kdName(type), start: day, end: null, area: pick(D.areas, /health/i), type: pick(D.types, /appointment/i) || pick(D.types, /event/i), yearly: false, created: Date.now(), attempts: 0 });
+      saveQueue(); flushQueue(true);
+      return true;
+    }
+    function kdWas(d) { var s = d.id ? byId(d.id) : null; return s ? s.next || "" : ""; }
+    function kdOn(d) { return d.kd != null ? d.kd : d.next !== kdWas(d); }   /* on for a new date; an edit that leaves the date alone adds nothing unless asked */
+    function kdNote(d) {
+      var k = kdState(d.type, d.next), was = kdWas(d), old = was && was !== d.next && was >= ymd(new Date()) ? kdHas(d.type, was) : null;
+      var out = !d.next ? '<small class="muted">Pick a date and saving can add it to Key Dates, so the Bridge reminds you.</small>'
+        : k === "" ? '<small class="muted">That date has passed, so it stays with this session only.</small>'
+        : k === "off" ? '<small class="muted">Key Dates isn\'t connected, so the date stays with this session only.</small>'
+        : k === "in" ? '<span class="pill ok">IN KEY DATES ✓</span>' : k === "wait" ? '<span class="pill">KEY DATE WAITING TO SAVE</span>'
+        : '<button type="button" class="chip sm" data-sx="dkd" aria-pressed="' + kdOn(d) + '">ADD TO KEY DATES</button><small class="muted">' + (kdOn(d) ? "SAVE SESSION adds “" + kdName(d.type) + "” on " + dLong(d.next) + ", once only. Like any key date it shows outside LOG's lock, and ASK and the briefing can read it. Nothing from your notes goes with it." : "The date stays with this session only.") + "</small>";
+      if (old) out += '<small class="muted">' + dLong(was) + " is still in Key Dates: remove it in Notion." + (old.url ? ' <a href="' + esc(old.url) + '" target="_blank" rel="noopener">OPEN IT</a>' : "") + "</small>";
+      return out;
+    }
+    function kdPaint() { var n = $("sxNextNote"), d = draft(); if (n && d) n.innerHTML = kdNote(d); }   /* in place: a redraw would close the iPad's date picker */
     function pkey() { return Math.random().toString(36).slice(2, 9); }   /* a dropped-in answer's field id: by key, never position, so a typed box keeps its text when another is taken out */
     /* What's typed goes into the draft as it's typed (and so survives a lock or a reload). */
     function keep() {
@@ -6402,6 +6433,11 @@
       return '<small class="muted sx-foot">Only saved sessions are listed. Arriving → leaving: how you came in and went out, 1 (LOW) to 5 (BRIGHT).' +
         (canSessions() && state.caps.indexOf("sessionsuggest") > -1 && !lsGet(LS_SNAI) ? " SUGGEST TOPICS is off: SYSTEMS → CAPTAIN'S LOG → SHARE SESSIONS WITH ASK." : "") + "</small>";
     }
+    function kdOne(s) {
+      var k = kdState(s.type, s.next);
+      if (!k) return "";
+      return ' <span class="muted">· ' + countdown({ s: s.next, e: s.next }, ymd(new Date())) + "</span>" + (k === "off" ? "" : '<div class="sx-nextkd">' + (k === "in" ? '<span class="pill ok">IN KEY DATES ✓</span>' : k === "wait" ? '<span class="pill">KEY DATE WAITING TO SAVE</span>' : '<button type="button" class="btn sm ghost" data-sx="kdadd">ADD TO KEY DATES</button>') + "</div>");
+    }
     function oneHtml(s) {
       var S = st(), t = TYPES[s.type], list = mine(s.type), i = list.indexOf(s), numAt = list.length - i;
       var out = '<div class="btnrow sx-nav"><button type="button" class="btn sm ghost" data-sx="list">◀ ALL SESSIONS</button><span class="sx-gap"></span>' +
@@ -6412,7 +6448,7 @@
       if (s.onMind) out += "<dt>ON MY MIND</dt><dd>" + txt(s.onMind) + "</dd>";
       if (s.leaving) out += "<dt>LEAVING</dt><dd>" + s.leaving + " · " + MOODS[s.leaving] + "</dd>";
       if (s.felt) out += "<dt>IT FELT</dt><dd>" + esc(s.felt.toUpperCase()) + "</dd>";
-      if (s.next) out += "<dt>NEXT SESSION</dt><dd>" + dLong(s.next) + "</dd>";
+      if (s.next) out += "<dt>NEXT SESSION</dt><dd>" + dLong(s.next) + kdOne(s) + "</dd>";
       out += "</dl><div>" + (s.landed ? '<div class="sx-lab">WHAT LANDED</div><div class="sx-quote">' + txt(s.landed) + "</div>" : "") + (s.phrase ? '<div class="sx-lab">A PHRASE TO KEEP</div><div class="sx-phrase">“' + esc(s.phrase) + "”</div>" : "") + "</div>";
       if ((s.prep || []).length) out += '<div class="sx-wide"><div class="sx-lab">BROUGHT FROM THE LOG</div>' + s.prep.map(function (x) { return '<div class="sx-prepview">' + (x.title ? "<b>" + esc(x.title) + "</b>" : "") + '<div class="la-text">' + prepText(x.text) + "</div></div>"; }).join("") + "</div>";
       if (s.topics.length) out += '<div class="sx-wide"><div class="sx-lab">TOPICS</div>' + s.topics.map(function (x) { return '<div class="sx-topic"><b>' + esc(x.name) + "</b><span>" + (x.note ? txt(x.note) : '<span class="muted">No note</span>') + "</span></div>"; }).join("") + "</div>";
@@ -6421,7 +6457,7 @@
       if (s.nextTime) out += '<div class="sx-wide"><div class="sx-lab">BRING UP NEXT TIME</div><div>' + txt(s.nextTime) + "</div></div>";
       out += '</div><div class="btnrow"><button type="button" class="btn sm" data-sx="edit">EDIT</button>' + (s.url ? '<a class="btn sm ghost" href="' + esc(s.url) + '" target="_blank" rel="noopener">OPEN IN NOTION</a>' : "") +
         '<button type="button" class="btn sm ' + (S.del === s.id ? "warn" : "ghost") + '" data-sx="del"' + (S.saving ? " disabled" : "") + ">" + (S.del === s.id ? "DELETE IT" : "DELETE") + "</button></div>" +
-        (S.del === s.id ? '<small class="muted">Moves the page to Notion\'s trash, where it can be restored.</small>' : "") + (S.saveErr ? '<div class="errtxt">' + esc(S.saveErr) + "</div>" : "") + "</section>";
+        (S.del === s.id ? '<small class="muted">Moves the page to Notion\'s trash, where it can be restored.' + (kdState(s.type, s.next) === "in" ? " Its key date stays: remove that in Notion too." : "") + "</small>" : "") + (S.saveErr ? '<div class="errtxt">' + esc(S.saveErr) + "</div>" : "") + "</section>";
       return out;
     }
     function chips(list, cur, act, label) {
@@ -6457,7 +6493,7 @@
         out += '<div class="sx-field"><div class="sx-lab">HOW I\'M LEAVING</div>' + chips([1, 2, 3, 4, 5], d.leaving, "dout", function (v) { return v + " · " + MOODS[v]; }) + "</div>" +
           '<div class="sx-field"><div class="sx-lab">IT FELT</div>' + chips(FELT, d.felt, "dfelt") + "</div>" +
           '<div class="sx-field"><label class="sx-lab" for="sxNextT">BRING UP NEXT TIME</label><textarea id="sxNextT" rows="2" placeholder="What to start with next session (optional)">' + esc(d.nextTime) + "</textarea></div>" +
-          '<div class="sx-field sx-date"><label class="sx-lab" for="sxNextD">NEXT SESSION</label><input type="date" id="sxNextD" value="' + esc(d.next) + '"></div>';
+          '<div class="sx-field sx-date"><label class="sx-lab" for="sxNextD">NEXT SESSION</label><input type="date" id="sxNextD" value="' + esc(d.next) + '"><div class="sx-nextkd" id="sxNextNote">' + kdNote(d) + "</div></div>";
       }
       out += '<div class="btnrow"><button type="button" class="btn sm ghost" data-sx="step" data-v="' + Math.max(0, step - 1) + '"' + (step ? "" : " disabled") + ">◀ BACK</button>" +
         (step < 4 ? '<button type="button" class="btn sm" data-sx="step" data-v="' + (step + 1) + '">NEXT ▶</button>' : "") +
@@ -6505,6 +6541,7 @@
       var S = st(), d = draft(), pin = lg.pin;
       if (!d || S.saving || !pin) return;
       if (!d.day) { S.saveErr = "Pick the date of the session."; render(true); return; }
+      var kd = kdOn(d) && d.next ? { type: d.type, day: d.next } : null;
       S.saving = true; S.saveErr = null; render(true);
       var body = { type: d.type, day: d.day, where: d.where || null, arriving: d.arriving, leaving: d.leaving, felt: d.felt || null, next: d.next || null, onMind: d.onMind, landed: d.landed, phrase: d.phrase, nextTime: d.nextTime,
         topics: d.topics.map(function (x) { return { name: x.name, note: x.note }; }), practice: d.practice, carried: d.carried.map(function (c) { return { text: c.text, did: c.did }; }),
@@ -6520,6 +6557,7 @@
         S.list = list; S.view = "one"; S.sel = s.id;
         S.open[s.type] = S.open[s.type + s.day.slice(0, 4)] = S.open[s.type + s.day.slice(0, 4) + "Q" + (Math.floor((+s.day.slice(5, 7) - 1) / 3) + 1)] = true;
         toast("Session saved to Notion");
+        if (kd) kdAdd(kd.type, kd.day);
       }).catch(function (e) { if (lg.pin === pin) S.saveErr = err(e) + " Your notes stay on this iPad; try SAVE again."; }).then(function () {
         if (lg.pin !== pin) return;
         S.saving = false;
@@ -6590,10 +6628,11 @@
       else if (a === "tog") { var k = b.dataset.k; S.open[k] = b.getAttribute("aria-expanded") !== "true"; }
       else if (a === "open") { if (!b.dataset.id) return; S.view = "one"; S.sel = b.dataset.id; S.saveErr = null; window.scrollTo(0, 0); }
       else if (a === "list") { S.view = "list"; S.saveErr = null; S.sg = null; }
-      else if (a === "new") { if (d && !confirmNew(b)) return; setDraft(fresh(b.dataset.t)); S.view = "form"; S.saveErr = null; loadPreps(); window.scrollTo(0, 0); }
-      else if (a === "resume") { S.view = "form"; S.saveErr = null; loadPreps(); }
+      else if (a === "new") { if (d && !confirmNew(b)) return; setDraft(fresh(b.dataset.t)); S.view = "form"; S.saveErr = null; loadPreps(); loadDates(false); window.scrollTo(0, 0); }
+      else if (a === "resume") { S.view = "form"; S.saveErr = null; loadPreps(); loadDates(false); }
       else if (a === "drop") { if (S.drop !== true) S.drop = true; else { setDraft(null); S.drop = false; S.view = "list"; } }
-      else if (a === "edit") { var cur = byId(S.sel); if (!cur) return; setDraft(fromSession(cur)); S.view = "form"; S.saveErr = null; loadPreps(); window.scrollTo(0, 0); }
+      else if (a === "edit") { var cur = byId(S.sel); if (!cur) return; setDraft(fromSession(cur)); S.view = "form"; S.saveErr = null; loadPreps(); loadDates(false); window.scrollTo(0, 0); }
+      else if (a === "kdadd") { var sk1 = byId(S.sel); if (sk1) kdAdd(sk1.type, sk1.next); }
       else if (a === "del") { var s1 = byId(S.sel); if (!s1) return; if (S.del === s1.id) { remove(s1); return; } S.del = s1.id; }
       else if (a === "save") { save(); return; }
       else if (a === "suggest") { S.sg = { type: b.dataset.t, n: 3, deep: false, busy: false, preview: null, topics: null, err: null, added: {}, gone: {} }; S.view = "suggest"; window.scrollTo(0, 0); }
@@ -6609,7 +6648,7 @@
       else if (a === "asknew") { if (S.ask) { S.ask.ans = null; S.ask.preview = null; S.ask.err = null; S.ask.dropped = false; } }
       else if (d) {
         if (a === "step") { d.step = +v; window.scrollTo(0, 0); }
-        else if (a === "dtype") { var nd = fresh(v); nd.cid = d.cid; nd.day = d.day; nd.onMind = d.onMind; nd.prep = d.prep || []; nd.notNow = d.notNow || []; d = nd; }
+        else if (a === "dtype") { var nd = fresh(v); nd.cid = d.cid; nd.day = d.day; nd.onMind = d.onMind; nd.prep = d.prep || []; nd.notNow = d.notNow || []; nd.next = d.next; nd.kd = d.kd; d = nd; }
         else if (a === "pin") {   /* DROP IN: a copy goes into the session, to edit; the held page is filed when the session is saved */
           var hp = (S.preps || []).filter(function (x) { return x.id === b.dataset.id; })[0]; d.prep = d.prep || [];
           if (hp && d.prep.length < 5 && !d.prep.some(function (x) { return x.id === hp.id; })) { d.prep.push({ id: hp.id, title: hp.title, text: hp.text, k: pkey() }); toast("Dropped in. It's filed as an insight once the session is saved"); }
@@ -6627,6 +6666,7 @@
         else if (a === "dwhere") d.where = d.where === v ? "" : v;
         else if (a === "din") d.arriving = d.arriving === +v ? null : +v;
         else if (a === "dout") d.leaving = d.leaving === +v ? null : +v;
+        else if (a === "dkd") d.kd = !kdOn(d);
         else if (a === "dfelt") d.felt = d.felt === v ? "" : v;
         else if (a === "dtopic") { var at = d.topics.map(function (x) { return x.name; }).indexOf(v); if (at > -1) d.topics.splice(at, 1); else if (d.topics.length < 20) d.topics.push({ name: v, note: "" }); }
         else if (a === "addtopic") { var nt = ($("sxNewTopic") || {}).value || ""; nt = nt.replace(/[,]/g, " ").replace(/\s+/g, " ").trim().toUpperCase().slice(0, 40); if (nt && d.topics.length < 20 && !d.topics.some(function (x) { return x.name === nt; })) d.topics.push({ name: nt, note: "" }); if ($("sxNewTopic")) $("sxNewTopic").value = ""; }
@@ -6667,7 +6707,7 @@
       return out + '<small class="muted">Topic lists are kept on this iPad (and in your backups). A session keeps the topics it was saved with.</small>';
     }
     document.addEventListener("input", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx/.test(e.target.id || "") && !/^sx(NewTopic|Prac|T-)/.test(e.target.id)) keep(); });
-    document.addEventListener("change", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx(Date|NextD)$/.test(e.target.id || "")) { keep(); if (e.target.id === "sxDate" && $("sxAsk")) render(true); } });
+    document.addEventListener("change", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx(Date|NextD)$/.test(e.target.id || "")) { keep(); if (e.target.id === "sxNextD") kdPaint(); if (e.target.id === "sxDate" && $("sxAsk")) render(true); } });
     return { tabs: tabs, html: html, click: click, tab: tab, systems: systems, load: load, keep: keep };
   })();
 
@@ -8590,7 +8630,7 @@
     var c = nasConf();
     if (!c) { toast("Set up the NAS RELAY in Systems first"); return; }
     var a = audioEl();
-    if (lp.on()) lp.stop();   /* 2.101: the radio gives way */
+    lp.stop();   /* 2.101: the radio gives way, and since 2.116 its recordings, paused ones too (one small bar) */
     if (pl.path && pl.path !== path) markPlay(false);
     if (pl.path === path) { if (a.paused) a.play().catch(function () {}); return; }
     var r = playOf(path);
@@ -8608,7 +8648,7 @@
     paintPlayer();
   }
   function skip(sec) { var a = pl.el; if (!a || !pl.path) return; a.currentTime = Math.max(0, Math.min((a.duration || 1e9) - 1, a.currentTime + sec)); paintPlayer(true); }
-  function togglePlay() { var a = pl.el; if (!a || !pl.path) return; if (a.paused) { if (lp.on()) lp.stop(); pl.closed = false; a.play().catch(function () {}); } else a.pause(); }
+  function togglePlay() { var a = pl.el; if (!a || !pl.path) return; if (a.paused) { lp.stop(); pl.closed = false; a.play().catch(function () {}); } else a.pause(); }
   function mediaState() {
     if (!("mediaSession" in navigator) || !pl.el) return;
     navigator.mediaSession.playbackState = pl.el.paused ? "paused" : "playing";
@@ -18111,23 +18151,25 @@
      invented receiver here instead, so the whole screen works without the Pi.
      Sound plays while Bridge is open on screen (the iPad stops Web Audio in the background); recordings carry on,
      on the Pi. AUDIO, HOLODECK, RESSIKAN and the LOUNGE stop the live sound (lp.stop); LISTEN pauses AUDIO.
-     Replaces the 2.101 internet relay (his call, 21 Dec). tos.lp.v1 = { dur, recent } (PROFILE SYNC, backups). */
+     Replaces the 2.101 internet relay (his call, 21 Dec). tos.lp.v1 = { dur, stars } (PROFILE SYNC, backups).
+     2.116 (D105): STAR keeps a station (RECENT filled up while stepping, so it went), a recording being played has a
+     progress bar in its row, in the large spectrogram and on the small bar elsewhere, and a spectrogram opens large. */
   var LS_LP = "tos.lp.v1";
   var lp = (function () {
     var GAINS = [0, 0.9, 1.4, 2.7, 3.7, 7.7, 8.7, 12.5, 14.4, 15.7, 16.6, 19.7, 20.7, 22.9, 25.4, 28.0, 29.7, 32.8, 33.8, 36.4, 37.2, 38.6, 40.2, 42.1, 43.4, 43.9, 44.5, 48.0, 49.6];
     var MODES = ["WFM", "NFM", "AM", "USB", "LSB", "CW"], LDUR = [[60, "1 MIN"], [300, "5 MIN"], [900, "15 MIN"], [1800, "30 MIN"]];
     var STEPS = [[-100000, "\u2212100K"], [-10000, "\u221210K"], [10000, "+10K"], [100000, "+100K"]];
     var FMIN = 24e6, FMAX = 1766e6, MS = 4000, LAT = 0.3, EVERY = 5000, EVERY_FAST = 1500;
-    var cfg = Object.assign({ dur: 300, recent: [] }, lsGet(LS_LP) || {});
+    var cfg = Object.assign({ dur: 300 }, lsGet(LS_LP) || {}), STARS_MAX = 24;
     if (!LDUR.some(function (d) { return d[0] === cfg.dur; })) cfg.dur = 300;
-    if (!Array.isArray(cfg.recent)) cfg.recent = [];
-    cfg.recent = cfg.recent.filter(function (f) { return typeof f === "number" && f >= FMIN && f <= FMAX; }).slice(0, 6);
+    delete cfg.recent;   /* 2.114's last six frequencies: stars took their place */
+    cfg.stars = (Array.isArray(cfg.stars) ? cfg.stars : []).filter(function (f, i, a) { return typeof f === "number" && f >= FMIN && f <= FMAX && a.indexOf(f) === i; }).sort(function (a, b) { return a - b; }).slice(0, STARS_MAX);
     if (lsGet("tos.lpdir.v1")) lsDel("tos.lpdir.v1");   /* the 2.101 relay's station lists, gone with it */
     var X = { st: null, ok: false, err: "", at: 0, asked: 0, busy: false, live: false, ws: null, moved: false, ac: null, gn: null, nextT: 0,
-      recs: null, recsAt: 0, recsErr: "", sel: "", spec: {}, specErr: {}, player: null, playing: "", scr: null, rows: [], raf: 0, sig: "", dragging: false, lastJob: null };
+      recs: null, recsAt: 0, recsErr: "", sel: "", spec: {}, specErr: {}, player: null, cur: "", playing: "", real: false, pos: 0, seeking: false, redoAt: 0, scr: null, rows: [], raf: 0, sig: "", dragging: false, lastJob: null };
 
     function save() { lsSet(LS_LP, cfg); }
-    function on() { return X.live; }
+    function on() { return X.live || !!X.playing; }
     function conf() { var c = lsGet("tos.lpst.v1"); return c && c.url && c.token ? c : null; }
     function simOn() { return !!lsGet("tos.lpsim.v1"); }
     function linked() { return simOn() || !!conf(); }
@@ -18298,7 +18340,7 @@
       if (!linked() || (!force && Date.now() - X.recsAt < 60000)) return;
       X.recsAt = Date.now();
       req("recordings").then(function (j) { X.recs = j.recordings || []; X.recsErr = ""; if (!X.sel && X.recs[0]) X.sel = X.recs[0].id; }, function (e) { X.recsErr = errText(e); })
-        .then(function () { if (state.screen === "listening") { paintRecs(); showSpec(); } });
+        .then(function () { if (state.screen === "listening") { if (!X.seeking) paintRecs(); showSpec(); } });
     }
     setInterval(function () {
       if (!linked() || document.hidden) return;
@@ -18345,7 +18387,7 @@
     function listen() {
       audioOn();                                          /* inside the tap, so the iPad lets it sound */
       if (typeof pl !== "undefined" && pl.el && !pl.el.paused) pl.el.pause();   /* AUDIO gives way */
-      if (X.player && !X.player.paused) { X.player.pause(); X.playing = ""; }
+      drop();
       X.live = true; X.moved = false; X.rows = [];
       if (simOn()) {
         X.ws = simLive(function (m) { if (m.status) take(m.status); else block(m.row, m.pcm); });
@@ -18379,7 +18421,8 @@
         poll(true); paint(); mini();
       };
     }
-    function stop() {
+    function stop() { drop(); if (X.live || X.ws) stopLive(); }   /* everything this station plays: what a station with sound of its own calls */
+    function stopLive() {
       var w = X.ws; X.ws = null;
       if (w) { try { w.close(); } catch (e) { /* closed */ } }
       X.live = false; audioOff(); X.rows = [];
@@ -18488,12 +18531,21 @@
     function canUse() { var k = kind(); return X.ok && k !== "busy" && k !== "offline"; }
     function tuner() {
       var s = X.st || {}, f = s.freq_hz || 90.1e6, k = kind(), lit = k === "here" || k === "rec" || k === "standby" || k === "other", lock = !X.ok || !!s.recording;
-      var h = '<div class="lp-tun"><div class="lp-freq"><b class="' + (lit ? "lp-lit" : "") + '" id="lpF">' + mhz(f) + "</b><span>MHZ \u00b7 WFM \u00b7 SPAN 1.024 MHZ</span></div>" +
+      var h = '<div class="lp-tun"><div class="lp-freq"><b class="' + (lit ? "lp-lit" : "") + '" id="lpF">' + mhz(f) + "</b><span>MHZ \u00b7 WFM \u00b7 SPAN 1.024 MHZ</span>" +
+        '<button type="button" class="lp-star" data-lp="star" aria-pressed="' + starred(f) + '"' + (X.st ? "" : " disabled") + ">" + (starred(f) ? "\u2605 STARRED" : "\u2606 STAR") + "</button></div>" +
         '<div class="lp-steps">' + STEPS.map(function (x) { return '<button type="button" class="lp-key" data-lpstep="' + x[0] + '"' + (lock ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") +
         '<label class="lp-tin">TUNE <input type="text" id="lpTune" inputmode="decimal" placeholder="MHz" autocomplete="off" enterkeyhint="go"' + (lock ? " disabled" : "") + '></label><button type="button" class="lp-key" data-lp="go"' + (lock ? " disabled" : "") + ">GO</button></div>" +
         '<div class="lp-line"><span class="lp-lab">MODE</span>' + MODES.map(function (m, i) { return '<button type="button" class="lp-mode" aria-pressed="' + (i === 0) + '"' + (i ? " disabled" : "") + ">" + m + "</button>"; }).join("") + '<small class="lp-dim">Other modes arrive with the HF loop.</small></div>';
-      if (cfg.recent.length) h += '<div class="lp-line"><span class="lp-lab">RECENT</span>' + cfg.recent.map(function (r) { return '<button type="button" class="lp-pre" data-lprecent="' + r + '" aria-current="' + (r === f) + '"' + (lock ? " disabled" : "") + ">" + short(r) + "</button>"; }).join("") + "</div>";
+      h += '<div class="lp-line lp-stars"><span class="lp-lab">STARRED</span>' + (cfg.stars.length ? cfg.stars.map(function (r) { return '<button type="button" class="lp-pre" data-lpstar="' + r + '" aria-current="' + (r === f) + '"' + (lock ? " disabled" : "") + ' aria-label="Tune to ' + short(r) + ' MHz">' + short(r) + "</button>"; }).join("") : '<small class="lp-dim">STAR keeps the station you are on here.</small>') + "</div>";
       return h + "</div>";
+    }
+    function starred(f) { return cfg.stars.indexOf(f) > -1; }
+    function star() {
+      var f = X.st && X.st.freq_hz; if (!f) return;
+      if (starred(f)) { cfg.stars = cfg.stars.filter(function (x) { return x !== f; }); toast(short(f) + " MHz is no longer starred"); }
+      else if (cfg.stars.length >= STARS_MAX) { toast(STARS_MAX + " stations are starred already. Tune to one and tap STARRED to let it go."); return; }
+      else { cfg.stars = cfg.stars.concat([f]).sort(function (a, b) { return a - b; }); toast(short(f) + " MHz starred"); }
+      save(); paint();
     }
     function side() {
       var s = X.st || {}, k = kind(), job = s.job, use = canUse(), rec = !!s.recording, r = s.job_result, gi = s.gain_index != null ? s.gain_index : 6;
@@ -18525,15 +18577,59 @@
       return L.slice(0, 40).map(function (r) {
         return '<div class="lp-rec" aria-current="' + (r.id === X.sel) + '"><button type="button" class="lp-rsel" data-lprow="' + esc(r.id) + '"><b>' + short(r.freq_hz) + " WFM \u00b7 " + esc(dayTxt(r.started)) + "</b><small>" +
           mmss(r.seconds) + " \u00b7 " + (r.source === "terminal" ? "from fmrec in the terminal" : "from Bridge") + " \u00b7 " + whereTxt(r.where) + "</small></button>" +
-          '<button type="button" class="lp-play" data-lpplay="' + esc(r.id) + '" aria-label="' + (X.playing === r.id ? "Pause" : "Play") + " " + short(r.freq_hz) + '">' + (X.playing === r.id ? "PAUSE" : "PLAY") + "</button></div>";
+          '<button type="button" class="lp-play" data-lpplay="' + esc(r.id) + '" aria-label="' + (X.playing === r.id ? "Pause" : "Play") + " " + short(r.freq_hz) + '">' + (X.playing === r.id ? "PAUSE" : "PLAY") + "</button>" + (X.cur === r.id ? progHtml(r) : "") + "</div>";
       }).join("");
     }
+    /* 2.116: how far a recording has played. The same bar in its row and in the large spectrogram; drag it to move. */
+    function recOf(id) { return (X.recs || []).filter(function (x) { return x.id === id; })[0] || null; }
+    function total() { var d = X.real && X.player ? X.player.duration : 0, r = recOf(X.cur); return isFinite(d) && d > 0 ? d : r ? r.seconds : 0; }
+    function fill() { var t = total(); return t ? Math.min(100, X.pos / t * 100).toFixed(1) + "%" : "0%"; }
+    function progHtml(r) {
+      var t = total();
+      return '<div class="lp-prog"><span class="lp-el">' + mmss(X.pos) + '</span><input type="range" data-lpseek="' + esc(r.id) + '" min="0" max="' + Math.max(1, t).toFixed(1) + '" step="0.1" value="' + X.pos.toFixed(1) + '" style="--fill: ' + fill() + '" aria-label="Position in the recording" aria-valuetext="' + mmss(X.pos) + " of " + mmss(t) + '"><span class="lp-tot">' + mmss(t) + "</span></div>";
+    }
+    function paintProg() {   /* in place, about four times a second while it plays */
+      var t = total();
+      document.querySelectorAll(".lp-prog").forEach(function (w) {
+        var i = w.querySelector("input");
+        w.querySelector(".lp-el").textContent = mmss(X.pos); w.querySelector(".lp-tot").textContent = mmss(t);
+        i.max = Math.max(1, t).toFixed(1); if (!X.seeking) i.value = X.pos; i.style.setProperty("--fill", fill()); i.setAttribute("aria-valuetext", mmss(X.pos) + " of " + mmss(t));
+      });
+      mini();
+    }
+    function seekTo(v) {
+      X.pos = Math.max(0, Math.min(v, total() || v));
+      if (X.real && X.player) { try { X.player.currentTime = X.pos; } catch (e) { /* not ready: it starts there */ } }
+      paintProg();
+    }
+    document.addEventListener("input", function (e) { var i = e.target; if (!i || !i.dataset || i.dataset.lpseek === undefined) return; X.seeking = true; X.pos = +i.value; paintProg(); });
+    document.addEventListener("change", function (e) { var i = e.target; if (!i || !i.dataset || i.dataset.lpseek === undefined) return; X.seeking = false; seekTo(+i.value); });
+    ["pointerup", "pointercancel"].forEach(function (n) { document.addEventListener(n, function () { if (X.seeking) setTimeout(function () { if (X.seeking) { X.seeking = false; seekTo(X.pos); } }, 60); }); });   /* let go where it began: no change event comes */
     function specHtml() {
       var r = (X.recs || []).filter(function (x) { return x.id === X.sel; })[0];
       var t = r ? short(r.freq_hz) + " WFM \u00b7 " + dayTxt(r.started).toUpperCase() : "NONE SELECTED";
       var body = !r ? '<p class="lp-dim">Pick a recording.</p>' : !r.spectrogram ? '<p class="lp-dim">No spectrogram yet: the Pi makes one when a recording ends.</p>' :
-        X.spec[r.id] ? '<img src="' + X.spec[r.id] + '" alt="Spectrogram of ' + esc(t.toLowerCase()) + '">' : '<p class="lp-dim">' + (X.specErr[r.id] ? esc(X.specErr[r.id]) : "Loading\u2026") + "</p>";
-      return '<span class="lp-lab">SPECTROGRAM \u00b7 ' + esc(t) + '</span><div class="lp-sg">' + body + '</div><p class="lp-dim lp-sgn"><span>0 kHz at the bottom, the top of the sound at the top</span><span>Steady lines across are tones</span></p>';
+        X.spec[r.id] ? '<button type="button" class="lp-sgb" data-lpbig="' + esc(r.id) + '" aria-label="Show the spectrogram large"><img src="' + X.spec[r.id] + '" alt="Spectrogram of ' + esc(t.toLowerCase()) + '"></button>' : '<p class="lp-dim">' + (X.specErr[r.id] ? esc(X.specErr[r.id]) : "Loading\u2026") + "</p>";
+      return '<span class="lp-lab">SPECTROGRAM \u00b7 ' + esc(t) + '</span><div class="lp-sg">' + body + '</div><p class="lp-dim lp-sgn"><span>0 kHz at the bottom, the top of the sound at the top</span><span>Steady lines across are tones</span>' + (r && X.spec[r.id] ? "<span>Tap it to see it large</span>" : "") + "</p>";
+    }
+    /* 2.116: the spectrogram large, in the sheet Key Dates use, with the recording's details and its player */
+    function bigHtml(r) {
+      var going = X.playing === r.id;
+      return '<div class="sbar"><span>\u25c6 SPECTROGRAM</span><span>' + short(r.freq_hz) + ' WFM</span></div><div class="sbody"><h3 id="detailTitle">' + short(r.freq_hz) + " MHz \u00b7 " + esc(dayTxt(r.started)) + '</h3>' +
+        '<div class="muted">' + mmss(r.seconds) + " \u00b7 " + (r.source === "terminal" ? "from fmrec in the terminal" : "from Bridge") + " \u00b7 " + whereTxt(r.where) + '</div><div class="lp-bigsg"><img src="' + X.spec[r.id] + '" alt="Spectrogram"></div>' +
+        '<p class="lp-dim lp-sgn"><span>Left to right is time; 0 kHz is at the bottom</span><span>Steady lines across are tones</span></p>' + (X.cur === r.id ? progHtml(r) : "") + "</div>" +
+        '<div class="sfoot btnrow"><button type="button" class="btn" data-lpplay="' + esc(r.id) + '">' + (going ? "PAUSE" : "PLAY") + '</button><button type="button" class="btn ghost" id="detailClose">CLOSE</button></div>';
+    }
+    function bigOpen() { return !$("detailScrim").hidden && $("detailSheet").classList.contains("lp-sheet") ? recOf($("detailSheet").dataset.lpid) : null; }
+    function big(id) {
+      var r = recOf(id), sh = $("detailSheet"); if (!r || !X.spec[id]) return;
+      sh.className = "sheet lp-sheet"; sh.dataset.lpid = id; sh.style.setProperty("--c", "var(--hero)");
+      sh.innerHTML = bigHtml(r); showSheet("detailScrim"); $("detailClose").focus();
+    }
+    function sheetClick(b) {
+      if (!b.dataset.lpplay || !$("detailSheet").classList.contains("lp-sheet")) return false;
+      play(b.dataset.lpplay); var again = $("detailSheet").querySelector("[data-lpplay]"); if (again) again.focus();
+      return true;
     }
     function showSpec() {
       var id = X.sel, r = (X.recs || []).filter(function (x) { return x.id === id; })[0];
@@ -18546,22 +18642,57 @@
         .then(function (b) { X.spec[id] = URL.createObjectURL(b); delete X.specErr[id]; }, function () { X.specErr[id] = "The spectrogram couldn't be read just now."; })
         .then(function () { if (state.screen === "listening") paintRecs(); });
     }
-    function play(id) {
-      if (!X.player) {
-        X.player = new Audio(); X.player.preload = "auto";
-        X.player.addEventListener("ended", function () { X.playing = ""; paintRecs(); });
-        X.player.addEventListener("error", function () { if (X.playing && X.player.getAttribute("src") !== VA_SILENT) { toast("That recording won't play just now."); X.playing = ""; paintRecs(); } });
-      }
-      var a = X.player;
-      if (X.playing === id) { a.pause(); X.playing = ""; paintRecs(); return; }
-      if (X.live) stop();
-      if (typeof pl !== "undefined" && pl.el && !pl.el.paused) pl.el.pause();
-      a.src = VA_SILENT; var p0 = a.play(); if (p0 && p0.catch) p0.catch(function () {});   /* unlocked inside the tap; the real address follows */
-      X.playing = id; paintRecs();
-      var go2 = function (url) { if (X.playing !== id) return; a.src = url; var p = a.play(); if (p && p.catch) p.catch(function () { if (X.playing === id) { X.playing = ""; paintRecs(); toast("Tap PLAY again to start it."); } }); };
+    function player() {
+      if (X.player) return X.player;
+      var a = X.player = new Audio(); a.preload = "auto";
+      var mine = function (f) { return function () { if (X.real) f(); }; };   /* the silent clip that unlocks it says nothing */
+      a.addEventListener("timeupdate", mine(function () { if (!X.seeking && a.readyState) { X.pos = a.currentTime; paintProg(); } }));
+      a.addEventListener("durationchange", mine(paintProg));
+      a.addEventListener("ended", mine(drop));
+      a.addEventListener("pause", mine(function () { if (!a.ended && X.playing) { X.playing = ""; paintPlay(); } }));   /* paused from outside: the iPad's own controls, a call */
+      a.addEventListener("play", mine(function () { if (X.cur && !X.playing) { X.playing = X.cur; paintPlay(); } }));
+      a.addEventListener("error", mine(function () {
+        X.real = false;
+        if (!X.playing) return;   /* paused: PLAY opens it again where it was */
+        if (Date.now() - X.redoAt > 10000) { X.redoAt = Date.now(); load(X.cur); return; }   /* a ticket lasts 15 minutes: a new one, from the same place */
+        toast("That recording won't play just now."); X.playing = ""; paintPlay();
+      }));
+      return a;
+    }
+    function load(id) {   /* a fresh address, then on from X.pos */
+      var a = player(), still = function () { return X.playing === id && !X.real; };
+      var go2 = function (url) {
+        if (!still()) return;
+        var at = X.pos;
+        a.src = url; X.real = true;
+        if (at > 0) a.addEventListener("loadedmetadata", function () { if (X.cur === id && X.real) a.currentTime = at; }, { once: true });
+        var p = a.play(); if (p && p.catch) p.catch(function (e) { if (X.playing === id && e && e.name === "NotAllowedError") { X.playing = ""; paintPlay(); toast("Tap PLAY again to start it."); } });
+      };
       if (simOn()) { go2(simWav()); return; }
       req("session", { purpose: "audio", id: id }).then(function (j) { go2(base() + "recordings/" + encodeURIComponent(id) + "/audio?ticket=" + encodeURIComponent(j.ticket)); },
-        function (e) { X.playing = ""; paintRecs(); toast(errText(e)); errLog("tuner", "play", e.code || "?", errText(e)); });
+        function (e) { if (!still()) return; X.playing = ""; paintPlay(); toast(errText(e)); errLog("tuner", "play", e.code || "?", errText(e)); });
+    }
+    function play(id) {
+      var a = player();
+      if (X.playing === id) { X.playing = ""; a.pause(); paintPlay(); return; }   /* PAUSE keeps the place */
+      if (X.live) stopLive();
+      if (typeof pl !== "undefined" && pl.el && !pl.el.paused) pl.el.pause();
+      if (X.cur !== id) { X.cur = id; X.pos = 0; X.real = false; }
+      X.playing = id;
+      if (X.real) { var p = a.play(); if (p && p.catch) p.catch(function () {}); paintPlay(); return; }
+      a.src = VA_SILENT; var p0 = a.play(); if (p0 && p0.catch) p0.catch(function () {});   /* unlocked inside the tap; the real address follows */
+      load(id); paintPlay();
+    }
+    function drop() {   /* the recording is over, or something else takes the sound */
+      if (!X.cur) return;
+      X.cur = ""; X.playing = ""; X.pos = 0; X.real = false; X.seeking = false;
+      if (X.player) X.player.pause();
+      paintPlay();
+    }
+    function paintPlay() {
+      if (state.screen === "listening") paintRecs();
+      var r = bigOpen(); if (r) $("detailSheet").innerHTML = bigHtml(r);
+      mini();
     }
 
     /* ---- drawing: the whole screen once, then only the parts that change ---- */
@@ -18581,7 +18712,7 @@
       var g = $("lpGain");
       if (!X.dragging && !(g && document.activeElement === g)) { var sd = side(), box = $("lpSide"); if (box.dataset.sig !== sd) { box.dataset.sig = sd; box.innerHTML = sd; wireGain(); } }   /* only when it changed: a card swapped under a finger loses the tap */
       var t = $("lpTun"), inp = $("lpTune");
-      if (t && !(inp && (document.activeElement === inp || inp.value))) { var sig = JSON.stringify([X.st && X.st.freq_hz, !!(X.st && X.st.recording), X.ok, kind(), cfg.recent]); if (t.dataset.sig !== sig) { t.dataset.sig = sig; t.innerHTML = tuner(); wireTune(); } }
+      if (t && !(inp && (document.activeElement === inp || inp.value))) { var sig = JSON.stringify([X.st && X.st.freq_hz, !!(X.st && X.st.recording), X.ok, kind(), cfg.stars]); if (t.dataset.sig !== sig) { t.dataset.sig = sig; t.innerHTML = tuner(); wireTune(); } }
       var a = $("lpAxis"); if (a) a.innerHTML = axis();
       var v = $("lpVeil"); if (v) { var tx = veil(); v.innerHTML = tx; v.hidden = !tx; }
       if (X.scr) X.scr.dataset.state = kind();
@@ -18613,7 +18744,7 @@
     function tuneTo(f) {
       f = Math.round(f);
       if (!(f >= FMIN && f <= FMAX)) { toast("Tune from 24 to 1,766 MHz."); return; }
-      send("tune", { freq_hz: f, mode: "wfm" }, function () { cfg.recent = [f].concat(cfg.recent.filter(function (r) { return r !== f; })).slice(0, 6); save(); X.rows = []; paint(); });
+      send("tune", { freq_hz: f, mode: "wfm" }, function () { X.rows = []; paint(); });
     }
     function typed() {
       var i = $("lpTune"); if (!i) return;
@@ -18624,13 +18755,15 @@
     function click(b) {
       var d = b.dataset;
       if (d.lpstep) { if (X.st) tuneTo(X.st.freq_hz + +d.lpstep); return true; }
-      if (d.lprecent) { tuneTo(+d.lprecent); return true; }
+      if (d.lpstar) { tuneTo(+d.lpstar); return true; }
+      if (d.lp === "star") { star(); return true; }
       if (d.lpdur) { cfg.dur = +d.lpdur; save(); paint(); return true; }
       if (d.lpfilt) { send("filters", { enabled: d.lpfilt === "on" }); return true; }
       if (d.lprow) { X.sel = d.lprow; paintRecs(); showSpec(); return true; }
+      if (d.lpbig) { big(d.lpbig); return true; }
       if (d.lpplay) { play(d.lpplay); return true; }
       if (d.lp === "go") { typed(); return true; }
-      if (d.lp === "listen") { if (X.live) stop(); else listen(); return true; }
+      if (d.lp === "listen") { if (X.live) stopLive(); else listen(); return true; }
       if (d.lp === "find") { send("gain/find", {}, function () { poll(true); }); return true; }
       if (d.lp === "measure") { send("tones/measure", {}, function () { poll(true); }); return true; }
       if (d.lp === "rec") { if (X.st && X.st.recording) send("record/stop", {}, function () { loadRecs(true); }); else send("record/start", { seconds: cfg.dur }); return true; }
@@ -18642,11 +18775,21 @@
       var m = document.getElementById("lpMini");
       if (!m) {
         m = document.createElement("div"); m.id = "lpMini"; m.className = "lp-mini"; m.hidden = true; document.body.appendChild(m);
-        m.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.lpm === "stop") stop(); else go("listening"); });
+        m.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.dataset.lpm === "stop") stop(); else if (b.dataset.lpm === "play") play(X.cur); else go("listening"); });
       }
-      var show = X.live && state.screen !== "listening";
+      var rec = !X.live && X.cur ? recOf(X.cur) : null, show = (X.live || !!rec) && state.screen !== "listening";
       m.hidden = !show; document.body.classList.toggle("lp-pad", show);
       if (!show) return;
+      if (rec) {
+        var rs1 = X.cur + "|" + X.playing;
+        if (m.dataset.sig !== rs1) {
+          m.dataset.sig = rs1;
+          m.innerHTML = '<button type="button" class="lp-mt" data-lpm="open"><b>RECORDING \u00b7 ' + short(rec.freq_hz) + " MHZ</b><small></small><i class=\"lp-mbar\"></i></button>" +
+            '<button type="button" class="lp-mplay" data-lpm="play">' + (X.playing ? "PAUSE" : "PLAY") + '</button><button type="button" class="lp-mstop" data-lpm="stop" aria-label="Stop the recording">STOP</button>';
+        }
+        m.querySelector("small").textContent = mmss(X.pos) + " OF " + mmss(total()); m.querySelector(".lp-mbar").style.setProperty("--fill", fill());
+        return;
+      }
       var s = X.st || {}, sig = (s.freq_hz || 0) + "|" + !!s.recording;
       if (m.dataset.sig === sig) return; m.dataset.sig = sig;
       m.innerHTML = '<button type="button" class="lp-mt" data-lpm="open"><b>LISTENING POST \u00b7 ' + (s.freq_hz ? short(s.freq_hz) + " MHZ" : "LIVE") + "</b><small>LIVE TUNER \u00b7 WFM" + (s.recording ? " \u00b7 RECORDING" : "") + "</small></button>" +
@@ -18656,8 +18799,8 @@
       var e = !linked() ? "LIVE TUNER \u00b7 NOT LINKED" : simOn() ? "LIVE TUNER \u00b7 SIMULATED" : X.ok ? "LIVE TUNER \u00b7 ONLINE" : X.at ? "LIVE TUNER \u00b7 OFFLINE" : "LIVE TUNER";
       return { e: e, t: "LISTENING POST" };
     }
-    function forget() { X.st = null; X.ok = false; X.err = ""; X.at = 0; X.recs = null; X.recsAt = 0; X.spec = {}; X.specErr = {}; X.sel = ""; SIMS = null; if (X.live) stop(); }
-    return { render: draw, click: click, head: head, enter: enter, stop: stop, on: on, mini: mini, forget: forget, poll: poll };
+    function forget() { X.st = null; X.ok = false; X.err = ""; X.at = 0; X.recs = null; X.recsAt = 0; X.spec = {}; X.specErr = {}; X.sel = ""; SIMS = null; stop(); }
+    return { render: draw, click: click, sheetClick: sheetClick, head: head, enter: enter, stop: stop, on: on, mini: mini, forget: forget, poll: poll };
   })();
   function renderListening() { lp.render(); }
   /* ---------- ATMOSPHERICS (2.102, D92): farm weather with memory ----------
@@ -21000,7 +21143,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=mix(ok(texture(uA,u).rgb),ok(text
     if (state.screen === "ressikan" && screen !== "ressikan") rs.leave();   /* RESSIKAN goes quiet when you leave it */
     if (state.screen === "holodeck" && screen !== "holodeck") holo.leave();   /* the HOLODECK TV turns off */
     if (state.screen === "lounge" && screen !== "lounge") obl.leave();   /* 2.96: a session ends there (its minutes count) */
-    if (lp.on() && (screen === "holodeck" || screen === "ressikan" || screen === "lounge")) lp.stop();   /* 2.101: the radio gives way to a station with sound of its own */
+    if (screen === "holodeck" || screen === "ressikan" || screen === "lounge") lp.stop();   /* 2.101: the radio gives way to a station with sound of its own */
     if (screen === "atmospherics" || screen === "apiary" || screen === "arboretum") atm.enter();   /* 2.102: the season, read on entry where it shows (new days at most every 6 hours) */
     if (screen === "tenforward") { if (state.screen === "tenforward") tfw.home(); tfw.enter(); }   /* 2.103: people read on entry; tapping it again: CREW, nobody chosen */
     if (screen === "listening") { lp.enter(); lps.enter(); }   /* its lists: read on entry, at most once a day */
@@ -21236,7 +21379,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=mix(ok(texture(uA,u).rgb),ok(text
   $("content").addEventListener("focusout", function (e) { if (e.target.id === "logIntent" && state.screen === "bridge" && state.rbWatch === "morning") setTimeout(function () { if (state.screen === "bridge") render(true); }, 400); });
   $("detailScrim").addEventListener("click", function (e) {
     var b = e.target.closest("button");
-    if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b) || rbSheetClick(b))) return;
+    if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b) || rbSheetClick(b) || lp.sheetClick(b))) return;
     if (b && b.dataset.spin) { summaryPress(b.dataset.spin); return; }
     if (b && b.dataset.act === "sumplain") { lsum = null; closeDetail(); writeSummary(); return; }
     if (b && b.dataset.qretry) { closeDetail(); retryCapture(b.dataset.qretry); return; }

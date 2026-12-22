@@ -81,7 +81,7 @@
     if (state.screen === "ressikan" && screen !== "ressikan") rs.leave();   /* RESSIKAN goes quiet when you leave it */
     if (state.screen === "holodeck" && screen !== "holodeck") holo.leave();   /* the HOLODECK TV turns off */
     if (state.screen === "lounge" && screen !== "lounge") obl.leave();   /* 2.96: a session ends there (its minutes count) */
-    if (lp.on() && (screen === "holodeck" || screen === "ressikan" || screen === "lounge")) lp.stop();   /* 2.101: the radio gives way to a station with sound of its own */
+    if (screen === "holodeck" || screen === "ressikan" || screen === "lounge") lp.stop();   /* 2.101: the radio gives way to a station with sound of its own */
     if (screen === "atmospherics" || screen === "apiary" || screen === "arboretum") atm.enter();   /* 2.102: the season, read on entry where it shows (new days at most every 6 hours) */
     if (screen === "tenforward") { if (state.screen === "tenforward") tfw.home(); tfw.enter(); }   /* 2.103: people read on entry; tapping it again: CREW, nobody chosen */
     if (screen === "listening") { lp.enter(); lps.enter(); }   /* its lists: read on entry, at most once a day */
@@ -317,7 +317,7 @@
   $("content").addEventListener("focusout", function (e) { if (e.target.id === "logIntent" && state.screen === "bridge" && state.rbWatch === "morning") setTimeout(function () { if (state.screen === "bridge") render(true); }, 400); });
   $("detailScrim").addEventListener("click", function (e) {
     var b = e.target.closest("button");
-    if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b) || rbSheetClick(b))) return;
+    if (b && (bookSheetClick(b) || engSheetClick(b) || trSheetClick(b) || rbSheetClick(b) || lp.sheetClick(b))) return;
     if (b && b.dataset.spin) { summaryPress(b.dataset.spin); return; }
     if (b && b.dataset.act === "sumplain") { lsum = null; closeDetail(); writeSummary(); return; }
     if (b && b.dataset.qretry) { closeDetail(); retryCapture(b.dataset.qretry); return; }

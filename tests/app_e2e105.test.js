@@ -1,7 +1,8 @@
 // LISTENING POST: the LIVE TUNER (2.114, D103; Timothy's mockup of 21 Dec). Replaces the 2.101 internet relay.
-// Part one, SIMULATE THE STATION: not linked says so; the simulation tunes (typed, steps, RECENT kept in tos.lp.v1),
+// Part one, SIMULATE THE STATION: not linked says so; the simulation tunes (typed, steps), STARs a station (kept in tos.lp.v1),
 // refuses a frequency out of range, LISTENs (the waterfall draws, the small bar elsewhere in Bridge, STOP there),
-// FINDs THE BEST GAIN, RECORDs and STOPs, lists the archive with a spectrogram, PLAYs. Part two, the real service:
+// FINDs THE BEST GAIN, RECORDs and STOPs, lists the archive with a spectrogram (large with a tap),
+// PLAYs with a progress bar (moved, paused in place, on the small bar elsewhere, given up to HOLODECK). Part two, the real service:
 // pi/sdrd.py run here with the simulated receiver and sox (as sdrd.test.js does), linked by address and token:
 // tune, LISTEN over the socket (real spectrum rows and sound), RECORD and STOP, the new recording PLAYs through a
 // one-use ticket, the token never in an address, the terminal holding the receiver shows BUSY and Bridge starts nothing.
@@ -46,7 +47,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   const urls = []; p.on('request', r => urls.push(r.url())); p.on('websocket', w => urls.push(w.url()));
   await p.goto('http://localhost:8080/');
-  await p.evaluate(([k, u]) => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.briefoff.v1', 'true'); localStorage.setItem('tos.lpdir.v1', '{"fm":{}}'); }, [K, U]);
+  await p.evaluate(([k, u]) => { localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.briefoff.v1', 'true'); localStorage.setItem('tos.lpdir.v1', '{"fm":{}}'); localStorage.setItem('tos.lp.v1', '{"dur":60,"recent":[90200000,90100000]}'); }, [K, U]);
   await p.reload(); await p.waitForSelector('#allBtn');
   assert.strictEqual(await p.evaluate(() => localStorage.getItem('tos.lpdir.v1')), null, 'the relay\'s station lists are gone');
   const txt = async sel => (await p.innerText(sel)).replace(/\s+/g, ' ').trim();
@@ -54,7 +55,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   const open = async () => { await p.click('#allBtn'); await p.click('[data-station="listening"]'); await p.waitForSelector('#lpBan'); };
   const drawn = () => p.evaluate(() => { const c = document.getElementById('lpWf'); if (!c || !c.width) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, 4).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] + d[i + 1] + d[i + 2] > 60 ? 1 : 0; return n; });
   const clean = async what => {
-    const t = await p.innerText('#content'); assert.ok(!EMOJI.test(t), 'no emoji: ' + what);
+    const t = (await p.innerText('#content')).replace(/[★☆]/g, ''); assert.ok(!EMOJI.test(t), 'no emoji: ' + what);
     assert.deepStrictEqual(await reachIns(p, 'listening'), [], 'no rule from elsewhere reaches into the tuner (B2): ' + what);
   };
 
@@ -76,16 +77,32 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   assert.ok((await txt('#lpRecs')).includes('from fmrec in the terminal'), await txt('#lpRecs'));
   await until(async () => !!(await p.$('#lpSpecBox img')), 5000, 'the first spectrogram');
   await clean('idle');
-  // tune: typed, out of range, steps, RECENT
+  // tune: typed, out of range, steps; stepping keeps nothing
   await p.fill('#lpTune', '12'); await p.press('#lpTune', 'Enter');
   await until(async () => (await txt('#toast')).includes('Tune from 24 to 1,766 MHz.'), 3000, 'out of range refused');
   await p.fill('#lpTune', '97.7'); await p.press('#lpTune', 'Enter');
   await until(async () => (await txt('#lpF')) === '97.700', 3000, 'tuned by typing');
   await p.click('[data-lpstep="100000"]');
   await until(async () => (await txt('#lpF')) === '97.800', 3000, 'a step up');
-  assert.deepStrictEqual(JSON.parse(await p.evaluate(() => localStorage.getItem('tos.lp.v1'))).recent, [97800000, 97700000]);
-  await p.click('[data-lprecent="97700000"]');
-  await until(async () => (await txt('#lpF')) === '97.700', 3000, 'RECENT tunes');
+  const lpCfg = () => p.evaluate(() => JSON.parse(localStorage.getItem('tos.lp.v1')));
+  const stars = () => p.$$eval('[data-lpstar]', e => e.map(x => x.textContent));
+  assert.deepStrictEqual(await stars(), [], 'nothing starred by stepping');
+  assert.ok((await txt('.lp-stars')).includes('STAR keeps the station you are on here.'));
+  // STAR: kept lowest first, tunes with a tap, STARRED lets it go
+  await p.click('[data-lp="star"]');
+  await until(async () => (await txt('[data-lp="star"]')) === '★ STARRED', 3000, 'starred');
+  await p.fill('#lpTune', '97.7'); await p.press('#lpTune', 'Enter');
+  await until(async () => (await txt('[data-lp="star"]')) === '☆ STAR', 3000, 'another station is not starred');
+  await p.click('[data-lp="star"]');
+  await until(async () => (await stars()).join() === '97.7,97.8', 3000, 'both, lowest first');
+  assert.deepStrictEqual(await lpCfg(), { dur: 60, stars: [97700000, 97800000] }, 'stars kept; the old recent list gone');
+  await p.click('[data-lpstar="97800000"]');
+  await until(async () => (await txt('#lpF')) === '97.800', 3000, 'a star tunes');
+  assert.strictEqual(await p.getAttribute('[data-lpstar="97800000"]', 'aria-current'), 'true');
+  await p.click('[data-lp="star"]');
+  await until(async () => (await stars()).join() === '97.7', 3000, 'STARRED lets it go');
+  await p.click('[data-lpstar="97700000"]');
+  await until(async () => (await txt('#lpF')) === '97.700', 3000, 'back on the starred one');
   // LISTEN: live here, the waterfall draws, the small bar elsewhere
   await p.click('[data-lp="listen"]');
   await until(async () => (await ban()).startsWith('LIVE · THIS IPAD'), 4000, 'live here');
@@ -116,11 +133,56 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   await p.click('[data-lp="rec"]');
   await until(async () => (await p.$$('.lp-rec')).length === 4, 6000, 'the new recording listed');
   assert.ok((await txt('.lp-rec >> nth=0')).includes('97.7 WFM') && (await txt('.lp-rec >> nth=0')).includes('from Bridge · on the Pi, copying to the NAS'), await txt('.lp-rec >> nth=0'));
-  // PLAY: the shared player, PAUSE while it plays
-  await p.click('.lp-rec >> nth=1 >> [data-lpplay]');
-  await until(async () => (await txt('.lp-rec >> nth=1 >> [data-lpplay]')) === 'PAUSE', 3000, 'playing');
-  await p.click('.lp-rec >> nth=1 >> [data-lpplay]');
-  assert.strictEqual(await txt('.lp-rec >> nth=1 >> [data-lpplay]'), 'PLAY');
+  // PLAY: the progress bar in its row (the simulated sound is 3 seconds); PAUSE keeps the place
+  const row = '.lp-rec >> nth=1', at = () => p.$eval('.lp-prog input', i => +i.value), paused = async () => (await txt(row + ' >> [data-lpplay]')) === 'PLAY';
+  assert.strictEqual(await p.locator('#lpRecs .lp-prog').count(), 0, 'no bar until something plays');
+  await p.click(row + ' >> [data-lpplay]');
+  await until(async () => (await txt(row + ' >> [data-lpplay]')) === 'PAUSE', 3000, 'playing');
+  assert.strictEqual(await p.locator('.lp-rec').nth(1).locator('.lp-prog').count(), 1, 'the bar is in its own row');
+  await until(async () => (await at()) > 0.3, 4000, 'the bar moves');
+  await p.click(row + ' >> [data-lpplay]');
+  await until(paused, 2000, 'paused');
+  const held = await at(); assert.ok(held > 0.3 && held < 3, 'the place is kept: ' + held);
+  assert.ok(/^0:0\d 0:03$/.test(await txt('.lp-prog')), await txt('.lp-prog'));
+  // moved by hand while paused; PLAY goes on from there
+  await p.$eval('.lp-prog input', i => { i.value = 1.5; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
+  assert.ok(Math.abs((await at()) - 1.5) < 0.2, 'moved');
+  await p.$eval('.lp-prog input', i => { i.value = 1.5; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); });   // let go where it began: no change event
+  await p.waitForTimeout(150);
+  await p.click(row + ' >> [data-lpplay]');
+  await until(async () => (await at()) > 1.6, 3000, 'plays on from there');
+  await until(async () => !(await p.$('.lp-prog')), 5000, 'gone at the end');
+  assert.ok(await paused());
+  // the spectrogram, large, with the same player
+  await p.click('.lp-rec >> nth=1 >> [data-lprow]');
+  await p.waitForSelector('#lpSpecBox [data-lpbig]'); await p.click('#lpSpecBox [data-lpbig]');
+  await p.waitForSelector('#detailScrim:not([hidden]) .lp-bigsg img');
+  const wide = await p.evaluate(() => [document.querySelector('.lp-bigsg').getBoundingClientRect().width, document.querySelector('#lpSpecBox img').getBoundingClientRect().width, document.getElementById('detailSheet').getBoundingClientRect().bottom <= innerHeight]);
+  assert.ok(wide[0] > 1000 && wide[0] > wide[1] * 1.8 && wide[2], 'large, and on the screen: ' + wide);
+  assert.ok(/^◆ SPECTROGRAM 90\.1 WFM 90\.1 MHz · /.test(await txt('#detailSheet')), await txt('#detailSheet'));
+  await p.click('#detailSheet [data-lpplay]');
+  await until(async () => (await p.$$('.lp-prog')).length === 2 && (await txt('#detailSheet [data-lpplay]')) === 'PAUSE', 3000, 'plays in the sheet and its row');
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: path.join(__dirname, 'out', 'tuner-spectrogram.png') });
+  await p.click('#detailSheet [data-lpplay]');
+  await until(paused, 2000, 'paused from the sheet');
+  await p.click('#detailClose'); await until(async () => p.isHidden('#detailScrim'), 2000, 'closed');
+  await clean('paused');
+  // elsewhere: the small bar, with its own PLAY and STOP; a station with sound of its own ends it
+  await p.click('#allBtn'); await p.click('[data-station="today"]');
+  await p.waitForSelector('#lpMini:not([hidden])');
+  assert.ok(/^RECORDING · 90\.1 MHZ 0:0\d OF 0:03 PLAY STOP$/.test(await txt('#lpMini')), await txt('#lpMini'));
+  await p.screenshot({ path: path.join(__dirname, 'out', 'tuner-mini.png') });
+  await p.click('[data-lpm="play"]');
+  await until(async () => (await txt('[data-lpm="play"]')) === 'PAUSE', 2000, 'plays from the small bar');
+  await p.click('[data-lpm="stop"]');
+  await until(async () => p.isHidden('#lpMini'), 2000, 'STOP ends it');
+  await open(); assert.strictEqual(await p.locator('#lpRecs .lp-prog').count(), 0, 'no bar after STOP');
+  await p.click('.lp-rec >> nth=1 >> [data-lpplay]'); await p.waitForSelector('#lpRecs .lp-prog');
+  await p.click('#allBtn'); await p.click('[data-station="holodeck"]'); await p.waitForTimeout(300);
+  assert.ok(await p.isHidden('#lpMini'), 'HOLODECK ends it');
+  await open();
+  await p.click('.lp-rec >> nth=1 >> [data-lpplay]'); await p.waitForSelector('#lpRecs .lp-prog');
   for (const w of [820, 400]) {
     await p.setViewportSize({ width: w, height: 1000 }); await p.waitForTimeout(250);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'fits at ' + w);
@@ -162,6 +224,8 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   await until(async () => urls.some(u => /\/recordings\/fm_97\.7_\d{8}_\d{6}\/audio\?ticket=/.test(u)), 5000, 'the audio asked for with a ticket');
   assert.ok(!urls.some(u => u.includes(TOKEN)), 'the token is never in an address');
   assert.ok(urls.some(u => /^ws:\/\/127\.0\.0\.1:\d+\/sdr\/v1\/live\?ticket=/.test(u)), 'the live socket used a ticket');
+  await until(async () => (await p.$eval('.lp-prog input', i => +i.value)) > 0.3, 5000, 'the real recording\'s bar moves');
+  assert.ok(Math.abs((await p.$eval('.lp-prog input', i => +i.max)) - 2.5) < 2.5, 'its length');
   await p.click('.lp-rec [data-lpplay]');
   await clean('real');
 

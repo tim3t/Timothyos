@@ -2,6 +2,18 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.116.0 · 2026-12-22
+Four notes from your INBOX.
+- **SESSIONS: the next session's date now does something.** Saving puts it in Key Dates as "Solo counseling" or "Couples counseling", one day, never repeating, with nothing from your notes, so the Bridge reminds you.
+  - **ADD TO KEY DATES** under the date is lit for a new date; tap it to keep the date in the session only. Like any key date it shows outside LOG's lock, and ASK and the briefing can read it.
+  - Sessions you saved before have the button too, while their next date is ahead. The same date is never added twice. If you move a date, the form links to the old one, to remove in Notion.
+- **LISTENING POST: a spectrogram opens large** with a tap, in the same kind of sheet as a key date, with the recording's details and PLAY.
+- **LISTENING POST: a progress bar for recordings**, in the recording's row, under the large spectrogram and on the small bar elsewhere in Bridge. Drag it to move. PAUSE keeps the place (it used to start again).
+- **LISTENING POST: STAR a station.** RECENT is gone, so stepping through MHz leaves nothing behind. STARRED holds up to 24, lowest first.
+- **Fixed on the way:** a recording being played now gives way to HOLODECK, RESSIKAN, AUDIO and the OBSERVATION LOUNGE, as live listening did. Bridge's sound effects and PROFILE SYNC wait for it too. No bridge update needed.
+- **Tests:** the SESSIONS and Listening Post tests cover all four.
+- **Records:** decision D105.
+
 ## 2.115.0 · 2026-12-22
 - **OBSERVATION LOUNGE: a new window**, from your mockup and your notes on it (W1 to W8).
   - **Always forward.** Stars stream and streak from dead ahead. Nothing arrives and nothing stands still: each wonder begins as a point of light, grows, passes by and falls behind you, in about 4 minutes.

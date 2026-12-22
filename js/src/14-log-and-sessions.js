@@ -863,6 +863,37 @@
         leaving: s.leaving, felt: s.felt || "", nextTime: s.nextTime || "", next: s.next || "", step: 0,
         prep: (s.prep || []).map(function (x) { return { id: x.id || "", title: x.title || "", text: x.text, k: pkey() }; }), notNow: [] };
     }
+    /* 2.116 (D105): the next session's date becomes a Key Date, once only, under a plain title and nothing from the notes.
+       It goes through CAPTURE's queue, so it waits out a lost connection and never doubles. Bridge can't change or remove
+       a Key Date, so a date that moved leaves the old one in Notion, and the form says so. */
+    function kdName(type) { return type === "couples" ? "Couples counseling" : "Solo counseling"; }
+    function kdHas(type, day) { return ((state.dates && state.dates.dates) || []).filter(function (x) { return !x.yearly && x.start === day && norm1(x.title) === norm1(kdName(type)); })[0] || null; }
+    function kdState(type, day) {   /* "" nothing to do; off; in; wait; can */
+      if (!day || day < ymd(new Date())) return "";
+      if (!canDates()) return "off";
+      if (kdHas(type, day)) return "in";
+      return state.queue.some(function (q) { return q.kind === "date" && q.start === day && norm1(q.title) === norm1(kdName(type)); }) ? "wait" : "can";
+    }
+    function kdAdd(type, day) {
+      if (kdState(type, day) !== "can") return false;
+      var pick = function (list, re) { return (list || []).filter(function (x) { return re.test(x); })[0] || null; }, D = state.dates || {};
+      state.queue.push({ kind: "date", cid: newCid(), title: kdName(type), start: day, end: null, area: pick(D.areas, /health/i), type: pick(D.types, /appointment/i) || pick(D.types, /event/i), yearly: false, created: Date.now(), attempts: 0 });
+      saveQueue(); flushQueue(true);
+      return true;
+    }
+    function kdWas(d) { var s = d.id ? byId(d.id) : null; return s ? s.next || "" : ""; }
+    function kdOn(d) { return d.kd != null ? d.kd : d.next !== kdWas(d); }   /* on for a new date; an edit that leaves the date alone adds nothing unless asked */
+    function kdNote(d) {
+      var k = kdState(d.type, d.next), was = kdWas(d), old = was && was !== d.next && was >= ymd(new Date()) ? kdHas(d.type, was) : null;
+      var out = !d.next ? '<small class="muted">Pick a date and saving can add it to Key Dates, so the Bridge reminds you.</small>'
+        : k === "" ? '<small class="muted">That date has passed, so it stays with this session only.</small>'
+        : k === "off" ? '<small class="muted">Key Dates isn\'t connected, so the date stays with this session only.</small>'
+        : k === "in" ? '<span class="pill ok">IN KEY DATES ✓</span>' : k === "wait" ? '<span class="pill">KEY DATE WAITING TO SAVE</span>'
+        : '<button type="button" class="chip sm" data-sx="dkd" aria-pressed="' + kdOn(d) + '">ADD TO KEY DATES</button><small class="muted">' + (kdOn(d) ? "SAVE SESSION adds “" + kdName(d.type) + "” on " + dLong(d.next) + ", once only. Like any key date it shows outside LOG's lock, and ASK and the briefing can read it. Nothing from your notes goes with it." : "The date stays with this session only.") + "</small>";
+      if (old) out += '<small class="muted">' + dLong(was) + " is still in Key Dates: remove it in Notion." + (old.url ? ' <a href="' + esc(old.url) + '" target="_blank" rel="noopener">OPEN IT</a>' : "") + "</small>";
+      return out;
+    }
+    function kdPaint() { var n = $("sxNextNote"), d = draft(); if (n && d) n.innerHTML = kdNote(d); }   /* in place: a redraw would close the iPad's date picker */
     function pkey() { return Math.random().toString(36).slice(2, 9); }   /* a dropped-in answer's field id: by key, never position, so a typed box keeps its text when another is taken out */
     /* What's typed goes into the draft as it's typed (and so survives a lock or a reload). */
     function keep() {
@@ -949,6 +980,11 @@
       return '<small class="muted sx-foot">Only saved sessions are listed. Arriving → leaving: how you came in and went out, 1 (LOW) to 5 (BRIGHT).' +
         (canSessions() && state.caps.indexOf("sessionsuggest") > -1 && !lsGet(LS_SNAI) ? " SUGGEST TOPICS is off: SYSTEMS → CAPTAIN'S LOG → SHARE SESSIONS WITH ASK." : "") + "</small>";
     }
+    function kdOne(s) {
+      var k = kdState(s.type, s.next);
+      if (!k) return "";
+      return ' <span class="muted">· ' + countdown({ s: s.next, e: s.next }, ymd(new Date())) + "</span>" + (k === "off" ? "" : '<div class="sx-nextkd">' + (k === "in" ? '<span class="pill ok">IN KEY DATES ✓</span>' : k === "wait" ? '<span class="pill">KEY DATE WAITING TO SAVE</span>' : '<button type="button" class="btn sm ghost" data-sx="kdadd">ADD TO KEY DATES</button>') + "</div>");
+    }
     function oneHtml(s) {
       var S = st(), t = TYPES[s.type], list = mine(s.type), i = list.indexOf(s), numAt = list.length - i;
       var out = '<div class="btnrow sx-nav"><button type="button" class="btn sm ghost" data-sx="list">◀ ALL SESSIONS</button><span class="sx-gap"></span>' +
@@ -959,7 +995,7 @@
       if (s.onMind) out += "<dt>ON MY MIND</dt><dd>" + txt(s.onMind) + "</dd>";
       if (s.leaving) out += "<dt>LEAVING</dt><dd>" + s.leaving + " · " + MOODS[s.leaving] + "</dd>";
       if (s.felt) out += "<dt>IT FELT</dt><dd>" + esc(s.felt.toUpperCase()) + "</dd>";
-      if (s.next) out += "<dt>NEXT SESSION</dt><dd>" + dLong(s.next) + "</dd>";
+      if (s.next) out += "<dt>NEXT SESSION</dt><dd>" + dLong(s.next) + kdOne(s) + "</dd>";
       out += "</dl><div>" + (s.landed ? '<div class="sx-lab">WHAT LANDED</div><div class="sx-quote">' + txt(s.landed) + "</div>" : "") + (s.phrase ? '<div class="sx-lab">A PHRASE TO KEEP</div><div class="sx-phrase">“' + esc(s.phrase) + "”</div>" : "") + "</div>";
       if ((s.prep || []).length) out += '<div class="sx-wide"><div class="sx-lab">BROUGHT FROM THE LOG</div>' + s.prep.map(function (x) { return '<div class="sx-prepview">' + (x.title ? "<b>" + esc(x.title) + "</b>" : "") + '<div class="la-text">' + prepText(x.text) + "</div></div>"; }).join("") + "</div>";
       if (s.topics.length) out += '<div class="sx-wide"><div class="sx-lab">TOPICS</div>' + s.topics.map(function (x) { return '<div class="sx-topic"><b>' + esc(x.name) + "</b><span>" + (x.note ? txt(x.note) : '<span class="muted">No note</span>') + "</span></div>"; }).join("") + "</div>";
@@ -968,7 +1004,7 @@
       if (s.nextTime) out += '<div class="sx-wide"><div class="sx-lab">BRING UP NEXT TIME</div><div>' + txt(s.nextTime) + "</div></div>";
       out += '</div><div class="btnrow"><button type="button" class="btn sm" data-sx="edit">EDIT</button>' + (s.url ? '<a class="btn sm ghost" href="' + esc(s.url) + '" target="_blank" rel="noopener">OPEN IN NOTION</a>' : "") +
         '<button type="button" class="btn sm ' + (S.del === s.id ? "warn" : "ghost") + '" data-sx="del"' + (S.saving ? " disabled" : "") + ">" + (S.del === s.id ? "DELETE IT" : "DELETE") + "</button></div>" +
-        (S.del === s.id ? '<small class="muted">Moves the page to Notion\'s trash, where it can be restored.</small>' : "") + (S.saveErr ? '<div class="errtxt">' + esc(S.saveErr) + "</div>" : "") + "</section>";
+        (S.del === s.id ? '<small class="muted">Moves the page to Notion\'s trash, where it can be restored.' + (kdState(s.type, s.next) === "in" ? " Its key date stays: remove that in Notion too." : "") + "</small>" : "") + (S.saveErr ? '<div class="errtxt">' + esc(S.saveErr) + "</div>" : "") + "</section>";
       return out;
     }
     function chips(list, cur, act, label) {
@@ -1004,7 +1040,7 @@
         out += '<div class="sx-field"><div class="sx-lab">HOW I\'M LEAVING</div>' + chips([1, 2, 3, 4, 5], d.leaving, "dout", function (v) { return v + " · " + MOODS[v]; }) + "</div>" +
           '<div class="sx-field"><div class="sx-lab">IT FELT</div>' + chips(FELT, d.felt, "dfelt") + "</div>" +
           '<div class="sx-field"><label class="sx-lab" for="sxNextT">BRING UP NEXT TIME</label><textarea id="sxNextT" rows="2" placeholder="What to start with next session (optional)">' + esc(d.nextTime) + "</textarea></div>" +
-          '<div class="sx-field sx-date"><label class="sx-lab" for="sxNextD">NEXT SESSION</label><input type="date" id="sxNextD" value="' + esc(d.next) + '"></div>';
+          '<div class="sx-field sx-date"><label class="sx-lab" for="sxNextD">NEXT SESSION</label><input type="date" id="sxNextD" value="' + esc(d.next) + '"><div class="sx-nextkd" id="sxNextNote">' + kdNote(d) + "</div></div>";
       }
       out += '<div class="btnrow"><button type="button" class="btn sm ghost" data-sx="step" data-v="' + Math.max(0, step - 1) + '"' + (step ? "" : " disabled") + ">◀ BACK</button>" +
         (step < 4 ? '<button type="button" class="btn sm" data-sx="step" data-v="' + (step + 1) + '">NEXT ▶</button>' : "") +
@@ -1052,6 +1088,7 @@
       var S = st(), d = draft(), pin = lg.pin;
       if (!d || S.saving || !pin) return;
       if (!d.day) { S.saveErr = "Pick the date of the session."; render(true); return; }
+      var kd = kdOn(d) && d.next ? { type: d.type, day: d.next } : null;
       S.saving = true; S.saveErr = null; render(true);
       var body = { type: d.type, day: d.day, where: d.where || null, arriving: d.arriving, leaving: d.leaving, felt: d.felt || null, next: d.next || null, onMind: d.onMind, landed: d.landed, phrase: d.phrase, nextTime: d.nextTime,
         topics: d.topics.map(function (x) { return { name: x.name, note: x.note }; }), practice: d.practice, carried: d.carried.map(function (c) { return { text: c.text, did: c.did }; }),
@@ -1067,6 +1104,7 @@
         S.list = list; S.view = "one"; S.sel = s.id;
         S.open[s.type] = S.open[s.type + s.day.slice(0, 4)] = S.open[s.type + s.day.slice(0, 4) + "Q" + (Math.floor((+s.day.slice(5, 7) - 1) / 3) + 1)] = true;
         toast("Session saved to Notion");
+        if (kd) kdAdd(kd.type, kd.day);
       }).catch(function (e) { if (lg.pin === pin) S.saveErr = err(e) + " Your notes stay on this iPad; try SAVE again."; }).then(function () {
         if (lg.pin !== pin) return;
         S.saving = false;
@@ -1137,10 +1175,11 @@
       else if (a === "tog") { var k = b.dataset.k; S.open[k] = b.getAttribute("aria-expanded") !== "true"; }
       else if (a === "open") { if (!b.dataset.id) return; S.view = "one"; S.sel = b.dataset.id; S.saveErr = null; window.scrollTo(0, 0); }
       else if (a === "list") { S.view = "list"; S.saveErr = null; S.sg = null; }
-      else if (a === "new") { if (d && !confirmNew(b)) return; setDraft(fresh(b.dataset.t)); S.view = "form"; S.saveErr = null; loadPreps(); window.scrollTo(0, 0); }
-      else if (a === "resume") { S.view = "form"; S.saveErr = null; loadPreps(); }
+      else if (a === "new") { if (d && !confirmNew(b)) return; setDraft(fresh(b.dataset.t)); S.view = "form"; S.saveErr = null; loadPreps(); loadDates(false); window.scrollTo(0, 0); }
+      else if (a === "resume") { S.view = "form"; S.saveErr = null; loadPreps(); loadDates(false); }
       else if (a === "drop") { if (S.drop !== true) S.drop = true; else { setDraft(null); S.drop = false; S.view = "list"; } }
-      else if (a === "edit") { var cur = byId(S.sel); if (!cur) return; setDraft(fromSession(cur)); S.view = "form"; S.saveErr = null; loadPreps(); window.scrollTo(0, 0); }
+      else if (a === "edit") { var cur = byId(S.sel); if (!cur) return; setDraft(fromSession(cur)); S.view = "form"; S.saveErr = null; loadPreps(); loadDates(false); window.scrollTo(0, 0); }
+      else if (a === "kdadd") { var sk1 = byId(S.sel); if (sk1) kdAdd(sk1.type, sk1.next); }
       else if (a === "del") { var s1 = byId(S.sel); if (!s1) return; if (S.del === s1.id) { remove(s1); return; } S.del = s1.id; }
       else if (a === "save") { save(); return; }
       else if (a === "suggest") { S.sg = { type: b.dataset.t, n: 3, deep: false, busy: false, preview: null, topics: null, err: null, added: {}, gone: {} }; S.view = "suggest"; window.scrollTo(0, 0); }
@@ -1156,7 +1195,7 @@
       else if (a === "asknew") { if (S.ask) { S.ask.ans = null; S.ask.preview = null; S.ask.err = null; S.ask.dropped = false; } }
       else if (d) {
         if (a === "step") { d.step = +v; window.scrollTo(0, 0); }
-        else if (a === "dtype") { var nd = fresh(v); nd.cid = d.cid; nd.day = d.day; nd.onMind = d.onMind; nd.prep = d.prep || []; nd.notNow = d.notNow || []; d = nd; }
+        else if (a === "dtype") { var nd = fresh(v); nd.cid = d.cid; nd.day = d.day; nd.onMind = d.onMind; nd.prep = d.prep || []; nd.notNow = d.notNow || []; nd.next = d.next; nd.kd = d.kd; d = nd; }
         else if (a === "pin") {   /* DROP IN: a copy goes into the session, to edit; the held page is filed when the session is saved */
           var hp = (S.preps || []).filter(function (x) { return x.id === b.dataset.id; })[0]; d.prep = d.prep || [];
           if (hp && d.prep.length < 5 && !d.prep.some(function (x) { return x.id === hp.id; })) { d.prep.push({ id: hp.id, title: hp.title, text: hp.text, k: pkey() }); toast("Dropped in. It's filed as an insight once the session is saved"); }
@@ -1174,6 +1213,7 @@
         else if (a === "dwhere") d.where = d.where === v ? "" : v;
         else if (a === "din") d.arriving = d.arriving === +v ? null : +v;
         else if (a === "dout") d.leaving = d.leaving === +v ? null : +v;
+        else if (a === "dkd") d.kd = !kdOn(d);
         else if (a === "dfelt") d.felt = d.felt === v ? "" : v;
         else if (a === "dtopic") { var at = d.topics.map(function (x) { return x.name; }).indexOf(v); if (at > -1) d.topics.splice(at, 1); else if (d.topics.length < 20) d.topics.push({ name: v, note: "" }); }
         else if (a === "addtopic") { var nt = ($("sxNewTopic") || {}).value || ""; nt = nt.replace(/[,]/g, " ").replace(/\s+/g, " ").trim().toUpperCase().slice(0, 40); if (nt && d.topics.length < 20 && !d.topics.some(function (x) { return x.name === nt; })) d.topics.push({ name: nt, note: "" }); if ($("sxNewTopic")) $("sxNewTopic").value = ""; }
@@ -1214,7 +1254,7 @@
       return out + '<small class="muted">Topic lists are kept on this iPad (and in your backups). A session keeps the topics it was saved with.</small>';
     }
     document.addEventListener("input", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx/.test(e.target.id || "") && !/^sx(NewTopic|Prac|T-)/.test(e.target.id)) keep(); });
-    document.addEventListener("change", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx(Date|NextD)$/.test(e.target.id || "")) { keep(); if (e.target.id === "sxDate" && $("sxAsk")) render(true); } });
+    document.addEventListener("change", function (e) { if (state.screen === "log" && logTab === "sessions" && e.target && /^sx(Date|NextD)$/.test(e.target.id || "")) { keep(); if (e.target.id === "sxNextD") kdPaint(); if (e.target.id === "sxDate" && $("sxAsk")) render(true); } });
     return { tabs: tabs, html: html, click: click, tab: tab, systems: systems, load: load, keep: keep };
   })();
 

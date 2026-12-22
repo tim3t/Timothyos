@@ -64,6 +64,15 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
     assert.ok(one.includes(want), want + ' in ' + one);
   await p.click('.sx-nav [data-sx="open"]:has-text("EARLIER")');
   assert.ok((await txt(p, '.sx-one')).startsWith('SOLO · SESSION 3 THU 8 OCT 2026'));
+  assert.ok(!(await p.$('[data-sx="kdadd"]')), 'no next session ahead: nothing to add');
+  // 2.116: a session saved before this version: its next date still to come goes to Key Dates with one tap, once only
+  const kdates = () => fetch(B + '&action=dates').then(r => r.json()).then(j => j.dates.filter(d => /counseling/i.test(d.title)).map(d => [d.title, d.start, d.end, d.yearly, d.area, d.type, d.notes]));
+  assert.deepStrictEqual(await kdates(), []);
+  await p.click('.sx-nav [data-sx="open"]:has-text("LATER")');
+  assert.ok((await txt(p, '.sx-one')).includes('NEXT SESSION THU 5 NOV 2026 · IN 8 D ADD TO KEY DATES'), await txt(p, '.sx-one'));
+  await p.click('[data-sx="kdadd"]');
+  await until(async () => (await txt(p, '.sx-one')).includes('IN KEY DATES ✓'), 6000, 'the next session in Key Dates');
+  assert.deepStrictEqual(await kdates(), [['Solo counseling', '2026-11-05', null, false, '🏥 Health', '📍 Event', '']], 'a plain title, one day, no repeat, nothing from the notes');
   await p.click('[data-sx="list"]');
 
   // ---- a new session: five steps, carrying last time's practice and BRING UP NEXT TIME
@@ -85,8 +94,23 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
   await p.click('[data-sx="step"][data-v="4"]');
   await p.click('[data-sx="dout"][data-v="3"]'); await p.click('[data-sx="dfelt"][data-v="Lighter"]');
   await p.fill('#sxNextT', 'The three o\'clock waking.');
+  // NEXT SESSION: what saving does with the date, as it is picked
+  assert.ok((await txt(p, '#sxNextNote')).startsWith('Pick a date and saving can add it to Key Dates'));
+  await p.fill('#sxNextD', '2026-10-20');
+  assert.ok((await txt(p, '#sxNextNote')).startsWith('That date has passed'), await txt(p, '#sxNextNote'));
+  await p.fill('#sxNextD', '2026-11-05');
+  assert.strictEqual(await txt(p, '#sxNextNote'), 'IN KEY DATES ✓', 'already there: never twice');
+  await p.fill('#sxNextD', '2026-11-11');
+  assert.strictEqual(await p.getAttribute('[data-sx="dkd"]', 'aria-pressed'), 'true');
+  assert.ok((await txt(p, '#sxNextNote')).includes('SAVE SESSION adds “Solo counseling” on WED 11 NOV 2026, once only.'), await txt(p, '#sxNextNote'));
+  await p.click('[data-sx="dkd"]');
+  assert.ok((await txt(p, '#sxNextNote')).includes('stays with this session only'));
+  assert.strictEqual(await p.inputValue('#sxNextD'), '2026-11-11', 'the date outlives the tap');
+  await p.click('[data-sx="dkd"]');
   await p.screenshot({ path: D + 'sessions-new.png', fullPage: true });
   await p.click('[data-sx="save"]'); await p.waitForSelector('.sx-one');
+  await until(async () => (await txt(p, '.sx-one')).includes('NEXT SESSION WED 11 NOV 2026 · IN 14 D IN KEY DATES ✓'), 6000, 'the new session\'s next date in Key Dates');
+  assert.deepStrictEqual((await kdates()).map(d => d[1]).sort(), ['2026-11-05', '2026-11-11']);
   const posted = (await stats()).posts.slice(-1)[0];
   assert.deepStrictEqual([posted.type, posted.day, posted.arriving, posted.leaving, posted.felt, posted.onMind, posted.landed, posted.nextTime], ['solo', '2026-10-28', 2, 3, 'Lighter', 'Sleep again.', 'Sleep is where the week shows first.', "The three o'clock waking."]);
   assert.deepStrictEqual(posted.topics, [{ name: 'STRESS + WORK', note: 'The pause worked twice.' }, { name: 'SLEEP MOSTLY', note: 'Up at three most nights.' }]);
@@ -97,7 +121,14 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
 
   // ---- edit, then delete (two taps)
   await p.click('[data-sx="edit"]'); await p.click('[data-sx="step"][data-v="2"]');
-  await p.fill('#sxLanded', 'Sleep shows the week first.'); await p.click('[data-sx="save"]'); await p.waitForSelector('.sx-one');
+  await p.fill('#sxLanded', 'Sleep shows the week first.');
+  // moved, then left out of Key Dates: the old one is named, and nothing new is added
+  await p.click('[data-sx="step"][data-v="4"]'); await p.fill('#sxNextD', '2026-11-12');
+  assert.ok((await txt(p, '#sxNextNote')).includes('WED 11 NOV 2026 is still in Key Dates: remove it in Notion. OPEN IT'), await txt(p, '#sxNextNote'));
+  await p.click('[data-sx="dkd"]');
+  await p.click('[data-sx="save"]'); await p.waitForSelector('.sx-one');
+  assert.ok((await txt(p, '.sx-one')).includes('NEXT SESSION THU 12 NOV 2026 · IN 15 D ADD TO KEY DATES'), await txt(p, '.sx-one'));
+  assert.strictEqual((await kdates()).length, 2, 'left out when switched off');
   const edited = (await stats()).posts.slice(-1)[0];
   assert.ok(edited.id && !edited.cid && edited.landed === 'Sleep shows the week first.');
   await p.click('[data-sx="del"]'); assert.strictEqual(await txt(p, '[data-sx="del"]'), 'DELETE IT');
