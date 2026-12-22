@@ -53,6 +53,7 @@ FS1 = 256000             # the rate after the channel filter
 AUDIO = 48000            # the audio rate, as fmrec's
 BLOCK_S = 0.064          # one block: 65,536 samples at 1.024 MS/s
 FREQ_MIN, FREQ_MAX = 24.0, 1766.0
+SQL_OPEN, SQL_CLOSE = 5.0, 3.5     # AM squelch: dB of the 8 kHz channel over the view's floor
 LOCK_DIR = os.environ.get("LP_LOCK_DIR", "/run/listening-post")
 RTL_TCP = os.environ.get("LP_RTL_TCP", "/usr/bin/rtl_tcp")   # tests point this at a simulated rtl_tcp
 DEFAULT_NOTCH = "2000,4000,6000,8000,10000"
@@ -123,6 +124,56 @@ class Chain:
         hi = 1024 + int(round((OFFSET + 75e3) / fs * 2048))
         self.chan = slice(lo, hi + 1)                      # the station's bins, for the SNR estimate
 
+        self.mode, self.squelch, self.open = "wfm", True, True
+        # AM (P6, 22 Dec): 256 kS/s down 4, then up 3 with the 4 kHz voice channel, then down 4 to 48 kHz
+        self.h3 = signal.firwin(129, 12e3, fs=FS1).astype(np.float32)
+        self.h4 = (signal.firwin(501, 4e3, fs=3 * FS1 // 4) * 3).astype(np.float32)
+        self.car_b, self.car_a = [1 - np.exp(-1 / (AUDIO * 0.1))], [1, -np.exp(-1 / (AUDIO * 0.1))]
+        self.reset_am()
+        c = 1024 + int(round(OFFSET / fs * 2048))
+        w = int(round(4e3 / fs * 2048))
+        self.chan_am = slice(c - w, c + w + 1)
+
+    def reset_am(self):
+        self.t3 = np.zeros(len(self.h3) - 1, np.complex64)
+        self.t4 = np.zeros(len(self.h4) - 1, np.complex64)
+        self.car_z, self.hang, self.edge = None, 0, 0.0
+
+    def set_mode(self, mode):
+        """wfm or am, between blocks. Each starts clean, so nothing of the last station is heard in the next."""
+        if mode not in ("wfm", "am"):
+            raise ValueError("mode must be wfm or am")
+        self.mode, self.open = mode, mode == "wfm"
+        self.reset_am()
+
+    def am(self, y, snr):
+        """The channel at 256 kS/s to 48 kHz sound: the envelope, levelled by its carrier, muted between calls."""
+        buf = np.concatenate((self.t3, y))
+        self.t3 = buf[-(len(self.h3) - 1):]
+        d = signal.oaconvolve(buf, self.h3, mode="valid")[::4]
+        up = np.zeros(3 * len(d), np.complex64)
+        up[::3] = d
+        buf = np.concatenate((self.t4, up))
+        self.t4 = buf[-(len(self.h4) - 1):]
+        env = np.abs(signal.oaconvolve(buf, self.h4, mode="valid")[::4]) + 1e-9
+        was = self.open
+        if snr >= SQL_OPEN or (was and snr >= SQL_CLOSE):
+            self.open, self.hang = True, 4                 # stay open about a quarter second through a fade
+        elif self.hang > 0:
+            self.hang -= 1
+        else:
+            self.open = False
+        if self.car_z is None or (self.open and not was):
+            self.car_z = np.array([env.mean() * -self.car_a[1]])   # a new carrier: level to it at once
+        car, self.car_z = signal.lfilter(self.car_b, self.car_a, env, zi=self.car_z)
+        a = np.clip(env / np.maximum(car, 1e-9) - 1, -1.2, 1.2)
+        goal = 1.0 if self.open or not self.squelch else 0.0
+        ramp = np.full(len(a), goal)
+        if goal != self.edge:
+            ramp[:480] = np.linspace(self.edge, goal, 480)         # 10 ms, so it doesn't click
+        self.edge = goal
+        return a.astype(np.float32), ramp
+
     def set_notches(self, notches):
         """High-pass 50 Hz plus a notch at each tone. Safe between blocks; the high-pass keeps its state."""
         sos = [signal.butter(2, 50, "highpass", fs=AUDIO, output="sos")]
@@ -145,7 +196,7 @@ class Chain:
         seg = iq[: 8 * 2048].reshape(8, 2048) * self.win
         p = np.mean(np.abs(np.fft.fft(seg, axis=1)) ** 2, axis=0)
         p = np.fft.fftshift(p) / (2048 * 2048 / 4) + 1e-12
-        snr = 10 * np.log10(np.mean(p[self.chan]) / np.median(p))
+        snr = 10 * np.log10(np.mean(p[self.chan_am if self.mode == "am" else self.chan]) / np.median(p))
         db = 10 * np.log10(p)
         row = np.clip((db.reshape(512, 4).max(axis=1) + 110) * (255 / 110), 0, 255).astype(np.uint8)
 
@@ -154,6 +205,13 @@ class Chain:
         buf = np.concatenate((self.t1, x))
         self.t1 = buf[-(len(self.h1) - 1):]
         y = signal.oaconvolve(buf, self.h1, mode="valid")[:: self.d1].astype(np.complex64)
+
+        if self.mode == "am":
+            a48, ramp = self.am(y, snr)
+            self.last = a48
+            a48, self.zs = signal.sosfilt(self.sos, a48, zi=self.zs)
+            pcm = (np.clip(a48 * ramp * 0.8, -1, 1) * 32767).astype(np.int16)
+            return pcm, row, {"clipped": clipped, "snr_db": float(snr)}
 
         # FM discriminator and de-emphasis
         z = np.concatenate(([self.prev], y))
@@ -447,6 +505,43 @@ def synth(fs, seconds, tones):
     return out.tobytes()
 
 
+def synth_am(fs, seconds, hz, depth, level, on=(0, 1e9)):
+    """A made-up AM voice channel at the station's place, on the air between on[0] and on[1] seconds, in noise."""
+    n = int(fs * seconds)
+    t = np.arange(n) / fs
+    rng = np.random.default_rng(3)
+    x = level * (1 + depth * np.sin(2 * np.pi * hz * t)) * np.exp(2j * np.pi * (OFFSET + 300) * t)   # 300 Hz off, as real ones are
+    x = x * ((t >= on[0]) & (t < on[1])) + 0.05 * (rng.standard_normal(n) + 1j * rng.standard_normal(n))
+    out = np.empty(2 * n, np.uint8)
+    out[0::2] = np.clip(np.round(127.5 + 127.5 * x.real), 0, 255)
+    out[1::2] = np.clip(np.round(127.5 + 127.5 * x.imag), 0, 255)
+    return out.tobytes()
+
+
+def selftest_am(fs):
+    def run(raw, squelch=True):
+        ch = Chain(fs)
+        ch.set_mode("am")
+        ch.squelch = squelch
+        step = 2 * ch.n
+        t = time.perf_counter()
+        out = [ch.block(raw[k:k + step]) for k in range(0, len(raw) - step + 1, step)]
+        return np.concatenate([o[0] for o in out]), ch, time.perf_counter() - t
+    rms = lambda x: float(np.sqrt(np.mean(np.asarray(x, np.float64) ** 2)))
+    loud, ch, took = run(synth_am(fs, 2, 1000, 0.8, 0.3))
+    weak, _, _ = run(synth_am(fs, 2, 1000, 0.8, 0.01))
+    tail = slice(48000, None)
+    assert len(loud) % 3072 == 0 and ch.open
+    assert abs(peak_hz(loud[tail]) - 1000) < 15 and abs(peak_hz(weak[tail]) - 1000) < 15, "AM tone wrong"
+    assert abs(20 * np.log10(rms(loud[tail]) / rms(weak[tail]))) < 3, "a weak voice should be about as loud as a strong one"
+    assert tone_level(loud[tail], 1000) - tone_level(loud[tail], 2000) > 30, "AM distorts"
+    call, ch, _ = run(synth_am(fs, 3, 1000, 0.8, 0.05, on=(1, 2)))
+    assert rms(call[:40000]) == 0 and rms(call[-24000:]) == 0, "the squelch should be silent between calls"
+    assert rms(call[58000:90000]) > 5000 and not ch.open, "the call should be heard, then the squelch close"
+    assert rms(run(synth_am(fs, 1, 1000, 0.8, 0), False)[0]) > 500, "squelch off: the hiss is heard"
+    return 2 / took
+
+
 def run_chain(fs, raw, notches):
     ch = Chain(fs, notches)
     step = 2 * ch.n
@@ -505,10 +600,11 @@ def selftest():
         expect = 256 + int(round(OFFSET / fs * 512))
         peak = int(np.argmax(rows[-1].astype(int)))
         assert abs(peak - expect) <= 20, "the station shows at bin %d, not near %d (fs %d)" % (peak, expect, fs)
+        am_x = selftest_am(fs)
         n48 = len(plain)
         assert n48 == len(rows) * 3072, "audio %d samples for %d blocks (fs %d)" % (n48, len(rows), fs)
-        print("fs %d: tone %.1f Hz, notch -%.1f dB, programme %+.2f dB, station bin %d, %.2fx real time" % (
-            fs, hz, cut, -keep, peak, (len(raw) / 2 / fs) / took))
+        print("fs %d: tone %.1f Hz, notch -%.1f dB, programme %+.2f dB, station bin %d, %.2fx real time, AM %.2fx" % (
+            fs, hz, cut, -keep, peak, (len(raw) / 2 / fs) / took, am_x))
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "t.wav")
         write_wav(p, np.zeros(480, np.int16))

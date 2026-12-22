@@ -4,6 +4,7 @@
 Two made-up FM stations (90.1 and 97.7 MHz), each a 1 kHz programme with a weaker steady 4 kHz whine. It follows
 the commands sdrd sends: 0x01 tunes (a station shows only within 400 kHz of where it sits), 0x04 sets the gain
 (the signal and the tuner's noise grow with it; past about 26 dB the samples clip, as a real overload does).
+Two made-up AM voices (2.116): 118.3 MHz always on (600 Hz), 119.1 MHz on 2 s in every 4 (900 Hz).
 While the file named by FAKE_RTL_FAIL_FILE exists, it fails as a receiver held outside the lock does.
 """
 import os
@@ -21,6 +22,7 @@ if os.path.exists(os.environ.get("FAKE_RTL_FAIL_FILE") or "/nonexistent"):
 fs, port = int(a["-s"]), int(a["-p"])
 center, gain = int(a["-f"]), float(a.get("-g", "20"))
 STATIONS = (90100000, 97700000)
+AM = ((118300000, 600, False), (119100000, 900, True))   # Hz, tone, comes and goes
 t = np.arange(fs) / fs                                   # one second, a whole number of every cycle
 prog = 0.5 * np.sin(2 * np.pi * 1000 * t) + 0.1 * np.sin(2 * np.pi * 4000 * t)
 fm = 2 * np.pi * 75e3 * np.cumsum(prog) / fs
@@ -29,15 +31,18 @@ noise = ((rng.standard_normal(fs) + 1j * rng.standard_normal(fs)) / np.sqrt(2)).
 cache = {}
 
 
-def station_at(c):
-    if c not in cache:
+def station_at(c, quiet=False):
+    if (c, quiet) not in cache:
         x = np.zeros(fs, np.complex64)
+        for s, hz, part in AM:
+            if abs(s - c) < 400000 and not (part and quiet):
+                x += (0.1 * (1 + 0.8 * np.sin(2 * np.pi * hz * t)) * np.exp(2j * np.pi * (s - c) * t)).astype(np.complex64)
         for s in STATIONS:
             off = s - c
             if abs(off) < 400000:
                 x += np.exp(1j * (2 * np.pi * off * t + fm)).astype(np.complex64)
-        cache[c] = x
-    return cache[c]
+        cache[(c, quiet)] = x
+    return cache[(c, quiet)]
 
 
 srv = socket.socket()
@@ -71,7 +76,7 @@ while True:
         continue
     k = 10 ** ((gain - 20) / 20)
     idx = (np.arange(chunk) + pos) % fs
-    x = 0.5 * k * station_at(center)[idx] + (0.02 * k + 0.01) * noise[(idx * 7) % fs]
+    x = 0.5 * k * station_at(center, sent / fs % 4 >= 2)[idx] + (0.02 * k + 0.01) * noise[(idx * 7) % fs]
     out = np.empty(2 * chunk, np.uint8)
     out[0::2] = np.clip(np.round(127.5 + 127.5 * x.real), 0, 255)
     out[1::2] = np.clip(np.round(127.5 + 127.5 * x.imag), 0, 255)

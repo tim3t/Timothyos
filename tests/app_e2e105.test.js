@@ -73,7 +73,8 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   assert.ok((await ban()).includes('SIMULATED'));
   assert.strictEqual(await txt('#eyebrow'), 'LIVE TUNER · SIMULATED');
   assert.strictEqual(await txt('#lpF'), '90.100');
-  await until(async () => (await p.$$('.lp-rec')).length === 3, 5000, 'the simulated archive');
+  await until(async () => (await p.$$('.lp-rec')).length === 4, 5000, 'the simulated archive');
+  assert.ok((await txt('.lp-rec >> nth=3')).startsWith('122.8 AM'), 'an old AM recording reads AM: ' + await txt('.lp-rec >> nth=3'));
   assert.ok((await txt('#lpRecs')).includes('from fmrec in the terminal'), await txt('#lpRecs'));
   await until(async () => !!(await p.$('#lpSpecBox img')), 5000, 'the first spectrogram');
   await clean('idle');
@@ -87,7 +88,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   const lpCfg = () => p.evaluate(() => JSON.parse(localStorage.getItem('tos.lp.v1')));
   const stars = () => p.$$eval('[data-lpstar]', e => e.map(x => x.textContent));
   assert.deepStrictEqual(await stars(), [], 'nothing starred by stepping');
-  assert.ok((await txt('.lp-stars')).includes('STAR keeps the station you are on here.'));
+  assert.ok((await txt('.lp-stars')).includes('Keeps the station you are on here, a tap away.'));
   // STAR: kept lowest first, tunes with a tap, STARRED lets it go
   await p.click('[data-lp="star"]');
   await until(async () => (await txt('[data-lp="star"]')) === '★ STARRED', 3000, 'starred');
@@ -95,7 +96,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   await until(async () => (await txt('[data-lp="star"]')) === '☆ STAR', 3000, 'another station is not starred');
   await p.click('[data-lp="star"]');
   await until(async () => (await stars()).join() === '97.7,97.8', 3000, 'both, lowest first');
-  assert.deepStrictEqual(await lpCfg(), { dur: 60, stars: [97700000, 97800000] }, 'stars kept; the old recent list gone');
+  assert.deepStrictEqual(await lpCfg(), { dur: 60, stars: [{ f: 97700000, m: 'wfm' }, { f: 97800000, m: 'wfm' }], fm: 97700000 }, 'stars kept; the old recent list gone');
   await p.click('[data-lpstar="97800000"]');
   await until(async () => (await txt('#lpF')) === '97.800', 3000, 'a star tunes');
   assert.strictEqual(await p.getAttribute('[data-lpstar="97800000"]', 'aria-current'), 'true');
@@ -131,7 +132,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   await until(async () => /^RECORDING 0:0\d OF 1:00/.test(await ban()), 4000, 'recording');
   assert.ok(await p.isDisabled('[data-lpstep="10000"]'), 'no tuning while recording');
   await p.click('[data-lp="rec"]');
-  await until(async () => (await p.$$('.lp-rec')).length === 4, 6000, 'the new recording listed');
+  await until(async () => (await p.$$('.lp-rec')).length === 5, 6000, 'the new recording listed');
   assert.ok((await txt('.lp-rec >> nth=0')).includes('97.7 WFM') && (await txt('.lp-rec >> nth=0')).includes('from Bridge · on the Pi, copying to the NAS'), await txt('.lp-rec >> nth=0'));
   // PLAY: the progress bar in its row (the simulated sound is 3 seconds); PAUSE keeps the place
   const row = '.lp-rec >> nth=1', at = () => p.$eval('.lp-prog input', i => +i.value), paused = async () => (await txt(row + ' >> [data-lpplay]')) === 'PLAY';
@@ -183,6 +184,49 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   assert.ok(await p.isHidden('#lpMini'), 'HOLODECK ends it');
   await open();
   await p.click('.lp-rec >> nth=1 >> [data-lpplay]'); await p.waitForSelector('#lpRecs .lp-prog');
+  await p.click('.lp-rec >> nth=1 >> [data-lpplay]');   // paused: LISTEN ends it
+  // AM (2.116, D105): AIRBAND picks it, the squelch waits between calls, its own gain, no gain search, its own steps
+  assert.strictEqual(await txt('.lp-line button[aria-pressed="true"]'), 'WFM');
+  await p.click('[data-lpband="air"]');
+  await until(async () => (await txt('#lpF')) === '122.800', 3000, 'AIRBAND tunes');
+  assert.strictEqual(await txt('.lp-line button[data-lpmode][aria-pressed="true"]'), 'AM');
+  assert.strictEqual(await txt('#lpGv'), '28.0 DB', 'the airband gain');
+  assert.ok(await p.isDisabled('[data-lp="find"]'), 'no gain search on signals that come and go');
+  assert.ok(await p.isDisabled('[data-lpmode="nfm"]') && await p.isDisabled('[data-lpmode="usb"]'), 'the others wait');
+  await p.click('[data-lpstep="25000"]');
+  await until(async () => (await txt('#lpF')) === '122.825', 3000, 'a 25 kHz step');
+  await p.click('[data-lpstep="-25000"]');
+  await until(async () => (await txt('#lpF')) === '122.800', 3000, 'and back');
+  await p.click('[data-lp="listen"]');
+  await until(async () => (await ban()).includes('Quiet until someone speaks'), 9000, 'waiting for a voice');
+  assert.ok((await txt('#lpMeters')).startsWith('SIGNAL WAITING'), await txt('#lpMeters'));
+  await until(async () => !(await ban()).includes('Quiet until someone speaks'), 9000, 'a voice');
+  await p.screenshot({ path: path.join(__dirname, 'out', 'tuner-sim-air.png') });
+  await p.click('[data-lpsql="off"]');
+  await until(async () => (await p.getAttribute('[data-lpsql="off"]', 'aria-pressed')) === 'true', 3000, 'squelch off');
+  await p.click('[data-lpsql="on"]');
+  await clean('airband');
+  await p.click('[data-lp="rec"]');
+  await until(async () => /^RECORDING/.test(await ban()), 4000, 'recording airband');
+  await p.click('[data-lp="rec"]');
+  await until(async () => (await txt('.lp-rec >> nth=0')).startsWith('122.8 AM'), 6000, 'the AM recording says so');
+  // a star keeps its mode, inside a band or out of one (2.117)
+  await p.click('[data-lp="star"]');
+  await until(async () => (await stars()).join() === '97.7,122.8 AM', 3000, 'an airband star says AM');
+  await p.fill('#lpTune', '243'); await p.press('#lpTune', 'Enter');
+  await until(async () => (await txt('#lpF')) === '243.000', 3000, 'out of the bands, still AM');
+  await p.click('[data-lp="star"]');
+  await until(async () => (await stars()).join() === '97.7,122.8 AM,243 AM', 3000, 'starred there too');
+  const md = () => txt('.lp-line button[data-lpmode][aria-pressed="true"]');
+  await p.click('[data-lpstar="97700000"]');
+  await until(async () => (await txt('#lpF')) === '97.700' && (await md()) === 'WFM', 3000, 'an FM star is WFM');
+  await p.click('[data-lpstar="243000000"]');
+  await until(async () => (await txt('#lpF')) === '243.000' && (await md()) === 'AM', 3000, 'and that one AM again');
+  await p.screenshot({ path: path.join(__dirname, 'out', 'tuner-stars.png') });
+  // RELEASE NOW: no 60 s hold
+  await p.click('[data-lp="release"]');
+  await until(async () => (await ban()).startsWith('RECEIVER IDLE'), 3000, 'released at once');
+  assert.strictEqual(await p.$('[data-lp="release"]'), null, 'nothing left to release');
   for (const w of [820, 400]) {
     await p.setViewportSize({ width: w, height: 1000 }); await p.waitForTimeout(250);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'fits at ' + w);
@@ -228,6 +272,27 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   assert.ok(Math.abs((await p.$eval('.lp-prog input', i => +i.max)) - 2.5) < 2.5, 'its length');
   await p.click('.lp-rec [data-lpplay]');
   await clean('real');
+
+  // ---- AM on the real service: typed into the airband, heard, recorded, then released at once for the terminal
+  await p.fill('#lpTune', '118.3'); await p.click('[data-lp="go"]');
+  await until(async () => (await txt('#lpF')) === '118.300' && (await txt('.lp-line button[data-lpmode][aria-pressed="true"]')) === 'AM', 5000, 'the airband typed in is AM');
+  await p.click('[data-lp="listen"]');
+  await until(async () => (await ban()).startsWith('LIVE · THIS IPAD') && /SIGNAL -\d+ DBFS/.test(await txt('#lpMeters')), 10000, 'the AM voice opens the squelch');
+  await p.click('[data-lpstep="1000000"]');
+  await until(async () => (await txt('#lpF')) === '119.300' && (await txt('#lpMeters')).startsWith('SIGNAL WAITING'), 6000, 'silence on an empty channel');
+  await p.click('[data-lpmode="wfm"]');
+  await until(async () => (await txt('#lpGv')) === '8.7 DB', 4000, 'WFM has its own gain back');
+  await p.click('[data-lpmode="am"]');
+  await until(async () => (await txt('#lpGv')) === '28.0 DB', 4000, 'and AM its own');
+  await p.click('[data-lp="release"]');
+  await until(async () => (await ban()).startsWith('RECEIVER IDLE'), 2500, 'released without the hold');
+
+  // ---- an older service lists no modes: AM asks for the update, FM still tunes
+  await p.route('**/sdr/v1/status', async r => { const q = await r.fetch(); const j = await q.json(); delete j.modes; delete j.squelch; j.mode = 'wfm'; await r.fulfill({ response: q, json: j }); });
+  await until(async () => (await txt('.lp-line button[data-lpmode][aria-pressed="true"]')) === 'WFM', 8000, 'the older service');
+  await p.click('[data-lpband="air"]');
+  await until(async () => (await txt('#toast')).includes('needs its update for AM'), 3000, 'it says what to do');
+  await p.unroute('**/sdr/v1/status');
 
   // ---- the terminal takes the receiver: BUSY, and Bridge starts nothing
   await until(async () => (await ban()).startsWith('RECEIVER IDLE'), 12000, 'released after the hold');

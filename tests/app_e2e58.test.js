@@ -65,7 +65,7 @@ const until = require('./lib/explain').until(10000, 150);   // B3: a timeout say
   await p.click('.sx-nav [data-sx="open"]:has-text("EARLIER")');
   assert.ok((await txt(p, '.sx-one')).startsWith('SOLO · SESSION 3 THU 8 OCT 2026'));
   assert.ok(!(await p.$('[data-sx="kdadd"]')), 'no next session ahead: nothing to add');
-  // 2.116: a session saved before this version: its next date still to come goes to Key Dates with one tap, once only
+  // 2.117: a session saved before this version: its next date still to come goes to Key Dates with one tap, once only
   const kdates = () => fetch(B + '&action=dates').then(r => r.json()).then(j => j.dates.filter(d => /counseling/i.test(d.title)).map(d => [d.title, d.start, d.end, d.yearly, d.area, d.type, d.notes]));
   assert.deepStrictEqual(await kdates(), []);
   await p.click('.sx-nav [data-sx="open"]:has-text("LATER")');

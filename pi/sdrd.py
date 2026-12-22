@@ -56,10 +56,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np        # noqa: E402
 import lp_bench as dsp    # noqa: E402  the chain, the inputs, rtl_tcp's commands (P2)
 
-API = "1.0"
+API = "1.1"
 PREFIX = "/sdr/v1/"
 MAX_BODY = 1024
-MODES = ("wfm",)                       # AM, USB, LSB and CW come with HF
+MODES = ("wfm", "am")                  # USB, LSB and CW come with HF, NFM with an antenna for it
+AM_GAIN = 28.0                         # airband is weak beside broadcast FM: its own gain, never the terminal's ~/.fmgain
 RATE = 1024000
 BLOCK_S = dsp.BLOCK_S
 STEM_RE = re.compile(r"^fm_(\d{1,4}(?:\.\d{1,6})?)_(\d{8})_(\d{6})(?:_([a-z0-9]{1,12}))?$")
@@ -150,6 +151,14 @@ def stem_info(stem):
     except ValueError:
         return None
     return float(m.group(1)), t
+
+
+def mode_of(stem, info=None):
+    """A recording's mode. An ending in the name (_am, _nfm) wins: older details files called everything wfm."""
+    end = re.sub(r"\d+$", "", stem.split("_")[4]) if stem.count("_") > 3 else ""
+    if end == "nfmg":                           # his gain trials of 21 Dec
+        end = "nfm"
+    return end if end in ("am", "nfm") else (info or {}).get("mode", "wfm")
 
 
 def lock_holder_pids(lock_path, text=None):
@@ -271,10 +280,12 @@ class Radio:
         self.send_mu = threading.Lock()
         self.chain = None
 
-    def start(self, freq_hz, gain_db, notches):
+    def start(self, freq_hz, gain_db, notches, mode="wfm", squelch=True):
         if not os.path.exists(self.c["RTL_TCP"]):
             raise RuntimeError("rtl_tcp not found at %s (Debian package rtl-sdr)" % self.c["RTL_TCP"])
         self.chain = dsp.Chain(RATE, notches)
+        self.chain.set_mode(mode)
+        self.chain.squelch = squelch
         port = dsp.free_port()
         self.log = tempfile.TemporaryFile(mode="w+")
         self.proc = subprocess.Popen([self.c["RTL_TCP"], "-a", "127.0.0.1", "-p", str(port), "-s", str(RATE),
@@ -308,7 +319,9 @@ class Radio:
         with self.send_mu:
             self.sock.sendall(data)
 
-    def tune(self, freq_hz):
+    def tune(self, freq_hz, mode):
+        if mode != self.chain.mode:
+            self.pending_mode = mode           # applied by the dsp thread between blocks
         self.send(dsp.rtl_cmd(0x01, freq_hz - dsp.OFFSET))
 
     def set_gain(self, db):
@@ -327,6 +340,10 @@ class Radio:
                 if pn is not None:
                     self.pending_notches = None
                     self.chain.set_notches(pn)
+                pm = getattr(self, "pending_mode", None)
+                if pm is not None:
+                    self.pending_mode = None
+                    self.chain.set_mode(pm)
                 pcm, row, info = self.chain.block(bytes(raw))
                 self.on_block(self, pcm, row, info)
         except (OSError, ConnectionError, ValueError) as e:
@@ -501,7 +518,7 @@ class Mover:
         js = os.path.join(self.lp, stem + ".json")
         if not os.path.exists(js):
             mhz, t = stem_info(stem)
-            write_json(js, {"id": stem, "freq_hz": int(round(mhz * 1e6)), "mode": "wfm", "source": "terminal",
+            write_json(js, {"id": stem, "freq_hz": int(round(mhz * 1e6)), "mode": mode_of(stem), "source": "terminal",
                             "started": t.astimezone().isoformat(timespec="seconds"), "seconds": wav_seconds(wav)})
         png = os.path.join(self.lp, stem + ".spec.png")
         if not os.path.exists(png):
@@ -653,8 +670,10 @@ class Station:
         g = s.get("gain_db", read_gain_file(cfg["GAIN_FILE"]))
         self.set = {
             "freq_hz": s.get("freq_hz", 90100000),
-            "mode": "wfm",
+            "mode": s.get("mode") if s.get("mode") in MODES else "wfm",
             "gain_db": dsp.snap_gain(g),
+            "gains": dict({"wfm": dsp.snap_gain(g), "am": AM_GAIN}, **(s.get("gains") or {})),   # each mode keeps its own
+            "squelch": bool(s.get("squelch", True)),
             "filters": bool(s.get("filters", False)),          # off by default: the whine went with rtl_fm (21 Dec)
             "tones": s.get("tones", dsp.parse_notch(dsp.DEFAULT_NOTCH)),
         }
@@ -744,7 +763,7 @@ class Station:
             self.write_holder(what)
             r = Radio(self.c, self.on_block, self.on_fail)
             try:
-                r.start(self.set["freq_hz"], self.set["gain_db"], self.notches())
+                r.start(self.set["freq_hz"], self.set["gain_db"], self.notches(), self.set["mode"], self.set["squelch"])
             except (RuntimeError, OSError) as e:
                 r.stop()
                 self.release_lock()
@@ -837,7 +856,8 @@ class Station:
             f = self.set["freq_hz"]
             return {
                 "api": API, "state": st, "holder": h, "error": self.err,
-                "freq_hz": f, "mode": self.set["mode"], "gain_db": self.set["gain_db"],
+                "freq_hz": f, "mode": self.set["mode"], "modes": list(MODES), "gain_db": self.set["gain_db"],
+                "squelch": {"enabled": self.set["squelch"], "open": bool(self.radio and self.radio.chain and self.radio.chain.open)},
                 "gain_index": dsp.GAINS.index(self.set["gain_db"]), "gains": dsp.GAINS,
                 "filters": self.set["filters"], "tones": self.set["tones"],
                 "listener": {"active": True, "since": self.listener.since} if self.listener else None,
@@ -859,12 +879,12 @@ class Station:
     # --- settings ---
     def save_settings(self):
         try:
-            write_json(self.settings_path, {k: self.set[k] for k in ("freq_hz", "gain_db", "filters", "tones")})
+            write_json(self.settings_path, {k: self.set[k] for k in ("freq_hz", "mode", "gain_db", "gains", "squelch", "filters", "tones")})
         except OSError:
             pass
 
     def tune(self, body):
-        f, mode = body.get("freq_hz"), body.get("mode", "wfm")
+        f, mode = body.get("freq_hz"), body.get("mode", self.set["mode"])
         if not isinstance(f, int) or isinstance(f, bool) or not (dsp.FREQ_MIN * 1e6 <= f <= dsp.FREQ_MAX * 1e6):
             return 400, {"error": "freq_hz_24_to_1766_mhz"}
         if mode not in MODES:
@@ -872,12 +892,18 @@ class Station:
         with self.mu:
             if self.rec:
                 return 409, {"error": "recording"}
+            if mode != self.set["mode"] and self.job:
+                return 409, {"error": "job_running", "job": self.job}
+            regain = mode != self.set["mode"]
             self.set["freq_hz"], self.set["mode"] = f, mode
+            self.set["gain_db"] = self.set["gains"][mode]
             self.last_active = time.time()
             self.meter["snr_db"] = None
             r = self.radio
         if r:
-            r.tune(f)
+            r.tune(f, mode)
+            if regain:
+                r.set_gain(self.set["gain_db"])
         self.save_settings()
         return 200, self.status()
 
@@ -888,7 +914,7 @@ class Station:
         with self.mu:
             if self.job == "gain-find":
                 return 409, {"error": "job_running", "job": self.job}
-            self.set["gain_db"] = dsp.GAINS[i]
+            self.set["gain_db"] = self.set["gains"][self.set["mode"]] = dsp.GAINS[i]
             self.last_active = time.time()
             r = self.radio
         if r:
@@ -908,6 +934,18 @@ class Station:
         self.save_settings()
         return 200, self.status()
 
+    def squelch(self, body):
+        on = body.get("enabled")
+        if not isinstance(on, bool):
+            return 400, {"error": "enabled_true_or_false"}
+        with self.mu:
+            self.set["squelch"] = on
+            r = self.radio
+        if r and r.chain:
+            r.chain.squelch = on
+        self.save_settings()
+        return 200, self.status()
+
     # --- jobs: find the best gain, measure the tones ---
     def start_job(self, name, fn):
         with self.mu:
@@ -915,6 +953,8 @@ class Station:
                 return 409, {"error": "job_running", "job": self.job}
             if name == "gain-find" and self.rec:
                 return 409, {"error": "recording"}
+            if name == "gain-find" and self.set["mode"] != "wfm":
+                return 409, {"error": "needs_steady_station"}      # airband comes and goes: nothing to compare
         e = self.ensure_running(name if not self.radio else self.what or name)
         if e:
             return 409 if e["error"] == "busy" else 503, e
@@ -960,7 +1000,7 @@ class Station:
             self.job_progress = (k + 1) / len(FIND_STEPS)
         best = choose_gain(rows)
         with self.mu:
-            self.set["gain_db"] = best
+            self.set["gain_db"] = self.set["gains"]["wfm"] = best
             r = self.radio
         if r:
             r.set_gain(best)
@@ -1017,10 +1057,11 @@ class Station:
                 return 409, {"error": "already_recording", "id": self.rec.stem}
             f = self.set["freq_hz"]
             stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-            stem = "fm_%g_%s" % (f / 1e6, stamp)
+            am = "_am" if self.set["mode"] == "am" else ""
+            stem = "fm_%.10g_%s%s" % (f / 1e6, stamp, am)
             k = 2
             while os.path.exists(os.path.join(self.c["CAPTURES"], stem + ".wav")):
-                stem = "fm_%g_%s_%d" % (f / 1e6, stamp, k)
+                stem = "fm_%.10g_%s%s%d" % (f / 1e6, stamp, am or "_", k)
                 k += 1
             info = {"id": stem, "freq_hz": f, "mode": self.set["mode"], "gain_db": self.set["gain_db"],
                     "filters": self.set["filters"], "tones": self.notches(), "source": "bridge",
@@ -1094,7 +1135,7 @@ class Station:
             info = read_json(os.path.join(self.lp, s + ".json")) or {}
             out[s] = {"id": s, "freq_hz": info.get("freq_hz", int(round(mhz * 1e6))),
                       "started": info.get("started", t.astimezone().isoformat(timespec="seconds")),
-                      "seconds": wav_seconds(p), "bytes": os.path.getsize(p),
+                      "seconds": wav_seconds(p), "bytes": os.path.getsize(p), "mode": mode_of(s, info),
                       "source": info.get("source", "terminal"), "where": "both" if s in idx else "pi",
                       "spectrogram": os.path.exists(os.path.join(self.lp, s + ".spec.png"))}
         with self.mover.mu:
@@ -1107,7 +1148,7 @@ class Station:
             i = n["info"]
             out[s] = {"id": s, "freq_hz": i.get("freq_hz", int(round(mhz * 1e6))),
                       "started": i.get("started", t.astimezone().isoformat(timespec="seconds")),
-                      "seconds": i.get("seconds"), "bytes": n["bytes"], "source": i.get("source", "terminal"),
+                      "seconds": i.get("seconds"), "bytes": n["bytes"], "mode": mode_of(s, i), "source": i.get("source", "terminal"),
                       "where": "nas", "spectrogram": bool(n["spec"])}
         rows = sorted(out.values(), key=lambda r: r["id"].split("_", 2)[2], reverse=True)[:300]
         return {"recordings": rows, "nas": self.mover.nas_state}
@@ -1393,7 +1434,7 @@ def handler_for(st):
                     self.wfile.write(chunk)
                     left -= len(chunk)
 
-        POSTS = ("session", "tune", "gain", "gain/find", "filters", "tones/measure", "listen/stop", "release",
+        POSTS = ("session", "tune", "gain", "gain/find", "filters", "squelch", "tones/measure", "listen/stop", "release",
                  "record/start", "record/stop")
 
         def do_POST(self):
@@ -1438,6 +1479,7 @@ def handler_for(st):
                 "tune": lambda: st.tune(body),
                 "gain": lambda: st.gain(body),
                 "filters": lambda: st.filters(body),
+                "squelch": lambda: st.squelch(body),
                 "gain/find": lambda: st.start_job("gain-find", st.gain_find),
                 "tones/measure": lambda: st.start_job("tones", st.tones_measure),
                 "listen/stop": st.listen_stop,
@@ -1503,6 +1545,10 @@ def selftest():
                 "latest", "fm_90.1_20261221_100348_UP", "fm_x_20261221_100348"):
         assert stem_info(bad) is None, bad
     assert not REC_RE.match(PREFIX + "recordings/../etc/audio")
+    a = "fm_118.325_20261222_100348"
+    assert stem_info(a + "_am")[0] == 118.325 and stem_info(a + "_am2")[0] == 118.325
+    assert [mode_of(a), mode_of(a + "_2", {"mode": "am"}), mode_of(a + "_am", {"mode": "wfm"}), mode_of(a + "_am2"),
+            mode_of(a + "_nfmg40", {"mode": "wfm"}), mode_of(a + "_nfm")] == ["wfm", "am", "am", "am", "nfm", "nfm"]
     assert REC_RE.match(PREFIX + "recordings/fm_90.1_20261221_100348/spectrogram.png")
     locks = ("1: FLOCK  ADVISORY  WRITE 4242 b3:02:555 0 EOF\n"
              "1: -> FLOCK  ADVISORY  WRITE 4343 b3:02:555 0 EOF\n"

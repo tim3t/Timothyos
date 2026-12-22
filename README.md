@@ -902,17 +902,20 @@ Farm weather with memory, in the SCIENCE group. The Bridge's weather is today on
 
 ### LISTENING POST
 
-The station for your own receiver: the Raspberry Pi 5 on the roof with its RTL-SDR (FM broadcast today; shortwave modes come with the HF loop). Bridge tunes it, listens live, records and plays back, through the **LIVE TUNER**. Open it from **ALL STATIONS → LISTENING POST** (SCIENCE) or **COMPUTER** ("radio", "fm", "tuner"). The header reads LIVE TUNER with ONLINE, OFFLINE, NOT LINKED or SIMULATED. Setup: **Link the Listening Post station**, then **Set up the Live Tuner**, below.
+The station for your own receiver: the Raspberry Pi 5 on the roof with its RTL-SDR (FM broadcast and the AM airband; shortwave comes with the HF loop). Bridge tunes it, listens live, records and plays back, through the **LIVE TUNER**. Open it from **ALL STATIONS → LISTENING POST** (SCIENCE) or **COMPUTER** ("radio", "fm", "tuner"). The header reads LIVE TUNER with ONLINE, OFFLINE, NOT LINKED or SIMULATED. Setup: **Link the Listening Post station**, then **Set up the Live Tuner**, below.
 
 - **The band at the top** says what the receiver is doing: **RECEIVER IDLE** (grey), **LIVE · THIS IPAD** or **LIVE · ANOTHER DEVICE** (green), **RECORDING 1:12 OF 5:00** (red), or **BUSY · HELD BY FMSCAN IN THE TERMINAL** (yellow). The receiver is shared with your terminal commands through one lock on the Pi: first come, first served, and nothing in Bridge can take it from a job that is running. Bridge asks again every 5 seconds.
-- **Tuning:** the big figures are the frequency. **−100K −10K +10K +100K** step it; **TUNE** takes a number in MHz (Enter or **GO**); **STAR** beside the figures keeps the station you are on: it joins **STARRED**, lowest first (24 at most), where a tap tunes to it. To let one go, tune to it and tap **★ STARRED**. Stars go to your other iPad through PROFILE SYNC. MODE is WFM for now; the others show greyed out.
+- **Tuning:** the big figures are the frequency. **−100K −10K +10K +100K** step it; **TUNE** takes a number in MHz (Enter or **GO**); **STAR** keeps the station you are on, with its mode: it joins the row beside the button, lowest first (24 at most), where a tap tunes to it. To let one go, tune to it and tap **★ STARRED**. Stars go to your other iPad through PROFILE SYNC.
+- **Bands and modes:** **FM** (88 to 108 MHz, wide FM) and **AIRBAND** (118 to 137 MHz, AM: aircraft, towers, airport weather) each go back to the last frequency you used there. Typing a frequency in either band picks its mode; the **MODE** buttons override it. In AM the steps are **−1 MHZ −25K +25K +1 MHZ** (US airband channels sit 25 kHz apart). NFM, USB, LSB and CW show greyed out until there is an antenna for them.
+- **SQUELCH** (AM only) is **ON** to start: silence until someone speaks, and SIGNAL reads WAITING. **OFF** lets the hiss through, which helps with a voice too weak to open it. Most airband channels are quiet most of the time; an airport's weather broadcast (ATIS, AWOS or ASOS) never stops, so it is the one to test with.
 - **The viewscreen:** the spectrum (1.024 MHz across, the tuned station marked in amber) above a waterfall, newest at the top. It runs while you listen.
 - **Meters:** SIGNAL, SNR, CLIP (anything above 0 means the gain is too high), DELAY (how far behind live the sound is, about 0.3 s) and NAS (whether the archive is reachable, and how many recordings wait on the Pi).
 - **LISTEN** starts the receiver and the sound here; **STOP LISTENING** ends it. One listener at a time: LISTEN on the other iPad moves the sound there, and this one says so. Sound plays while Bridge is open on screen (the iPad stops web sound in the background or when it locks); recordings carry on, on the Pi. Elsewhere in Bridge a small bar at the bottom right brings you back or stops it. AUDIO, HOLODECK, RESSIKAN and the OBSERVATION LOUNGE stop it when their own sound starts.
-- **GAIN:** the slider moves through the tuner's 29 real steps. **FIND BEST GAIN** tries 15 of them (about 25 seconds), picks the lowest clean step with a clean step above it (headroom), sets it and saves it to `~/.fmgain`, so `fmrec` uses it too. There is no AUTO: it overloads.
+- **RELEASE NOW** (under LISTEN) stops the receiver at once, so a terminal command can start. Otherwise the Pi keeps it for 60 seconds after you stop listening.
+- **GAIN:** the slider moves through the tuner's 29 real steps. **FIND BEST GAIN** tries 15 of them (about 25 seconds), picks the lowest clean step with a clean step above it (headroom), sets it and saves it to `~/.fmgain`, so `fmrec` uses it too. There is no AUTO: it overloads. Airband keeps a gain of its own (28.0 dB to start), apart from FM's and `fmrec`'s; set it by ear, because aircraft come and go and leave nothing steady to measure.
 - **TONE FILTERS:** **FILTERED** or **RAW** (the default). **MEASURE TONES** listens for 3 seconds and keeps any steady whine it finds as the list to filter.
 - **RECORD** 1, 5, 15 or 30 minutes of what you hear (filtered or RAW, as set), or **STOP RECORDING** early. Recordings go to `~/captures` on the Pi as `fmrec`'s do, then to the NAS archive.
-- **RECORDINGS · NAS ARCHIVE:** every recording, from Bridge and from `fmrec` in the terminal, newest first, with where it is (on the Pi, copying to the NAS, or on the NAS). Tap one for its **SPECTROGRAM** (steady lines across are tones), and tap the spectrogram to see it large, with **PLAY** beneath. **PLAY** shows a progress bar in the recording's row: drag it to move. **PAUSE** keeps the place. Elsewhere in Bridge the small bar at the bottom right shows how far it has played, with PAUSE and **STOP**; AUDIO, HOLODECK, RESSIKAN and the OBSERVATION LOUNGE end it when their own sound starts.
+- **RECORDINGS · NAS ARCHIVE:** every recording, from Bridge and from `fmrec` in the terminal, newest first, with its mode and where it is (on the Pi, copying to the NAS, or on the NAS). Bridge's AM recordings end in `_am`. Tap one for its **SPECTROGRAM** (steady lines across are tones), and tap the spectrogram to see it large, with **PLAY** beneath. **PLAY** shows a progress bar in the recording's row: drag it to move. **PAUSE** keeps the place. Elsewhere in Bridge the small bar at the bottom right shows how far it has played, with PAUSE and **STOP**; AUDIO, HOLODECK, RESSIKAN and the OBSERVATION LOUNGE end it when their own sound starts.
 - **SYSTEMS → LISTENING POST STATION → SIMULATE THE STATION** runs the tuner and the station panel on invented readings, without the Pi.
 
 - **STATION** (2.111): under the tuner, the Raspberry Pi itself: online or offline, **VITAL SIGNS** (uptime, CPU temperature, memory, disk, address), **POWER** in plain English, **BAND CONDITIONS** (hamqsl.com, as read by the station), **HAIL · ISS** (range and elevation from the station; your coordinates stay on the Pi), the **STATION LOG** (the last 10 entries of the same log your `log` command keeps on the Pi, and **LOG IT** to add one: one line of plain text, up to 280 characters) and the **STATUS LIGHT** (**BEACON** blinks it for 15 seconds; **LIGHTS** ON or NIGHT · DARK). It reads the station every 30 seconds while you're on the screen and waits 3 seconds at most; when the station doesn't answer it says **STATION OFFLINE**. Until it's linked it is one line, **STATION NOT LINKED**. **SYSTEMS → LISTENING POST STATION → SIMULATE THE STATION** shows it with invented readings. Setup: **Link the Listening Post station**, below.
@@ -1014,7 +1017,7 @@ The tuner is a second small service on the Pi (`pi/sdrd.py`, as your own user, o
    **See:** two version numbers.
 2. **The receiver lock** (a folder made at every boot, and the two lock commands):
    ```
-   R=https://raw.githubusercontent.com/tim3t/Timothyos/1a32e49d33ec0007ba255b06fb3cd06818aaf229/pi
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/99571c50bb88a1e8ed72c1ebe8672612aaa537bb/pi
    curl -fsSL $R/listening-post-tmpfiles.conf | sed "s/STATION_USER/$USER/g" | sudo tee /etc/tmpfiles.d/listening-post.conf >/dev/null
    sudo systemd-tmpfiles --create /etc/tmpfiles.d/listening-post.conf
    for f in sdr-hold sdr-who; do curl -fsSL $R/$f -o /tmp/$f && sudo install -m 0755 -o root -g root /tmp/$f /usr/local/bin/$f && rm /tmp/$f; done
@@ -1051,8 +1054,29 @@ The tuner is a second small service on the Pi (`pi/sdrd.py`, as your own user, o
 7. **In Bridge:** **ALL STATIONS → LISTENING POST**. **See:** **RECEIVER IDLE** and LIVE TUNER · ONLINE. Tap **LISTEN**, then **FIND BEST GAIN** once.
 
 **Later:**
-- **A new version:** run step 5's first two lines with the address Claude gives, then `sudo systemctl restart listening-post-sdr`.
+- **A new version:** **Update the Live Tuner**, below.
 - **What it's doing:** `journalctl -u listening-post-sdr -n 20 --no-pager`; who holds the receiver: `sdr-who`.
+
+### Update the Live Tuner
+
+For a tuner already set up, when a Bridge update says the Pi needs one too (2.116: AM). Your settings and recordings stay.
+
+1. **Fetch the new files** (the old ones are kept beside them as `.before`):
+   ```
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/99571c50bb88a1e8ed72c1ebe8672612aaa537bb/pi
+   for f in sdrd.py lp_bench.py; do curl -fsSL $R/$f -o /tmp/$f && sudo cp /opt/listening-post/$f /opt/listening-post/$f.before && sudo install -m 0644 -o root -g root /tmp/$f /opt/listening-post/$f && rm /tmp/$f; done
+   python3 /opt/listening-post/lp_bench.py --selftest && python3 /opt/listening-post/sdrd.py --selftest
+   ```
+   **See:** two lines starting `fs`, each ending in an AM speed above `1x`, then `lp_bench selftest: OK` and `sdrd selftest: ok`.
+2. **Restart the service** (not while recording):
+   ```
+   sudo systemctl restart listening-post-sdr; sleep 2
+   systemctl is-active listening-post-sdr
+   journalctl -u listening-post-sdr -n 1 --no-pager
+   ```
+   **See:** `active`, then a line ending `listening-post sdr API 1.1 on 127.0.0.1:8766`.
+
+**To go back:** `for f in sdrd.py lp_bench.py; do sudo cp /opt/listening-post/$f.before /opt/listening-post/$f; done; sudo systemctl restart listening-post-sdr`
 
 ### SICKBAY
 

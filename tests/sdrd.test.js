@@ -85,7 +85,7 @@ async function startSdrd() {
   // Inputs are checked; nothing outside the list of routes.
   for (const [p, b, code, err] of [
     ['tune', { freq_hz: 5000000 }, 400, 'freq_hz_24_to_1766_mhz'], ['tune', { freq_hz: '90100000' }, 400, 'freq_hz_24_to_1766_mhz'],
-    ['tune', { freq_hz: 1800000000 }, 400, 'freq_hz_24_to_1766_mhz'], ['tune', { freq_hz: 90100000, mode: 'am' }, 400, 'mode_not_available'],
+    ['tune', { freq_hz: 1800000000 }, 400, 'freq_hz_24_to_1766_mhz'], ['tune', { freq_hz: 90100000, mode: 'usb' }, 400, 'mode_not_available'], ['squelch', { enabled: 1 }, 400, 'enabled_true_or_false'],
     ['gain', { index: 29 }, 400, 'index_0_to_28'], ['gain', { index: 2.5 }, 400, 'index_0_to_28'], ['gain', { index: true }, 400, 'index_0_to_28'],
     ['filters', { enabled: 'yes' }, 400, 'enabled_true_or_false'], ['record/start', { seconds: 5 }, 400, 'seconds_10_to_3600'],
     ['record/start', { seconds: 3601 }, 400, 'seconds_10_to_3600'], ['session', { purpose: 'shell' }, 400, 'purpose_live_or_audio'],
@@ -246,6 +246,44 @@ async function startSdrd() {
   r = await api('GET', 'recordings/' + rid + '/spectrogram.png');
   assert.strictEqual(r.status, 200); assert.strictEqual(r.headers.get('content-type'), 'image/png');
   assert.strictEqual((await api('GET', 'recordings/' + rid + '/spectrogram.png', undefined, { token: null })).status, 401);
+
+  assert.strictEqual(list.recordings.find(q => q.id === rid).mode, 'wfm');
+
+  // AM (2.116): airband with its own gain, a squelch, no gain search, a recording that names its mode; then released.
+  const c0 = open((await api('POST', 'session', { purpose: 'live' })).json.ticket);
+  await until(async () => c0.blocks.length > 3, 8000, 'listening again');
+  const wfmGain = (await status()).gain_db;
+  r = await api('POST', 'tune', { freq_hz: 118300000, mode: 'am' });
+  assert.deepStrictEqual([r.status, r.json.mode, r.json.gain_db, r.json.squelch.enabled], [200, 'am', 28, true]);
+  assert.deepStrictEqual(r.json.modes, ['wfm', 'am']);
+  await api('POST', 'gain', { index: 10 });
+  const heard = async () => { const n = c0.blocks.length; await until(async () => c0.blocks.length > n + 2, 5000, 'new blocks'); return new Int16Array(c0.blocks[c0.blocks.length - 1].buffer, 514, 3072); };
+  await until(async () => { const q = await heard(); return goertzel(q, 600, 48000) > 100 * goertzel(q, 1500, 48000) && goertzel(q, 600, 48000) > 1e10; }, 8000, 'the AM voice');
+  assert.strictEqual((await status()).squelch.open, true);
+  r = await api('POST', 'gain/find');
+  assert.deepStrictEqual([r.status, r.json.error], [409, 'needs_steady_station']);
+  assert.strictEqual(fs.readFileSync(path.join(tmp, 'fmgain'), 'utf8'), g.best_db + '\n', 'the terminal\'s gain is the FM one');
+  await api('POST', 'tune', { freq_hz: 119100000 });                       // no mode named: stays AM
+  assert.strictEqual((await status()).mode, 'am');
+  const silent = q => q.every(v => v === 0);
+  await until(async () => !silent(await heard()), 8000, 'the call that comes and goes');
+  await until(async () => silent(await heard()), 8000, 'silence between calls');
+  await api('POST', 'squelch', { enabled: false });
+  await api('POST', 'tune', { freq_hz: 120500000 });
+  await until(async () => !silent(await heard()), 5000, 'hiss on an empty channel with the squelch off');
+  await api('POST', 'squelch', { enabled: true });
+  await until(async () => silent(await heard()), 5000, 'and none with it on');
+  await api('POST', 'tune', { freq_hz: 118300000 });
+  r = await api('POST', 'record/start', { seconds: 10 });
+  assert.match(r.json.recording.id, /^fm_118\.3_\d{8}_\d{6}_am$/);
+  await sleep(700);
+  r = await api('POST', 'record/stop');
+  const aid = r.json.last_recording.id;
+  assert.strictEqual((await api('GET', 'recordings')).json.recordings.find(q => q.id === aid).mode, 'am');
+  r = await api('POST', 'tune', { freq_hz: 90100000, mode: 'wfm' });
+  assert.strictEqual(r.json.gain_db, wfmGain, 'FM keeps its own gain');
+  await until(async () => { const q = await heard(); return goertzel(q, 1000, 48000) > 100 * goertzel(q, 2500, 48000); }, 6000, 'FM heard again');
+  c0.ws.close();
 
   // Nobody listening, nothing recording: the receiver is released and the lock is free for the terminal.
   s = await until(async () => { const x = await status(); return x.state === 'idle' && x; }, 8000, 'the idle release');

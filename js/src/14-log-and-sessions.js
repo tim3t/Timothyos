@@ -863,7 +863,7 @@
         leaving: s.leaving, felt: s.felt || "", nextTime: s.nextTime || "", next: s.next || "", step: 0,
         prep: (s.prep || []).map(function (x) { return { id: x.id || "", title: x.title || "", text: x.text, k: pkey() }; }), notNow: [] };
     }
-    /* 2.116 (D105): the next session's date becomes a Key Date, once only, under a plain title and nothing from the notes.
+    /* 2.117 (D106): the next session's date becomes a Key Date, once only, under a plain title and nothing from the notes.
        It goes through CAPTURE's queue, so it waits out a lost connection and never doubles. Bridge can't change or remove
        a Key Date, so a date that moved leaves the old one in Notion, and the form says so. */
     function kdName(type) { return type === "couples" ? "Couples counseling" : "Solo counseling"; }

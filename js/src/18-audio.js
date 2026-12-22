@@ -470,7 +470,7 @@
     var c = nasConf();
     if (!c) { toast("Set up the NAS RELAY in Systems first"); return; }
     var a = audioEl();
-    lp.stop();   /* 2.101: the radio gives way, and since 2.116 its recordings, paused ones too (one small bar) */
+    lp.stop();   /* 2.101: the radio gives way, and since 2.117 its recordings, paused ones too (one small bar) */
     if (pl.path && pl.path !== path) markPlay(false);
     if (pl.path === path) { if (a.paused) a.play().catch(function () {}); return; }
     var r = playOf(path);
