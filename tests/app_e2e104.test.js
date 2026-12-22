@@ -51,7 +51,8 @@ const K = 'k'.repeat(64), U = 'http://127.0.0.1:9/macros/s/test/exec';   // noth
   await until(async () => { const z = await shaft(); return z.doors === 'shut' && z.deck === '1'; }, 4000, 'doors shut again, back at DECK 1');
 
   // ---- the easter egg: a tap dings it; a drag scrolls the list
-  const car = await p.locator('#liftCar').boundingBox();
+  let car, y0 = -1;   // measured once the car has stopped: it glides for 0.12 s, and a spot taken mid-glide is empty by the drag (CI, 21 Dec)
+  await until(async () => { car = await p.locator('#liftCar').boundingBox(); const same = car.y === y0; y0 = car.y; return same; }, 4000, 'the car at rest');
   await p.mouse.click(car.x + car.width / 2, car.y + car.height / 2);
   await until(async () => (await shaft()).ding === '1', 2000, 'the ding');
   await until(async () => (await shaft()).ding === '' && (await shaft()).doors === 'shut', 6000, 'and back to shut');

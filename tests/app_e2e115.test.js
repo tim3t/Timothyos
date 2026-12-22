@@ -36,6 +36,7 @@ assert.strictEqual((glsl.match(/o=mix\(ok\(texelFetch\(uPrev[^;]*ok\(r\),uK\);/g
   await p.reload();
   const jump = async s => { await p.clock.setSystemTime(await p.evaluate(() => Date.now()) + s * 1000); };
   const sight = () => p.$eval('#obWin', e => e.dataset.sight || '');
+  const COMES = 150000;   // a planet takes 214 frames to make ready: seconds on an iPad, 39 s in software on one core, more on a busy CI runner
   // the light on the glass, thinned to 48 by 30, read in the frame it is drawn
   const light = () => p.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 48; c.height = 30; g.drawImage(document.querySelector('#obSky'), 0, 0, 48, 30); res(Array.from(g.getImageData(0, 0, 48, 30).data).filter((x, i) => i % 4 < 3)); })))).then(a => ({ a, sum: a.reduce((x, y) => x + y, 0) }));
   const litGlass = what => until(async () => { for (let i = 0; i < 6; i++) if ((await light()).sum > 2000) return true; return false; }, 30000, what);
@@ -53,7 +54,7 @@ assert.strictEqual((glsl.match(/o=mix\(ok\(texelFetch\(uPrev[^;]*ok\(r\),uK\);/g
   await jump(35); await p.waitForTimeout(400);
   assert.strictEqual(await sight(), '', 'not before a minute');
   await jump(26);
-  const first = await until(sight, 40000, 'the first wonder');
+  const first = await until(sight, COMES, 'the first wonder');
   assert.ok(['planet', 'giant', 'nebula', 'singularity', 'galaxy'].includes(first), first);
   assert.ok(await p.$eval('#obSeen', e => e.classList.contains('ob-sn') && /^[A-Z0-9 ·]+$/.test(e.textContent)), await p.textContent('#obSeen'));
   await jump(125); await litGlass('it draws near');
@@ -66,7 +67,7 @@ assert.strictEqual((glsl.match(/o=mix\(ok\(texelFetch\(uPrev[^;]*ok\(r\),uK\);/g
   await jump(170); await p.waitForTimeout(500);
   assert.strictEqual(await sight(), '', 'at least 3 minutes of stars between two');
   await jump(131);
-  const second = await until(sight, 40000, 'the next, within 5 minutes');
+  const second = await until(sight, COMES, 'the next, within 5 minutes');
   assert.notStrictEqual(second, first, 'another kind');
 
   // ---- a sit: the close one fades out, its own comes after a minute
@@ -74,7 +75,7 @@ assert.strictEqual((glsl.match(/o=mix\(ok\(texelFetch\(uPrev[^;]*ok\(r\),uK\);/g
   assert.strictEqual(await sight(), second, 'STOP OBSERVING leaves it to pass');
   await pressed('[data-obact="begin"]'); await p.waitForTimeout(300); await jump(7);
   await until(async () => (await sight()) === '', 8000, 'too close for a sit: let go');
-  await jump(61); assert.ok(await until(sight, 40000, 'one for the sit'));
+  await jump(61); assert.ok(await until(sight, COMES, 'one for the sit'));
   assert.deepStrictEqual(await reachIns(p, 'lounge'), [], 'no rule from elsewhere reaches into the OBSERVATION LOUNGE (B2)');
 
   // ---- leaving gives the wonder up; the stars are there on return
