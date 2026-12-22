@@ -3932,6 +3932,7 @@ body:has(.ob-win.ob-big) { overflow: hidden; }
 .lp-freq b { font: 600 64px/1 var(--display); letter-spacing: .02em; font-variant-numeric: tabular-nums; color: var(--fg); }
 .lp-freq b.lp-lit { color: var(--hero); }
 .lp-freq span { font: 600 15px var(--display); letter-spacing: .14em; color: var(--dim); }
+.lp-freq .lp-bands { margin-left: auto; align-self: center; }
 .lp-steps, .lp-line, .lp-durs, .lp-tones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .lp-key, .lp-mode, .lp-pre, .lp-durs button, .lp-seg button, .lp-out { border: 1px solid var(--line); background: transparent; color: var(--fg); border-radius: 24px; min-height: 48px; padding: 0 14px; font: 600 14px var(--display); letter-spacing: .1em; cursor: pointer; font-variant-numeric: tabular-nums; }
 .lp-key { background: var(--panel-2); border-color: var(--panel-2); }

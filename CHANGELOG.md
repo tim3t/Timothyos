@@ -2,6 +2,17 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.115.0 · 2026-12-22
+- **LISTENING POST hears AM: the airband.** The Pi's tuner service needs its update first (README, **Update the Live Tuner**); until then FM works as before and AM says what to do. No Google bridge update.
+  - **AIRBAND** (118 to 137 MHz) and **FM** buttons, each going back to your last frequency there. Typing a frequency in either band picks its mode; **MODE** has AM beside WFM.
+  - **SQUELCH** keeps it silent until someone speaks. OFF lets the hiss through for a very weak voice.
+  - Strong and weak voices come out about equally loud. AM steps are 25 kHz and 1 MHz.
+  - Airband keeps its own **GAIN** (28.0 dB to start), so FM's and `fmrec`'s stay as you set them. FIND BEST GAIN is for FM only: aircraft come and go.
+- **RELEASE NOW** frees the receiver for the terminal at once, without the 60 second hold.
+- **RECORDINGS** show each one's real mode. Your `_am` and `_nfm` recordings from the terminal used to read WFM.
+- **Tests:** the simulated receiver gained two AM voices, one that never stops and one that comes and goes; the Pi service and the tuner screen are tested on both, and with an older Pi service.
+- **Records:** decision D104.
+
 ## 2.114.0 · 2026-12-21
 - **LISTENING POST is now the LIVE TUNER** on your own receiver, as in the mockup of 21 Dec. The internet relay is gone, as you decided.
   - **The band at the top** says RECEIVER IDLE, LIVE · THIS IPAD, LIVE · ANOTHER DEVICE, RECORDING 1:12 OF 5:00, or BUSY · HELD BY FMSCAN IN THE TERMINAL. The receiver is shared with your terminal through one lock: first come, first served, and nothing in Bridge takes it from a running job.
