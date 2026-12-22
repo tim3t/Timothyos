@@ -23,6 +23,9 @@ const post = body => fetch(U, { method: 'POST', body: JSON.stringify(Object.assi
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   let loads = 0; p.on('load', () => { loads++; });
   await p.clock.install({ time: T0 });
+  // Five frames a second, not sixty: eight minutes are played by hand here, and each simulated frame cost about 4 ms, so
+  // the test took 107 to 127 s and ran into run.sh's 180 s on a slow runner (22 Dec). The sit, its end and the restart run on the clock.
+  await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 200); window.cancelAnimationFrame = id => clearTimeout(id); });
   await p.goto('http://localhost:8080/');
   await p.evaluate(([k, u]) => {
     localStorage.clear(); sessionStorage.clear();

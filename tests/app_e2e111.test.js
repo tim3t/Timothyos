@@ -31,6 +31,7 @@ async function open(b, missing) {
   });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.clock.install({ time: T0 });
+  await p.addInitScript(() => { window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 200); window.cancelAnimationFrame = id => clearTimeout(id); });   // 5 frames a second: sixty took 169 s of run.sh's 180 on a slow runner (22 Dec, as e113); the sound runs on timers
   await p.goto('http://localhost:8080/');
   await p.evaluate(([k, u]) => {
     localStorage.clear(); localStorage.setItem('tos.conn.v1', JSON.stringify({ url: u, key: k })); localStorage.setItem('tos.sfx.v1', JSON.stringify('off'));  /* SOUND KIT off: only this station's sound counted (2.107, e112) */

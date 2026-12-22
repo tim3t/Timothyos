@@ -32,6 +32,7 @@ What the sweep found healthy: every station opens with no page error, no request
 **Tests that would have caught this week's bugs**
 
 - **B4. Fixed waits in the frozen-clock tests** (carried: about a minute of the suite's time; e13, e16 to e25, e28 to e31, e37).
+- **B4b. Tests near the 180 s limit** on a slow GitHub runner (22 Dec, 2.117's first run): e113 (stopped at 180 s) and e111 (169 s) now simulate 5 frames a second and take seconds; next longest there: e57 124 s, e101 107 s, e115 92 s. A test that plays minutes of the Lounge by hand should slow its frames the same way.
 - **B5. Tests named for what they cover** (carried: `app_e2e55` says nothing; the index in run.sh is the only map).
 - **B6. Tooling refresh** (each quarter): ESLint went to 10.15.0 in 2.88.1 (the advisory cleared). **Playwright stays at 1.63.0**: the cloud test machine comes with 1.63.0 and its browser, and a newer Playwright looks for a browser it can't install there. Move it when that machine's copy moves (or by passing the installed browser's path to every test's launch, a larger change).
 
