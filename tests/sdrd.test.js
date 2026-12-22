@@ -249,7 +249,7 @@ async function startSdrd() {
 
   assert.strictEqual(list.recordings.find(q => q.id === rid).mode, 'wfm');
 
-  // AM (2.115): airband with its own gain, a squelch, no gain search, a recording that names its mode; then released.
+  // AM (2.116): airband with its own gain, a squelch, no gain search, a recording that names its mode; then released.
   const c0 = open((await api('POST', 'session', { purpose: 'live' })).json.ticket);
   await until(async () => c0.blocks.length > 3, 8000, 'listening again');
   const wfmGain = (await status()).gain_db;

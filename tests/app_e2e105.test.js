@@ -122,7 +122,7 @@ const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   await until(async () => (await txt('.lp-rec >> nth=1 >> [data-lpplay]')) === 'PAUSE', 3000, 'playing');
   await p.click('.lp-rec >> nth=1 >> [data-lpplay]');
   assert.strictEqual(await txt('.lp-rec >> nth=1 >> [data-lpplay]'), 'PLAY');
-  // AM (2.115, D104): AIRBAND picks it, the squelch waits between calls, its own gain, no gain search, its own steps
+  // AM (2.116, D105): AIRBAND picks it, the squelch waits between calls, its own gain, no gain search, its own steps
   assert.strictEqual(await txt('.lp-line button[aria-pressed="true"]'), 'WFM');
   await p.click('[data-lpband="air"]');
   await until(async () => (await txt('#lpF')) === '122.800', 3000, 'AIRBAND tunes');

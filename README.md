@@ -596,7 +596,7 @@ Limits, checked by the Google bridge: 62 entries, about 60K tokens and two month
 
 ### OBSERVATION LOUNGE
 
-A quiet room for meditating: a window of drifting stars with a breathing ring, and your sessions kept in **🧘 Meditation** in Notion. **ALL STATIONS → OBSERVATION LOUNGE** (pin it as **LOUNGE**), or **COMPUTER** and type "meditate" (or "meditate 10" for a 10-minute session straight away).
+A quiet room for meditating: a window onto space with a breathing ring, and your sessions kept in **🧘 Meditation** in Notion. **ALL STATIONS → OBSERVATION LOUNGE** (pin it as **LOUNGE**), or **COMPUTER** and type "meditate" (or "meditate 10" for a 10-minute session straight away).
 
 **Setup (once):** update the Google bridge (**Updating the Google bridge**), then in Notion open **🧘 Meditation** (in your hub) → **•••** → **Connections** → **TimothyOS bridge**, and run **setup**: the log should say `Notion meditation: OK (0 sessions)`. Until then the station works and sessions wait on the iPad.
 
@@ -607,7 +607,7 @@ A quiet room for meditating: a window of drifting stars with a breathing ring, a
 - **SESSIONS:** your streak, minutes this week, sessions this month, average calm after (30 days), the last four weeks day by day (deeper blue, longer) and the latest sessions. **✕** then **REMOVE** takes one out (to Notion's trash, where it can be restored).
 - **SPOKEN GUIDE** (VOICE, under HOW LONG; set lengths only): the guide voice (Brian, or the one you chose in `ELEVEN_VOICE_GUIDE`; the hint names it after the first guide) reads a guide written for this sit, in the voice set out in `docs/GUIDE.md` (your marks of 5 Dec), shaped by the hour (a morning guide greets the day; an evening one puts the day away), with one image world, mantra form and opening dealt fresh each time and never what your last guides used. It may draw on today's weather (only as something felt), how full your day is, your latest weekly review and your recent sits (never the Captain's Log). The sit starts at once with your sound; his first words come after about 45 seconds, with long silences between, and the closing brings you back to the room in new words each time. The corner of the window says **GUIDE ARRIVING**, then **GUIDED**, or **SOUND ONLY TODAY** if it couldn't be made (a note says why). The mantra and lines are kept with the session in Notion. Needs the AI voice (**AI voice for the Morning Briefing**) and Ask Claude set up; about 2 to 4 cents of Claude and 500 to 3,000 characters of the voice plan a sit, by length.
 - **OBSERVE** (beside BEGIN): just the window and the sound, for as long as you like. Nothing on the glass: no timer, ring or words. Tap the window for **FULL SCREEN** and **STOP OBSERVING** (they fade again after 5 seconds). The screen stays awake; leaving the station stops it. It isn't a session: nothing is saved or ticked.
-- **Sights:** now and then something drifts past the window: a nebula, a planet, a distant galaxy, or (rarely) a comet, each different every time, with its name in the corner for a moment. The first comes after a few minutes, then one every 6 to 15 minutes. **WINDOW → STARS ONLY** turns them off.
+- **The window:** the ship is always under way, with stars streaming from dead ahead. While you sit or observe, wonders pass by: a planet (its land and kind new each time: living, desert, ice or volcanic), a ringed giant, a nebula, a black hole or a spiral galaxy. Each begins as a point of light near the middle, grows, sweeps past and falls behind, about 4 minutes in all, with its name in the corner at the start. The first comes after a minute, then 3 to 5 minutes of stars between them. In a sit they pass wide of the ring; in **OBSERVE** they pass close. Between sits there are only stars, and **WINDOW → STARS ONLY** keeps it that way. After 10 minutes the window draws 30 pictures a second instead of 60, to keep the iPad cool. With the iPad's **Reduce Motion** on, the stars hold still and each wonder fades in and out where it is. On a browser without WebGL 2 the older, simpler window shows.
 - Sound needs the iPad's volume up; if it's silent, check the ringer switch's setting (newer iPadOS plays it anyway).
 
 ### TEN FORWARD
@@ -1058,7 +1058,7 @@ The tuner is a second small service on the Pi (`pi/sdrd.py`, as your own user, o
 
 ### Update the Live Tuner
 
-For a tuner already set up, when a Bridge update says the Pi needs one too (2.115: AM). Your settings and recordings stay.
+For a tuner already set up, when a Bridge update says the Pi needs one too (2.116: AM). Your settings and recordings stay.
 
 1. **Fetch the new files** (the old ones are kept beside them as `.before`):
    ```

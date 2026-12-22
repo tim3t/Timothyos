@@ -9,7 +9,7 @@
      invented receiver here instead, so the whole screen works without the Pi.
      Sound plays while Bridge is open on screen (the iPad stops Web Audio in the background); recordings carry on,
      on the Pi. AUDIO, HOLODECK, RESSIKAN and the LOUNGE stop the live sound (lp.stop); LISTEN pauses AUDIO.
-     AM (2.115, D104): AIRBAND, 118 to 137 MHz, with a squelch (silence between calls) and a gain of its own; tuning
+     AM (2.116, D105): AIRBAND, 118 to 137 MHz, with a squelch (silence between calls) and a gain of its own; tuning
      into a band picks its mode, the MODE buttons override it, the steps keep it. A station whose service is older
      lists no modes: AM then says it needs the update.
      Replaces the 2.101 internet relay (his call, 21 Dec). tos.lp.v1 = { dur, recent, fm, air } (PROFILE SYNC, backups). */
@@ -401,7 +401,7 @@
     function canUse() { var k = kind(); return X.ok && k !== "busy" && k !== "offline"; }
     function tuner() {
       var s = X.st || {}, f = s.freq_hz || 90.1e6, k = kind(), lit = k === "here" || k === "rec" || k === "standby" || k === "other", lock = !X.ok || !!s.recording, md = modeNow(), am = md === "am", bd = bandOf(f);
-      var h = '<div class="lp-tun"><div class="lp-freq"><b class="' + (lit ? "lp-lit" : "") + '" id="lpF">' + mhz(f) + "</b><span>MHZ \u00b7 " + md.toUpperCase() + " \u00b7 SPAN 1.024 MHZ</span>" +
+      var h = '<div class="lp-tun"><div class="lp-freq"><b class="' + (lit ? "lp-lit" : "") + '" id="lpF">' + mhz(f) + "</b><span>MHZ \u00b7 " + md.toUpperCase() + "</span>" +
         '<div class="lp-line lp-bands">' + BANDS.map(function (b) { return '<button type="button" class="lp-pre" data-lpband="' + b[0] + '" aria-current="' + (bd === b) + '"' + (lock ? " disabled" : "") + ">" + b[1] + "</button>"; }).join("") + "</div></div>" +
         '<div class="lp-steps">' + (am ? STEPS_AM : STEPS).map(function (x) { return '<button type="button" class="lp-key" data-lpstep="' + x[0] + '"' + (lock ? " disabled" : "") + ">" + x[1] + "</button>"; }).join("") +
         '<label class="lp-tin">TUNE <input type="text" id="lpTune" inputmode="decimal" placeholder="MHz" autocomplete="off" enterkeyhint="go"' + (lock ? " disabled" : "") + '></label><button type="button" class="lp-key" data-lp="go"' + (lock ? " disabled" : "") + ">GO</button></div>" +

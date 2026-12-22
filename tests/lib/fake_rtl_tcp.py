@@ -4,7 +4,7 @@
 Two made-up FM stations (90.1 and 97.7 MHz), each a 1 kHz programme with a weaker steady 4 kHz whine. It follows
 the commands sdrd sends: 0x01 tunes (a station shows only within 400 kHz of where it sits), 0x04 sets the gain
 (the signal and the tuner's noise grow with it; past about 26 dB the samples clip, as a real overload does).
-Two made-up AM voices (2.115): 118.3 MHz always on (600 Hz), 119.1 MHz on 2 s in every 4 (900 Hz).
+Two made-up AM voices (2.116): 118.3 MHz always on (600 Hz), 119.1 MHz on 2 s in every 4 (900 Hz).
 While the file named by FAKE_RTL_FAIL_FILE exists, it fails as a receiver held outside the lock does.
 """
 import os

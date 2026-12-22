@@ -222,6 +222,7 @@ LANES=(
 #   app_e2e110     HOLODECK programme changes over a slow relay: UP NEXT names what follows, the next plays from the top, never shown mid-jump (2.105.3)
 #   app_e2e111     OBSERVATION LOUNGE ENGINE HUM (2.106): six beds at their own lengths (engine, air, and the machine bed since 2.109), seamless; beeps pitched and spaced, never within 6 s, no bloops; stop; fetched once; the old hum without the files
 #   app_e2e112     SOUND KIT (2.107): arrive, done, refused, listen, answer, sent, update from their files; QUIET half, FULL full, OFF silent; silent under the Lounge; fetched once
+#   app_e2e115     OBSERVATION LOUNGE detailed window (2.115): WebGL 2 as on an iPad: stars, a wonder after a minute, named, moving, 3 to 5 minutes apart, wider in a sit, leaving, the chip taken back, the shaders' safe forms (alone)
 #   app_e2e96      LOG: an ASK THE LOG answer held for a session, dropped into one, filed once saved
 #   app_e2e97      BACKUP TO GOOGLE DRIVE (2.91, bridge 1.53): MAKE BACKUP sends the locked file by itself, OPEN IN DRIVE, a copy to Files, Drive refusing and SEND AGAIN, older bridge
 #   app_e2e84      SICKBAY (2.74, bridge 1.43; 2.80, bridge 1.47; mock_sickbay :8106): readiness, rings and GOALS, latest-value tiles, chart bars that open days, DAYS (arrived, partial, waiting, missed, stamps, no weight), Condition, SLEEP, RECORDS, SYSTEMS, narrow
@@ -281,8 +282,10 @@ for i in "${!LANES[@]}"; do
 done
 [ ${#lane_pids[@]} -gt 0 ] && wait "${lane_pids[@]}"   # not a bare wait: that would wait on the servers too
 for i in "${!LANES[@]}"; do cat "$lanes_dir/$i.log"; [ -e "$lanes_dir/$i.failed" ] && fail=1; done
-# Timing-sensitive (samples the standby fade frame by frame), so it runs alone once the lanes are done.
+# Alone once the lanes are done: e21 is timing-sensitive (samples the standby fade frame by frame); e115 draws the
+# Lounge's WebGL window in software, which beside five other lanes took over 4 s a frame on CI (22 Dec).
 echo "-- alone"
+if [ -z "${ONLY:-}" ] || printf ' %s ' $ONLY | grep -qF " app_e2e115.test.js "; then run app_e2e115.test.js || true; fi
 if [ -z "${ONLY:-}" ] || printf ' %s ' $ONLY | grep -qF " app_e2e21.test.js "; then run app_e2e21.test.js || true; fi
 echo "   browser tests took $((SECONDS - started))s"
 
