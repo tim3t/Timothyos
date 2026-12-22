@@ -1016,7 +1016,7 @@ The tuner is a second small service on the Pi (`pi/sdrd.py`, as your own user, o
    **See:** two version numbers.
 2. **The receiver lock** (a folder made at every boot, and the two lock commands):
    ```
-   R=https://raw.githubusercontent.com/tim3t/Timothyos/1a32e49d33ec0007ba255b06fb3cd06818aaf229/pi
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/99571c50bb88a1e8ed72c1ebe8672612aaa537bb/pi
    curl -fsSL $R/listening-post-tmpfiles.conf | sed "s/STATION_USER/$USER/g" | sudo tee /etc/tmpfiles.d/listening-post.conf >/dev/null
    sudo systemd-tmpfiles --create /etc/tmpfiles.d/listening-post.conf
    for f in sdr-hold sdr-who; do curl -fsSL $R/$f -o /tmp/$f && sudo install -m 0755 -o root -g root /tmp/$f /usr/local/bin/$f && rm /tmp/$f; done
@@ -1062,7 +1062,7 @@ For a tuner already set up, when a Bridge update says the Pi needs one too (2.11
 
 1. **Fetch the new files** (the old ones are kept beside them as `.before`):
    ```
-   R=https://raw.githubusercontent.com/tim3t/Timothyos/1a32e49d33ec0007ba255b06fb3cd06818aaf229/pi
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/99571c50bb88a1e8ed72c1ebe8672612aaa537bb/pi
    for f in sdrd.py lp_bench.py; do curl -fsSL $R/$f -o /tmp/$f && sudo cp /opt/listening-post/$f /opt/listening-post/$f.before && sudo install -m 0644 -o root -g root /tmp/$f /opt/listening-post/$f && rm /tmp/$f; done
    python3 /opt/listening-post/lp_bench.py --selftest && python3 /opt/listening-post/sdrd.py --selftest
    ```
