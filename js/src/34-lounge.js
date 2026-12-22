@@ -34,7 +34,7 @@
     var cfg = Object.assign({ len: 15, br: "box", snd: "hum", bell: "ends", win: "sights", voice: "off" }, lsGet(LS_LOUNGE) || {});
     if (!VOICES[cfg.voice]) cfg.voice = "off";
     if (LENS.indexOf(cfg.len) < 0) cfg.len = 15; if (!BR[cfg.br]) cfg.br = "box"; if (!SND[cfg.snd]) cfg.snd = "hum"; if (!BELLS[cfg.bell]) cfg.bell = "ends"; if (!WINS[cfg.win]) cfg.win = "sights";
-    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, ac: null, acT: 0, out: null, nodes: [], bowlT: 0, humT: 0, humP: null, hum: null, humLast: 0, wake: null,
+    var X = { vg: null, vsrc: [], run: null, obs: null, peekT: 0, done: null, big: false, win: null, raf: 0, last: 0, tk: 0, stars: [], sight: null, sightAt: 0, seenT: 0, glw: null, glTry: 0, glAt: 0, glNo: false, skyAt: 0, ac: null, acT: 0, out: null, nodes: [], bowlT: 0, humT: 0, humP: null, hum: null, humLast: 0, wake: null,
       data: lsGet(LS_LOUNGES), q: Array.isArray(lsGet(LS_LOUNGEQ)) ? lsGet(LS_LOUNGEQ) : [], err: null, inflight: false, flushing: false, retryT: 0, arm: null };
 
     function can() { return state.caps.indexOf("meditation") > -1; }
@@ -127,6 +127,44 @@
       for (var i = 0; i < 240; i++) X.stars.push({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() });
       return (X.win = w);
     }
+    /* ---- the detailed window (2.115, D104): js/src/41 draws it with WebGL 2. Where the browser has none, or draws
+       it in software (the tests' Chromium), the older window below stays: stars, and now and then a sight. ---- */
+    var HALF_AFTER = 600;   /* seconds: a longer sit is drawn 30 times a second, so the iPad stays cool */
+    function glCan() {
+      try {
+        var g = document.createElement("canvas").getContext("webgl2"); if (!g) return false;
+        var x = g.getExtension("WEBGL_debug_renderer_info"), n = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)), end = g.getExtension("WEBGL_lose_context");
+        if (end) end.loseContext();
+        return !/swiftshader|llvmpipe|software/i.test(n);
+      } catch (e) { return false; }
+    }
+    function freshSky() { var old = el("obSky"), c = old.cloneNode(false); old.parentNode.replaceChild(c, old); }   /* a canvas keeps the first kind of drawing it is asked for */
+    function glFail(why, again) {   /* the chip was taken back (iPadOS does that to a page left in the background): start again, but not a fourth time within ten minutes */
+      if (Date.now() - X.glAt > 600000) X.glTry = 0;
+      X.glAt = Date.now(); X.glw = null; freshSky(); passing("", "");
+      if (!again || ++X.glTry > 3) { X.glNo = true; errLog("lounge", "window", "The detailed window stopped; the simpler one is showing", why); nextSight(true); }
+    }
+    function glass() {
+      if (X.glw || X.glNo) return X.glw;
+      if (!X.glTry && !glCan()) { X.glNo = true; return null; }
+      try { X.glw = obEngine(el("obSky"), { q0: Math.min(screen.width, screen.height) < 600 ? .7 : .8, onPass: passing, onLost: function () { glFail("the graphics context was lost", true); } }); }
+      catch (e) { glFail(e && e.message, false); }
+      if (!X.glw && !X.glNo) glFail("no WebGL 2", false);
+      return X.glw;
+    }
+    function passing(kind, name) {   /* what is going by, for the corner of the glass */
+      if (!X.win) return;
+      if (!kind) { delete X.win.dataset.sight; return; }
+      X.win.dataset.sight = kind; seenName(name);
+    }
+    function seenName(t) { var sn = el("obSeen"); sn.textContent = t; sn.classList.add("ob-sn"); clearTimeout(X.seenT); X.seenT = setTimeout(function () { sn.classList.remove("ob-sn"); }, SEEN_MS); }
+    function skyDeep(now) {   /* one frame of it */
+      var w = X.glw, sitS = X.run ? sat() : X.obs ? (Date.now() - X.obs.t0) / 1000 : 0, half = !(X.run || X.obs) || sitS > HALF_AFTER;
+      if (half && now - X.skyAt < 28) return;
+      X.skyAt = now;
+      w.still(calm()); w.mode(cfg.win === "stars" ? "stars" : X.run ? "sit" : X.obs ? "look" : "rest");
+      try { w.frame(now, half); } catch (e) { glFail(e && e.message, false); }
+    }
     function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
     /* Where the breath is at s seconds in: [word, seconds left in this step, ring size]. */
     function breath(s) {
@@ -197,7 +235,7 @@
         t.x = side * rr(.55, .8) * .75; t.y = rr(-.5, .5) * .75; t.z = .75; t.rot = 0;   /* off to one side, never behind the ring */
       }
       t.born = now; X.sight = t;
-      if (X.win) { X.win.dataset.sight = t.kind; var sn = el("obSeen"); sn.textContent = t.name; sn.classList.add("ob-sn"); clearTimeout(X.seenT); X.seenT = setTimeout(function () { sn.classList.remove("ob-sn"); }, SEEN_MS); }
+      passing(t.kind, t.name);
     }
     function nextSight(first) { var m = first ? SIGHT_FIRST : SIGHT_EVERY; X.sightAt = Date.now() + rr(m[0], m[1]) * 60000; }
     /* A sight moves with the time passed (k: seconds this frame), not per frame, so a 120 Hz screen doesn't hurry it.
@@ -232,9 +270,10 @@
         el("obBar").style.width = total ? Math.min(100, s / total * 100).toFixed(2) + "%" : "0%";
       }
     }
-    function sky() {
+    function sky(ts) {
       X.raf = 0;
       if (!X.win || !X.win.isConnected || document.hidden || state.screen !== "lounge") return;
+      if (glass()) { skyDeep(ts); paint(); X.raf = requestAnimationFrame(sky); return; }
       var cv = el("obSky"), g = cv.getContext && cv.getContext("2d");
       if (!g) return;
       var dpr = window.devicePixelRatio || 1, W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
@@ -601,6 +640,7 @@
       if (X.run) finish(true);
       if (X.big) fullOff();
       if (X.raf) { cancelAnimationFrame(X.raf); X.raf = 0; }
+      if (X.glw) X.glw.rest();
     }
 
     /* ---- the page ---- */

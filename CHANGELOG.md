@@ -2,6 +2,18 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.115.0 · 2026-12-22
+- **OBSERVATION LOUNGE: a new window**, from your mockup and your notes on it (W1 to W8).
+  - **Always forward.** Stars stream and streak from dead ahead. Nothing arrives and nothing stands still: each wonder begins as a point of light, grows, passes by and falls behind you, in about 4 minutes.
+  - **Five wonders,** never the same one twice running: a planet that turns, with new land each time (living, desert, ice or volcanic), a ringed giant whose cloud bands stream past each other, a nebula, a restless black hole and a spiral galaxy.
+  - **3 to 5 minutes of stars** between them. The first comes a minute after you begin, so a 5-minute sit has one too.
+  - **Close in OBSERVE** (through the nebula, over the rings and the disk); **wide of the ring in a sit.** Between sits there are only stars.
+  - **WINDOW → STARS ONLY** and the iPad's Reduce Motion still do as they say. After 10 minutes it draws 30 pictures a second, and it lowers its sharpness by itself if the iPad can't keep up.
+  - The older window stays for a browser that can't draw this one. Its comets are only there. No bridge update needed.
+- **Fixed before release:** the galaxy drew as black squares ringed in white on the iPad. A cosine rounded just past its limit, a power was taken of a number below zero, and the glow turned each invalid pixel white around the edge.
+- **Tests:** a new one runs the window in the app as an iPad would: stars, the first wonder after a minute, moving, the minutes between, a sit, leaving, the graphics chip taken back, and the shaders' safe forms.
+- **Records:** decision D104.
+
 ## 2.114.0 · 2026-12-21
 - **LISTENING POST is now the LIVE TUNER** on your own receiver, as in the mockup of 21 Dec. The internet relay is gone, as you decided.
   - **The band at the top** says RECEIVER IDLE, LIVE · THIS IPAD, LIVE · ANOTHER DEVICE, RECORDING 1:12 OF 5:00, or BUSY · HELD BY FMSCAN IN THE TERMINAL. The receiver is shared with your terminal through one lock: first come, first served, and nothing in Bridge takes it from a running job.
