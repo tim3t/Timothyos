@@ -47,6 +47,7 @@ Working notes for Claude. App 2.96, bridge 1.55, D86. Code: `js/src/34-lounge.js
 - **Speed:** `frame()` averages about a second at a time and moves the sharpness (`S.q`, 0.4 to 1) to hold 60 a second, or 30 when `half` (between sits, and after `HALF_AFTER` 600 s). Not measured on his iPad in the app yet; the mockup shows its figures.
 - **The chip taken back** (`webglcontextlost`; iPadOS does it to pages in the background): `glFail()` puts in a fresh canvas and starts again; a fourth time within ten minutes, the older window and a line in the ERROR LOG.
 - **Names:** `data-sight` on the window is `planet`, `giant`, `nebula`, `singularity` or `galaxy` (the older window: `nebula planet galaxy comet`); `#obSeen` the name for 5 s.
+- **Its test (e115) runs alone,** after the lanes: drawn in software beside five other lanes a frame took over 4 s on CI, whatever the window's size (22 Dec). A planet takes 214 frames to make ready.
 
 ## SPOKEN GUIDE (2.99, bridge 1.57, D89)
 

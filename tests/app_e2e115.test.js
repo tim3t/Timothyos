@@ -79,7 +79,7 @@ assert.strictEqual((glsl.match(/o=mix\(ok\(texelFetch\(uPrev[^;]*ok\(r\),uK\);/g
   assert.deepStrictEqual(await reachIns(p, 'lounge'), [], 'no rule from elsewhere reaches into the OBSERVATION LOUNGE (B2)');
 
   // ---- leaving gives the wonder up; the stars are there on return
-  await p.click('[data-screen="today"].nav'); await p.waitForTimeout(300); await p.click('[data-screen="lounge"].nav');
+  await pressed('[data-screen="today"].nav'); await p.waitForTimeout(300); await pressed('[data-screen="lounge"].nav');
   await litGlass('stars again'); assert.strictEqual(await sight(), '');
 
   // ---- the chip taken back: a fresh canvas each time, and the older window after the third
