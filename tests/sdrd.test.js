@@ -14,7 +14,7 @@ fs.writeFileSync(path.join(nas, 'recordings/#recycle/fm_88.5_20260101_000000.wav
 const TOKEN = 'test-token-0123456789abcdef', ORIGIN = 'https://tim3t.github.io';
 fs.writeFileSync(path.join(tmp, 'token'), TOKEN + '\n');
 fs.writeFileSync(path.join(tmp, 'fmgain'), '20\n');
-const FAIL = path.join(tmp, 'rtl-fail');
+const FAIL = path.join(tmp, 'rtl-fail'), SLOW = path.join(tmp, 'rtl-slow');
 fs.symlinkSync(path.join(PI, 'sdr-hold'), path.join(bin, 'sdr-hold'));
 fs.symlinkSync(path.join(PI, 'sdr-who'), path.join(bin, 'sdr-who'));
 const env = Object.assign({}, process.env, {
@@ -22,7 +22,7 @@ const env = Object.assign({}, process.env, {
   SDRD_GAIN_FILE: path.join(tmp, 'fmgain'), SDRD_SOX: path.join(__dirname, 'lib/fake_sox.py'),
   SDRD_RELEASE_S: '2', SDRD_MOVER_S: '1', SDRD_SETTLE_S: '1', SDRD_KEEP_DAYS: String(25 / 86400),
   SDRD_FIND_SKIP: '1', SDRD_FIND_BLOCKS: '3', LP_LOCK_DIR: lockDir,
-  LP_RTL_TCP: path.join(__dirname, 'lib/fake_rtl_tcp.py'), FAKE_RTL_FAIL_FILE: FAIL, PATH: bin + ':' + process.env.PATH,
+  LP_RTL_TCP: path.join(__dirname, 'lib/fake_rtl_tcp.py'), FAKE_RTL_FAIL_FILE: FAIL, FAKE_RTL_SLOW_FILE: SLOW, PATH: bin + ':' + process.env.PATH,
 });
 delete env.LP_LOCK_HELD;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -288,6 +288,25 @@ async function startSdrd() {
   // Nobody listening, nothing recording: the receiver is released and the lock is free for the terminal.
   s = await until(async () => { const x = await status(); return x.state === 'idle' && x; }, 8000, 'the idle release');
   assert.strictEqual(s.holder, null); assert.strictEqual(who(), 'FREE');
+
+  // Changes made while the receiver is still starting reach it (23 Dec): from an empty FM channel to AM, the
+  // squelch on again, another gain. Before, status said AM while the old channel's FM hiss played on.
+  await api('POST', 'tune', { freq_hz: 140000000, mode: 'wfm' });
+  await api('POST', 'squelch', { enabled: false });
+  fs.writeFileSync(SLOW, '');
+  const c1 = open((await api('POST', 'session', { purpose: 'live' })).json.ticket);
+  await until(async () => (await status()).state === 'starting', 5000, 'the slow start');
+  await api('POST', 'tune', { freq_hz: 118300000, mode: 'am' });
+  await api('POST', 'gain', { index: 10 });
+  r = await api('POST', 'squelch', { enabled: true });
+  assert.strictEqual(r.json.state, 'starting', 'all of it said before the receiver was up');
+  const last1 = () => c1.blocks.length ? new Int16Array(c1.blocks[c1.blocks.length - 1].buffer, 514, 3072) : new Int16Array(1);
+  await until(async () => { const q = last1(); return goertzel(q, 600, 48000) > 100 * goertzel(q, 1500, 48000) && goertzel(q, 600, 48000) > 1e10; }, 8000, 'the AM voice tuned to while starting');
+  await api('POST', 'tune', { freq_hz: 125000000 });
+  await until(async () => c1.blocks.length > 5 && silent(last1()), 5000, 'the squelch switched on while starting');
+  fs.rmSync(SLOW);
+  c1.ws.close();
+  await until(async () => (await status()).state === 'idle', 8000, 'released again');
 
   // After the keep window the Pi's copy goes; the NAS copy stays and still plays.
   list = await until(async () => { const x = (await api('GET', 'recordings')).json; const q = x.recordings.find(y => y.id === rid); return q && q.where === 'nas' && x; }, 30000, 'the Pi copy removed');

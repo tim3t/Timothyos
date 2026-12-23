@@ -5,6 +5,7 @@ Two made-up FM stations (90.1 and 97.7 MHz), each a 1 kHz programme with a weake
 the commands sdrd sends: 0x01 tunes (a station shows only within 400 kHz of where it sits), 0x04 sets the gain
 (the signal and the tuner's noise grow with it; past about 26 dB the samples clip, as a real overload does).
 Two made-up AM voices (2.116): 118.3 MHz always on (600 Hz), 119.1 MHz on 2 s in every 4 (900 Hz).
+While the file named by FAKE_RTL_SLOW_FILE exists, it takes 1.5 s longer to start, as a real one does.
 While the file named by FAKE_RTL_FAIL_FILE exists, it fails as a receiver held outside the lock does.
 """
 import os
@@ -19,6 +20,8 @@ a = dict(zip(sys.argv[1::2], sys.argv[2::2]))
 if os.path.exists(os.environ.get("FAKE_RTL_FAIL_FILE") or "/nonexistent"):
     print("Found 1 device(s):\nusb_claim_interface error -6\nFailed to open rtlsdr device #0.", flush=True)
     sys.exit(1)
+if os.path.exists(os.environ.get("FAKE_RTL_SLOW_FILE") or "/nonexistent"):
+    time.sleep(1.5)                                      # a real receiver takes a second or two to start
 fs, port = int(a["-s"]), int(a["-p"])
 center, gain = int(a["-f"]), float(a.get("-g", "20"))
 STATIONS = (90100000, 97700000)
