@@ -8,6 +8,16 @@ Personal, LCARS-inspired life dashboard for Timothy, installed as a home-screen 
 
 **`docs/BACKLOG.md` is where parked work lives**: what is waiting on Timothy, what is agreed and not started, what was put off, and the roadmap. Whenever something is postponed, offered or promised in conversation, add it there in the same change; take it out when it is done. A conversation is summarized when it grows long, and anything kept only in chat is lost then.
 
+## Approvals (Timothy's standing rule, 2026-12-23)
+
+This overrides every earlier approval rule, here and in the skills (`timothy-mode`, `poteto-mode`'s overrides), `docs/BACKLOG.md` and the notes.
+
+- **Go ahead without asking:** bug fixes, tests, docs, speed, accessibility, small visual changes, and hiding stations. Ship when tests pass (a push to `main`, by the Release checklist), then send him one short summary with how to undo it.
+- **Ask first only for:** new stations or major redesigns, deleting data, database changes, security or keys, new spending, and anything sent to other people.
+- **When unsure and it can be undone:** choose, ship, and tell him.
+
+It says when to ask, not what is allowed: the limits under Rules (secrets, privacy, read-only calendars, the Drive scope) still hold. A bridge change can ship too, but only he can deploy it, so the summary says so.
+
 ## Notes index
 
 | Area | File | Covers |
@@ -36,7 +46,7 @@ Personal, LCARS-inspired life dashboard for Timothy, installed as a home-screen 
 | LISTENING POST | `docs/notes/listening-post.md` | The LIVE TUNER (part 35, `sdrd` on the Pi, the shared receiver lock, the NAS archive; the 2.101 internet relay removed); the STATION link to the Pi (stationd.py, Tailscale, the token); the Pi 5 + RTL-SDR plan: phases, rules, open questions, postulates |
 | Known quirks | `docs/notes/quirks.md` | Things that look wrong and are deliberate: read before "fixing" odd behaviour |
 
-**pstack** (Lauren Tan's agent skills, MIT) is copied into `.claude/` (skills, agents, adapter; source and exclusions in `.claude/pstack/README.md`), because cloud sessions don't load plugins. `/poteto-mode` and the others run only when Timothy types them; their TimothyOS overrides keep his approvals first.
+**pstack** (Lauren Tan's agent skills, MIT) is copied into `.claude/` (skills, agents, adapter; source and exclusions in `.claude/pstack/README.md`), because cloud sessions don't load plugins. `/poteto-mode` and the others run only when Timothy types them; Approvals above comes first.
 
 ## Architecture
 
@@ -111,7 +121,7 @@ Current versions: **app 2.117.0**, **bridge 1.59.0** (release checklist step 2 k
 4. Commit to `main` with the session attribution lines, push. **CI (D72, `.github/workflows/ci.yml`) then runs the whole suite on GitHub and publishes only if it passes** (and every Monday 10:23 UTC it runs by itself: tests today and as of 60 days ahead, never publishes; a failure is GitHub's email to Timothy): `tools/build_site.py`'s folder (the app's own files; notes, tests, tools, `js/src` and the bridge's code are not on the site). Allow about 15 minutes, then poll `https://tim3t.github.io/Timothyos/version.json` until it shows the new version. A red run publishes nothing (the iPads keep the last good version): read the run (GitHub MCP `actions_list` / `get_job_logs` for `tim3t/Timothyos`, or its screenshots artifact), fix, push again. Never skip or weaken a test to get a release out. Actions are pinned to full commits; `package-lock.json` pins Playwright (keep it at the version the local machine has). A new top-level folder the app loads from goes in `build_site.py`'s `PARTS` (its check fails until it does). ffmpeg (with numpy and scipy for `pi/lp_bench.py --selftest`, since 21 Dec) reaches the runner from a copy kept in GitHub's cache (key `ffmpeg-debs-ubuntu-24.04-v2`), so an outage of Ubuntu's package server doesn't stop a release; if a new runner image makes the copy fail to install, the run installs from Ubuntu and the copy is stale: bump the key to `-v3`.
 5. **Bridge changes** need Timothy: copy `https://raw.githubusercontent.com/tim3t/Timothyos/main/apps-script/Code.gs`, replace the code in script.google.com, run `setup` (check the log), then Deploy → Manage deployments → pencil → New version. Bump `VERSION` in `Code.gs`, set `BRIDGE_WANT` in `js/src/05-systems.js` to the same (then build) and add a line at the top of `BRIDGE_FEATURES` naming what it adds (`version_sync.test.js` fails otherwise), and say so clearly. Simulated bridges report `Code.gs`'s VERSION themselves (`BV`).
 6. **`tools/ia_fetch.py`, `tools/split_ads.py` or `tools/fix_videos.py` changes:** after the push, put that commit's full hash in the README compose's raw address (a second, docs-only commit), and tell Timothy to change the address in his `ia-fetch` project on the NAS.
-7. Tell Timothy: tap **UPDATE READY**, then (if needed) **SYSTEMS → REFRESH NOW**.
+7. Tell Timothy, in one short summary: what changed, tap **UPDATE READY**, then (if needed) **SYSTEMS → REFRESH NOW**, and how to undo it (name the commit; undoing is a `git revert` released under a new version number, so the iPads pick it up).
 
 ## Testing
 

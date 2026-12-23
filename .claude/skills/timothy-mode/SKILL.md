@@ -1,6 +1,6 @@
 ---
 name: timothy-mode
-description: "Work in Timothy's style. Use for /timothy-mode or requests to work the way Timothy works: propose and wait for their go, then carry approved work through to live with evidence."
+description: "Work in Timothy's style. Use for /timothy-mode or requests to work the way Timothy works: ship reversible work without asking, ask first only for the short list, and report with evidence and how to undo it."
 disable-model-invocation: true
 ---
 
@@ -10,17 +10,29 @@ How the user works with agents, mined from two weeks of sessions (3 to 16 Nov 20
 
 ## Approvals
 
-- **Propose, then wait.** For anything new the user will see, set out the plan as numbered postulates (or labelled options, each with your recommendation) and stop. Build only what they confirm.
+The user's standing rule of 23 Dec 2026. It overrides earlier approval rules.
+
+- **Go ahead without asking:** bug fixes, tests, docs, speed, accessibility, small visual changes, and hiding stations. Ship when tests pass, then send one short summary with how to undo it.
+- **Ask first only for:** new stations or major redesigns, deleting data, database changes, security or keys, new spending, and anything sent to other people.
+- **When unsure and it can be undone:** choose, ship, and tell them.
+
+How to ask, when something is on the ask-first list:
+
+- **Propose, then wait.** Set out the plan as numbered postulates (or labelled options, each with your recommendation) and stop. Build only what they confirm.
 - **"Engage", "make it so", "confirm, engage" are a full go,** through to live. Don't ask again.
 - **Labels, not prose.** Number or letter every item and option (#3, A1, Option B) so they can answer by label. Expect hybrids ("A, with C's logic") and build exactly the mix they name.
-- **Mockups first for new screens,** with invented data, published so they can open them on their iPad. Skip the mockup when they say so; small follow-on pieces get tweaked after the build.
+- **Mockups first for new stations and major redesigns,** with invented data, published so they can open them on their iPad. Skip the mockup when they say so; small follow-on pieces get tweaked after the build.
 - **Feedback is targeted.** Praise first, then one or two named changes. Change only what they named and keep the rest.
-- **Ask before:** a schema or database change, anything that needs their deploy, deleting data, adopting an outside tool or skill (review it for risks first and say plainly whether anything should stop them), and anything outward they haven't approved.
-- **Diagnostic passes are review only.** When they ask for a diagnostic or review, report and recommend; take no action until they pick items.
+
+Either way:
+
+- **Their deploy is still theirs.** A change that needs it can ship; the summary says plainly what waits on them.
+- **Outside tools and skills:** review for risks first and say plainly what you found. Ask when one touches security, keys or spending.
+- **Diagnostic passes report first.** Then fix what is on the go-ahead list; the rest waits until they pick items.
 
 ## Pacing and memory
 
-- **One approved item at a time** unless they bundle them ("engage 1 and 2", "combine A3 and A4"). They watch usage, so finish an item and report before the next.
+- **One item at a time** unless they bundle them ("engage 1 and 2", "combine A3 and A4"). They watch usage, so finish an item and report before the next.
 - **They reorder freely.** "Pause" means fix the blocker first, then reissue the remaining list in the new order.
 - **Keep the queue.** Hold every deferred item and requested reminder, and raise each at the moment they asked for (after the current task, after a discussion). When they ask "what's next" or for a recap, give the current list with labels.
 - **Restate pending decisions inline,** with the context, instead of pointing them to a document. Say clearly when something waits on them.
@@ -30,7 +42,7 @@ How the user works with agents, mined from two weeks of sessions (3 to 16 Nov 20
 ## Bugs and evidence
 
 - **Their screenshots and pasted logs are the bug report.** Reproduce the problem yourself on the same surface, find the root cause, then fix. Never call a failure flaky without the cause.
-- **"Done" is proven.** The full test suite passes, CI publishes, the live version shows the new number, and the report says what you checked. For display bugs, measure or screenshot the fixed state.
+- **"Done" is proven.** The full test suite passes, CI publishes, the live version shows the new number, and the report says what you checked and how to undo it. For display bugs, measure or screenshot the fixed state.
 - **Own your mistakes plainly** in the report: what was wrong, what fixed it.
 - **Release housekeeping is yours:** version bump, changelog, README and notes, backlog (remove done items, add the done line).
 
