@@ -1017,7 +1017,7 @@ The tuner is a second small service on the Pi (`pi/sdrd.py`, as your own user, o
    **See:** two version numbers.
 2. **The receiver lock** (a folder made at every boot, and the two lock commands):
    ```
-   R=https://raw.githubusercontent.com/tim3t/Timothyos/99571c50bb88a1e8ed72c1ebe8672612aaa537bb/pi
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/5372db2ab7ac8d003ff0de0cf32c8af1dd6c3f67/pi
    curl -fsSL $R/listening-post-tmpfiles.conf | sed "s/STATION_USER/$USER/g" | sudo tee /etc/tmpfiles.d/listening-post.conf >/dev/null
    sudo systemd-tmpfiles --create /etc/tmpfiles.d/listening-post.conf
    for f in sdr-hold sdr-who; do curl -fsSL $R/$f -o /tmp/$f && sudo install -m 0755 -o root -g root /tmp/$f /usr/local/bin/$f && rm /tmp/$f; done
@@ -1055,15 +1055,16 @@ The tuner is a second small service on the Pi (`pi/sdrd.py`, as your own user, o
 
 **Later:**
 - **A new version:** **Update the Live Tuner**, below.
+- **Static with the squelch on:** `curl -fsSL -o ~/lp_squelch.py https://raw.githubusercontent.com/tim3t/Timothyos/5372db2ab7ac8d003ff0de0cf32c8af1dd6c3f67/pi/lp_squelch.py`, then `python3 ~/lp_squelch.py MHZ` with your airband frequency for MHZ. On an empty channel it should say `SILENT`.
 - **What it's doing:** `journalctl -u listening-post-sdr -n 20 --no-pager`; who holds the receiver: `sdr-who`.
 
 ### Update the Live Tuner
 
-For a tuner already set up, when a Bridge update says the Pi needs one too (2.116: AM). Your settings and recordings stay.
+For a tuner already set up, when the CHANGELOG says the Pi needs one too (2.116: AM; 23 Dec: the squelch). Your settings and recordings stay.
 
 1. **Fetch the new files** (the old ones are kept beside them as `.before`):
    ```
-   R=https://raw.githubusercontent.com/tim3t/Timothyos/99571c50bb88a1e8ed72c1ebe8672612aaa537bb/pi
+   R=https://raw.githubusercontent.com/tim3t/Timothyos/5372db2ab7ac8d003ff0de0cf32c8af1dd6c3f67/pi
    for f in sdrd.py lp_bench.py; do curl -fsSL $R/$f -o /tmp/$f && sudo cp /opt/listening-post/$f /opt/listening-post/$f.before && sudo install -m 0644 -o root -g root /tmp/$f /opt/listening-post/$f && rm /tmp/$f; done
    python3 /opt/listening-post/lp_bench.py --selftest && python3 /opt/listening-post/sdrd.py --selftest
    ```
@@ -1074,7 +1075,7 @@ For a tuner already set up, when a Bridge update says the Pi needs one too (2.11
    systemctl is-active listening-post-sdr
    journalctl -u listening-post-sdr -n 1 --no-pager
    ```
-   **See:** `active`, then a line ending `listening-post sdr API 1.1 on 127.0.0.1:8766`.
+   **See:** `active`, then a line ending `listening-post sdr API 1.2 on 127.0.0.1:8766`.
 
 **To go back:** `for f in sdrd.py lp_bench.py; do sudo cp /opt/listening-post/$f.before /opt/listening-post/$f; done; sudo systemctl restart listening-post-sdr`
 

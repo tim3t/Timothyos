@@ -2,6 +2,13 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## Live Tuner service on the Pi, API 1.2 · 2026-12-23
+Only the Pi's files change (README, **Update the Live Tuner**). Bridge stays at 2.117.0, so no UPDATE READY appears.
+- **SQUELCH stays shut through short bursts of interference.** They opened it about a third of the time on an empty airband channel. It now goes by the running average, the SNR Bridge shows. Airband sound runs about a quarter second later, so a call keeps its first word, and no hiss follows it.
+- **Fixed:** a frequency, mode, gain, squelch or filter changed just after LISTEN, while the receiver was starting, was shown but never reached it.
+- **Two checks to run by hand on the Pi:** `pi/lp_squelch.py` (is the squelch opening on nothing?) and `pi/lp_check.py` (the link to the iPad, five gains, recordings).
+- **Tests:** short bursts, the start and end of a call, and changes made during a slow start.
+
 ## 2.117.0 · 2026-12-22
 Four notes from your INBOX.
 - **SESSIONS: the next session's date now does something.** Saving puts it in Key Dates as "Solo counseling" or "Couples counseling", one day, never repeating, with nothing from your notes, so the Bridge reminds you.
