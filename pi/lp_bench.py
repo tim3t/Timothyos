@@ -54,6 +54,8 @@ AUDIO = 48000            # the audio rate, as fmrec's
 BLOCK_S = 0.064          # one block: 65,536 samples at 1.024 MS/s
 FREQ_MIN, FREQ_MAX = 24.0, 1766.0
 SQL_OPEN, SQL_CLOSE = 5.0, 3.5     # AM squelch: dB of the 8 kHz channel over the view's floor
+SQL_CAP = 12.0                     # one block counts for no more than this, so a click or two can't open it (23 Dec)
+AM_LATE = 4                        # AM sound runs this many blocks late (0.26 s): the start of a call is kept
 LOCK_DIR = os.environ.get("LP_LOCK_DIR", "/run/listening-post")
 RTL_TCP = os.environ.get("LP_RTL_TCP", "/usr/bin/rtl_tcp")   # tests point this at a simulated rtl_tcp
 DEFAULT_NOTCH = "2000,4000,6000,8000,10000"
@@ -138,6 +140,7 @@ class Chain:
         self.t3 = np.zeros(len(self.h3) - 1, np.complex64)
         self.t4 = np.zeros(len(self.h4) - 1, np.complex64)
         self.car_z, self.hang, self.edge = None, 0, 0.0
+        self.avg, self.late = None, []
 
     def set_mode(self, mode):
         """wfm or am, between blocks. Each starts clean, so nothing of the last station is heard in the next."""
@@ -147,7 +150,12 @@ class Chain:
         self.reset_am()
 
     def am(self, y, snr):
-        """The channel at 256 kS/s to 48 kHz sound: the envelope, levelled by its carrier, muted between calls."""
+        """The channel at 256 kS/s to 48 kHz sound: the envelope, levelled by its carrier, muted between calls.
+
+        The squelch opens on a running average, not on one block: on the real antenna short bursts of interference
+        opened it a third of the time (23 Dec). The sound runs AM_LATE blocks behind the measurement, so the time
+        the average takes to rise costs a call none of its start, and the wait before closing plays none of the hiss.
+        """
         buf = np.concatenate((self.t3, y))
         self.t3 = buf[-(len(self.h3) - 1):]
         d = signal.oaconvolve(buf, self.h3, mode="valid")[::4]
@@ -156,15 +164,22 @@ class Chain:
         buf = np.concatenate((self.t4, up))
         self.t4 = buf[-(len(self.h4) - 1):]
         env = np.abs(signal.oaconvolve(buf, self.h4, mode="valid")[::4]) + 1e-9
-        was = self.open
-        if snr >= SQL_OPEN or (was and snr >= SQL_CLOSE):
-            self.open, self.hang = True, 4                 # stay open about a quarter second through a fade
+        top = min(snr, SQL_CAP)
+        self.avg = top if self.avg is None else 0.8 * self.avg + 0.2 * top
+        need = SQL_CLOSE if self.open else SQL_OPEN
+        if min(snr, self.avg) >= need:
+            self.open, self.hang = True, AM_LATE           # stay open about a quarter second through a fade
         elif self.hang > 0:
             self.hang -= 1
         else:
             self.open = False
-        if self.car_z is None or (self.open and not was):
-            self.car_z = np.array([env.mean() * -self.car_a[1]])   # a new carrier: level to it at once
+        self.late.append(env)
+        if len(self.late) <= AM_LATE:
+            return np.zeros(len(env), np.float32), np.zeros(len(env))    # just tuned to AM: nothing to play yet
+        env = self.late.pop(0)
+        nxt = float(self.late[0].mean()) * -self.car_a[1]
+        if self.car_z is None or nxt > 1.5 * self.car_z[0]:
+            self.car_z = np.array([nxt])                   # a new carrier in this block or the next: level to it at once
         car, self.car_z = signal.lfilter(self.car_b, self.car_a, env, zi=self.car_z)
         a = np.clip(env / np.maximum(car, 1e-9) - 1, -1.2, 1.2)
         goal = 1.0 if self.open or not self.squelch else 0.0
@@ -538,6 +553,17 @@ def selftest_am(fs):
     call, ch, _ = run(synth_am(fs, 3, 1000, 0.8, 0.05, on=(1, 2)))
     assert rms(call[:40000]) == 0 and rms(call[-24000:]) == 0, "the squelch should be silent between calls"
     assert rms(call[58000:90000]) > 5000 and not ch.open, "the call should be heard, then the squelch close"
+    v = np.abs(call.astype(np.float64))
+    at = 48000 + AM_LATE * 3072                                    # where the call starts and ends in the late sound
+    assert np.sqrt(np.mean(v[at + 480:at + 2880] ** 2)) > 5000, "the first 60 ms of a call should be heard"
+    assert v[at + 48000 + 6144:].max() == 0, "no hiss after a call"
+    for level, blocks in ((1.0, (20,)), (0.3, (20, 21)), (0.012, (12, 13, 14, 24, 25))):    # short interference
+        raw = bytearray(synth_am(fs, 3, 1000, 0.8, 0))
+        hit = synth_am(fs, 3, 1000, 0.8, level)
+        step = 2 * ch.n
+        for k in blocks:
+            raw[k * step:(k + 1) * step] = hit[k * step:(k + 1) * step]
+        assert rms(run(bytes(raw))[0]) == 0, "short bursts of interference should not open the squelch"
     assert rms(run(synth_am(fs, 1, 1000, 0.8, 0), False)[0]) > 500, "squelch off: the hiss is heard"
     return 2 / took
 

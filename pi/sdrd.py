@@ -56,7 +56,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np        # noqa: E402
 import lp_bench as dsp    # noqa: E402  the chain, the inputs, rtl_tcp's commands (P2)
 
-API = "1.1"
+API = "1.2"
 PREFIX = "/sdr/v1/"
 MAX_BODY = 1024
 MODES = ("wfm", "am")                  # USB, LSB and CW come with HF, NFM with an antenna for it
@@ -320,8 +320,7 @@ class Radio:
             self.sock.sendall(data)
 
     def tune(self, freq_hz, mode):
-        if mode != self.chain.mode:
-            self.pending_mode = mode           # applied by the dsp thread between blocks
+        self.pending_mode = mode               # applied by the dsp thread between blocks, when it differs
         self.send(dsp.rtl_cmd(0x01, freq_hz - dsp.OFFSET))
 
     def set_gain(self, db):
@@ -343,7 +342,8 @@ class Radio:
                 pm = getattr(self, "pending_mode", None)
                 if pm is not None:
                     self.pending_mode = None
-                    self.chain.set_mode(pm)
+                    if pm != self.chain.mode:
+                        self.chain.set_mode(pm)
                 pcm, row, info = self.chain.block(bytes(raw))
                 self.on_block(self, pcm, row, info)
         except (OSError, ConnectionError, ValueError) as e:
@@ -762,8 +762,10 @@ class Station:
                 self.starting, self.since = True, now_iso()
             self.write_holder(what)
             r = Radio(self.c, self.on_block, self.on_fail)
+            with self.mu:
+                f0, g0, n0, m0, q0 = self.set["freq_hz"], self.set["gain_db"], self.notches(), self.set["mode"], self.set["squelch"]
             try:
-                r.start(self.set["freq_hz"], self.set["gain_db"], self.notches(), self.set["mode"], self.set["squelch"])
+                r.start(f0, g0, n0, m0, q0)
             except (RuntimeError, OSError) as e:
                 r.stop()
                 self.release_lock()
@@ -774,6 +776,18 @@ class Station:
             with self.mu:
                 self.radio, self.starting, self.err = r, False, None
                 self.last_active = time.time()
+                # A change made in the second or two the receiver took to start found no radio to tell (23 Dec: Bridge
+                # said AM with the squelch on while the old station played through the FM decoder). Tell it now.
+                try:
+                    r.chain.squelch = self.set["squelch"]
+                    if (self.set["freq_hz"], self.set["mode"]) != (f0, m0):
+                        r.tune(self.set["freq_hz"], self.set["mode"])
+                    if self.set["gain_db"] != g0:
+                        r.set_gain(self.set["gain_db"])
+                    if self.notches() != n0:
+                        r.set_notches(self.notches())
+                except OSError:
+                    pass                               # it stopped already: on_fail says so
             log("receiver: on, %.3f MHz, %.1f dB (%s)" % (self.set["freq_hz"] / 1e6, self.set["gain_db"], what))
             return None
 
