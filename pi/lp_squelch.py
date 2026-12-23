@@ -36,7 +36,7 @@ def api(path, body=None):
 
 def judge(x):
     """(share silent %, level of the rest in dBFS, share above 9 kHz %, a word). The AM path passes almost nothing
-    above 9 kHz; the FM path does, so AM sound that has it was never decoded as AM."""
+    above 9 kHz (hiss about 1%); the FM path about 6%, so AM sound with that much was never decoded as AM here."""
     x = x[: len(x) // BLOCK * BLOCK].astype(np.float64).reshape(-1, BLOCK)
     if not len(x):
         return 0, 0, 0, "too short"
@@ -48,7 +48,7 @@ def judge(x):
     f = np.fft.rfftfreq(BLOCK, 1 / RATE)
     high = 100 * p[f > 9000].sum() / max(1e-9, p[f > 100].sum())
     level = 20 * np.log10(np.sqrt(np.mean(loud ** 2)) / 32768 + 1e-9)
-    word = "FM DECODER" if high > 1 else "OPEN" if quiet < 2 else "OPENS AND SHUTS"
+    word = "FM DECODER" if high > 3 else "OPEN" if quiet < 2 else "OPENS AND SHUTS"
     return quiet, level, high, word
 
 
