@@ -84,7 +84,7 @@ On the Listening Post Pi (2.111, D100): pi/stationd.py (stdlib, 127.0.0.1:8765, 
   (pi/sdr-hold) shared with the terminal, a WebSocket for sound and spectrum, recordings moved to the NAS.
 ```
 
-Current versions: **app 2.117.0**, **bridge 1.59.0** (release checklist step 2 keeps this line current).
+Current versions: **app 2.118.0**, **bridge 1.59.0** (release checklist step 2 keeps this line current).
 
 ## Rules
 

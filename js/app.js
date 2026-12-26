@@ -38,7 +38,7 @@
 })(function (DEEP) {
   "use strict";
 
-  var VERSION = "2.117.0";
+  var VERSION = "2.118.0";
   var LS_CONN = "tos.conn.v1";
   var LS_CACHE = "tos.cache.v1";
   var LS_CAPPED = "tos.capped.v1";   /* 2.85 (A3): reads that stopped at their row limit */
@@ -184,7 +184,7 @@
   var LS_NAMES = { cache: "Calendars", tasks: "Tasks", dates: "Key dates", weeks: "Week summaries", rlog: "Review log", habits: "Habits", library: "Library", tarot: "Tarot", apiary: "Apiary", inbox: "Inbox", ledger: "Ledger",
     astro: "Astrometrics", sickbay: "Health days", meals: "Meals and their photos", mealrc: "Recipes read from Notion", nasart: "AUDIO artwork", nastags: "AUDIO tags", naslen: "AUDIO lengths", hololen: "HOLODECK video lengths",
     holoadlen: "Commercial lengths", hololoud: "HOLODECK loudness", plays: "Resume points", errlog: "Error log", scilog: "Science Log", sci: "Science feeds", brief: "Morning Briefing", arb: "Arboretum", holo: "HOLODECK channels",
-    upkeep: "Upkeep", log: "Log settings", profile: "Profile sync", mealgot: "Grocery ticks and added items", pins: "Pinned stations", netlog: "Recent requests", netday: "Today's request count", capped: "Reads cut short", deep: "The deep store's mark", sync: "Last sync", visits: "Stations opened",
+    upkeep: "Upkeep", log: "Log settings", profile: "Profile sync", mealgot: "Grocery ticks and added items", mealwk: "Meals: who was home each week", pins: "Pinned stations", netlog: "Recent requests", netday: "Today's request count", capped: "Reads cut short", deep: "The deep store's mark", sync: "Last sync", visits: "Stations opened",
     ask: "Ask conversation", aispend: "Ask spending", queue: "Captures on their way", mealq: "Meal changes on their way", habitq: "Habit changes on their way", tarotq: "Tarot changes on their way", apiaryq: "Hive changes on their way",
     inboxq: "Inbox changes on their way", sciq: "Science Log entries on their way", upkeepq: "Upkeep changes on their way", sickbayq: "Sickbay changes on their way" };
   function lsName(k) { var m = /^tos\.([a-z0-9]+)\.v\d+$/.exec(k); return m ? LS_NAMES[m[1]] || 'a setting ("' + m[1] + '")' : k; }
@@ -1327,7 +1327,7 @@
     ["ENGINEERING", [["ha", "Home Assistant devices, rooms, groups, scene order", ["tos.hadev.v1", "tos.hagroups.v1", "tos.hascnord.v1"]], ["engview", "Tabs, rooms and views (UPKEEP's too)", ["tos.engtab.v1", "tos.haroom.v1", "tos.haview.v1", "tos.upview.v1"]]]],
     ["LOG", [["sntopics", "Session topic lists", ["tos.sntopics.v1"]], ["review", "Review: saved weeks and last patterns answer", ["tos.rsaved.v1", "tos.rpatterns.v1"]]]],
     ["APIARY", [["rhythm", "Hive check rhythm", ["tos.hiverhythm.v1"]]]],
-    ["MEALS", [["meals", "Grocery ticks and items added by hand, PLAN or LOG", ["tos.mealgot.v1", "tos.mealview.v1"]]]],
+    ["MEALS", [["meals", "Grocery ticks and items added by hand, who was home each week, PLAN or LOG", ["tos.mealgot.v1", "tos.mealwk.v1", "tos.mealview.v1"]]]],
     ["ARBORETUM", [["arb", "The garden: its name, beds, plantings, jobs and ticks", ["tos.arb.v1"]]]],
     ["SOUNDS", [["sfx", "Sound effects: off, quiet or full", ["tos.sfx.v1"]]]],
     ["OBSERVATION LOUNGE", [["lounge", "Session length, breathing, sound and bells", ["tos.lounge.v1"]]]],
@@ -14897,7 +14897,7 @@
      PLAN: the week as seven nights, the MEAL LIBRARY (2.76: rows, search, kind, order; tap a night, then a meal), and the grocery list built
      from the nights still to come; PRINT and SHARE. LOG: five weeks of dinners and the rotation table. TODAY and the
      Bridge carry TONIGHT, which from 4 PM asks what dinner was. Every change goes through tos.mealq.v1, in order. */
-  var LS_MEALS = "tos.meals.v1", LS_MEALQ = "tos.mealq.v1", LS_MEALGOT = "tos.mealgot.v1", LS_MEALVIEW = "tos.mealview.v1", LS_MEALRC = "tos.mealrc.v1";
+  var LS_MEALS = "tos.meals.v1", LS_MEALQ = "tos.mealq.v1", LS_MEALGOT = "tos.mealgot.v1", LS_MEALVIEW = "tos.mealview.v1", LS_MEALRC = "tos.mealrc.v1", LS_MEALWK = "tos.mealwk.v1";
   var ML_KINDS = ["Beef + Pork", "Chicken", "Fish", "Meatless", "Breakfast", "Other"];
   var ML_KC = { "Beef + Pork": "#e8a27a", Chicken: "#f6c66b", Fish: "#9db0ff", Meatless: "#7bd88f", Breakfast: "#c99bc4", Other: "#9d978c" };
   var ML_AISLES = ["Produce", "Meat + Fish", "Dairy", "Bakery", "Frozen", "Pantry", "Household", "Other"];
@@ -15271,10 +15271,18 @@
     ml.form = null; toast((f.isNew ? "Added " : "Saved ") + name);
     render(true);
   }
+  /* 2.118: who was home that week, beside its row in LOG: a tap goes KIDS HERE, JUST US, blank. tos.mealwk.v1
+     { "<its Monday>": "kids" | "us" }, on the iPad only (PROFILE SYNC and backups), never in Notion. */
+  var ML_WHO = { kids: ["KIDS HERE", "the kids were here"], us: ["JUST US", "just us"] };
+  function mlWho() { var w = lsGet(LS_MEALWK); return w && typeof w === "object" ? w : {}; }
+  function mlWhoBtn(mon) {
+    var v = mlWho()[mon], w = ML_WHO[v], d = parseYmd(mon), of = d.getDate() + " " + MON[d.getMonth()];
+    return '<button type="button" class="ml-who' + (w ? " ml-who-" + v : "") + '" id="mlWho' + mon + '" data-mlwho="' + mon + '" aria-label="Week of ' + of + ": " + (w ? w[1] : "who was home, not set") + '. Tap to change."><small>WEEK OF ' + of + "</small><b>" + (w ? w[0] : "+ WHO") + "</b></button>";
+  }
   function mlLogHtml() {
-    var start = mlMonday(-4), html = '<section class="ml-panel ml-log" aria-label="Five weeks of dinners"><div class="ml-ph"><h3>FIVE WEEKS</h3><span class="ml-sub">SOLID: EATEN · OUTLINED: PLANNED · TAP A NIGHT</span></div><div class="ml-cal">';
+    var start = mlMonday(-4), html = '<section class="ml-panel ml-log" aria-label="Five weeks of dinners"><div class="ml-ph"><h3>FIVE WEEKS</h3><span class="ml-sub">SOLID: EATEN · OUTLINED: PLANNED · TAP A NIGHT, OR WHO WAS HOME</span></div><div class="ml-cal"><span class="ml-dow ml-whoh">WHO</span>';
     ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].forEach(function (d) { html += '<span class="ml-dow">' + d + "</span>"; });
-    for (var i = 0; i < 35; i++) html += mlDayBtn(ymd(addDays(start, i)), true);
+    for (var i = 0; i < 35; i++) { var cd = ymd(addDays(start, i)); html += (i % 7 ? "" : mlWhoBtn(cd)) + mlDayBtn(cd, true); }
     html += "</div>";
     if (ml.sel) {
       html += mlDayBar("Tap a meal below");
@@ -15319,6 +15327,7 @@
     if (state.screen !== "meals") return false;
     if (d.mlimp) { mlImpRead(); ml.imp.mode = d.mlimp; ml.imp.err = ""; render(true); return true; }
     if (d.mltab) { mlView.tab = d.mltab; ml.sel = null; ml.view = null; ml.all = false; ml.find = ""; mlSaveView(); render(true); return true; }   /* SHOW ALL and a search last for the tab they were made on */
+    if (d.mlwho) { var wh = mlWho(), was = wh[d.mlwho]; if (was === "us") delete wh[d.mlwho]; else wh[d.mlwho] = was === "kids" ? "us" : "kids"; lsSet(LS_MEALWK, wh); render(true); return true; }
     if (d.mlsort) { mlView.sort = d.mlsort; mlSaveView(); render(true); return true; }
     if (d.mllsort) { mlView.lsort = d.mllsort; mlSaveView(); render(true); return true; }
     if (d.mlkindf !== undefined && !ml.form) { mlView.kind = ML_KINDS.indexOf(d.mlkindf) > -1 ? d.mlkindf : ""; mlSaveView(); render(true); return true; }
@@ -16592,7 +16601,7 @@
      2.91 (bridge 1.53, Timothy's go 24 Nov): with a bridge that can, MAKE BACKUP also sends the locked file to Google
      Drive ("iPad backups" in the export's folder, the newest 10 kept), so a backup needs no Files dialog. The bridge
      only stores it: the passphrase never leaves the iPad. SAVE TO FILES stays for a copy on the iPad. */
-  var BK_KEYS = ["tos.conn.v1", "tos.nas.v1", "tos.ha.v1", "tos.lounge.v1", "tos.sfx.v1", "tos.lp.v1", "tos.lpst.v1", "tos.lpsim.v1", "tos.atmcfg.v1", "tos.tfcfg.v1", "tos.lncfg.v1", "tos.mealgot.v1", "tos.mealview.v1", "tos.arb.v1", "tos.sickview.v1", "tos.aisickbay.v1",
+  var BK_KEYS = ["tos.conn.v1", "tos.nas.v1", "tos.ha.v1", "tos.lounge.v1", "tos.sfx.v1", "tos.lp.v1", "tos.lpst.v1", "tos.lpsim.v1", "tos.atmcfg.v1", "tos.tfcfg.v1", "tos.lncfg.v1", "tos.mealgot.v1", "tos.mealwk.v1", "tos.mealview.v1", "tos.arb.v1", "tos.sickview.v1", "tos.aisickbay.v1",
     "tos.pins.v1", "tos.ignore.v1", "tos.breaks.v1", "tos.place.v1", "tos.bearings.v1", "tos.log.v1", "tos.habitcfg.v1",
     "tos.upkeep.v1", "tos.upview.v1", "tos.hiverhythm.v1", "tos.newsoff.v1", "tos.hadev.v1", "tos.hagroups.v1", "tos.hascnord.v1", "tos.haroom.v1", "tos.haview.v1", "tos.engtab.v1",
     "tos.nashide.v1", "tos.nassort.v1", "tos.naspref.v1", "tos.nasdir.v1", "tos.plays.v1",

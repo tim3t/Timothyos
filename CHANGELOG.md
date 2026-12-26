@@ -2,6 +2,12 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.118.0 · 2026-12-26
+- **MEALS: who was home, week by week.** In **LOG · ROTATION** each week has a **WHO** button: tap for **KIDS HERE**, again for **JUST US**, again to clear. On a phone it sits above its week.
+  - It goes to your other iPad with PROFILE SYNC and is in backups. It isn't written to Notion. No bridge update needed.
+- **Tests:** the MEALS test covers it on the iPad and at phone width.
+  - The Bridge's three-watches test failed on Saturdays, when the simulated week has three clashes and it counted one. The app was right; the test now counts them all, and passes on every day of the week.
+
 ## Live Tuner service on the Pi, API 1.2 · 2026-12-23
 Only the Pi's files change (README, **Update the Live Tuner**). Bridge stays at 2.117.0, so no UPDATE READY appears.
 - **SQUELCH stays shut through short bursts of interference.** They opened it about a third of the time on an empty airband channel. It now goes by the running average, the SNR Bridge shows. Airband sound runs about a quarter second later, so a call keeps its first word, and no hiss follows it.

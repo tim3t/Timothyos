@@ -3,7 +3,7 @@
      PLAN: the week as seven nights, the MEAL LIBRARY (2.76: rows, search, kind, order; tap a night, then a meal), and the grocery list built
      from the nights still to come; PRINT and SHARE. LOG: five weeks of dinners and the rotation table. TODAY and the
      Bridge carry TONIGHT, which from 4 PM asks what dinner was. Every change goes through tos.mealq.v1, in order. */
-  var LS_MEALS = "tos.meals.v1", LS_MEALQ = "tos.mealq.v1", LS_MEALGOT = "tos.mealgot.v1", LS_MEALVIEW = "tos.mealview.v1", LS_MEALRC = "tos.mealrc.v1";
+  var LS_MEALS = "tos.meals.v1", LS_MEALQ = "tos.mealq.v1", LS_MEALGOT = "tos.mealgot.v1", LS_MEALVIEW = "tos.mealview.v1", LS_MEALRC = "tos.mealrc.v1", LS_MEALWK = "tos.mealwk.v1";
   var ML_KINDS = ["Beef + Pork", "Chicken", "Fish", "Meatless", "Breakfast", "Other"];
   var ML_KC = { "Beef + Pork": "#e8a27a", Chicken: "#f6c66b", Fish: "#9db0ff", Meatless: "#7bd88f", Breakfast: "#c99bc4", Other: "#9d978c" };
   var ML_AISLES = ["Produce", "Meat + Fish", "Dairy", "Bakery", "Frozen", "Pantry", "Household", "Other"];
@@ -377,10 +377,18 @@
     ml.form = null; toast((f.isNew ? "Added " : "Saved ") + name);
     render(true);
   }
+  /* 2.118: who was home that week, beside its row in LOG: a tap goes KIDS HERE, JUST US, blank. tos.mealwk.v1
+     { "<its Monday>": "kids" | "us" }, on the iPad only (PROFILE SYNC and backups), never in Notion. */
+  var ML_WHO = { kids: ["KIDS HERE", "the kids were here"], us: ["JUST US", "just us"] };
+  function mlWho() { var w = lsGet(LS_MEALWK); return w && typeof w === "object" ? w : {}; }
+  function mlWhoBtn(mon) {
+    var v = mlWho()[mon], w = ML_WHO[v], d = parseYmd(mon), of = d.getDate() + " " + MON[d.getMonth()];
+    return '<button type="button" class="ml-who' + (w ? " ml-who-" + v : "") + '" id="mlWho' + mon + '" data-mlwho="' + mon + '" aria-label="Week of ' + of + ": " + (w ? w[1] : "who was home, not set") + '. Tap to change."><small>WEEK OF ' + of + "</small><b>" + (w ? w[0] : "+ WHO") + "</b></button>";
+  }
   function mlLogHtml() {
-    var start = mlMonday(-4), html = '<section class="ml-panel ml-log" aria-label="Five weeks of dinners"><div class="ml-ph"><h3>FIVE WEEKS</h3><span class="ml-sub">SOLID: EATEN · OUTLINED: PLANNED · TAP A NIGHT</span></div><div class="ml-cal">';
+    var start = mlMonday(-4), html = '<section class="ml-panel ml-log" aria-label="Five weeks of dinners"><div class="ml-ph"><h3>FIVE WEEKS</h3><span class="ml-sub">SOLID: EATEN · OUTLINED: PLANNED · TAP A NIGHT, OR WHO WAS HOME</span></div><div class="ml-cal"><span class="ml-dow ml-whoh">WHO</span>';
     ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].forEach(function (d) { html += '<span class="ml-dow">' + d + "</span>"; });
-    for (var i = 0; i < 35; i++) html += mlDayBtn(ymd(addDays(start, i)), true);
+    for (var i = 0; i < 35; i++) { var cd = ymd(addDays(start, i)); html += (i % 7 ? "" : mlWhoBtn(cd)) + mlDayBtn(cd, true); }
     html += "</div>";
     if (ml.sel) {
       html += mlDayBar("Tap a meal below");
@@ -425,6 +433,7 @@
     if (state.screen !== "meals") return false;
     if (d.mlimp) { mlImpRead(); ml.imp.mode = d.mlimp; ml.imp.err = ""; render(true); return true; }
     if (d.mltab) { mlView.tab = d.mltab; ml.sel = null; ml.view = null; ml.all = false; ml.find = ""; mlSaveView(); render(true); return true; }   /* SHOW ALL and a search last for the tab they were made on */
+    if (d.mlwho) { var wh = mlWho(), was = wh[d.mlwho]; if (was === "us") delete wh[d.mlwho]; else wh[d.mlwho] = was === "kids" ? "us" : "kids"; lsSet(LS_MEALWK, wh); render(true); return true; }
     if (d.mlsort) { mlView.sort = d.mlsort; mlSaveView(); render(true); return true; }
     if (d.mllsort) { mlView.lsort = d.mllsort; mlSaveView(); render(true); return true; }
     if (d.mlkindf !== undefined && !ml.form) { mlView.kind = ML_KINDS.indexOf(d.mlkindf) > -1 ? d.mlkindf : ""; mlSaveView(); render(true); return true; }

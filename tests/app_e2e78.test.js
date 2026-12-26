@@ -63,7 +63,9 @@ const strip = async (p, want) => {
     assert.ok(fr.length >= 3 && fr.every(f => f.bg === 'rgba(0, 0, 0, 0)' && f.bar !== 'rgba(0, 0, 0, 0)' && f.arm === '14px'), tag + 'every section an LCARS frame: ' + JSON.stringify(fr));
     // the pill counts what needs you: the strip, and in the morning the clash it leaves to SET THE DAY's step (the
     // simulated week has one on some weekdays; found on a Tuesday, 15 Dec)
-    const pt = await txt(p, '#condSlot .ov-cond'), n = await p.locator('.rb-alerts .ov-alert').count() + await p.locator('.rb-set .rb-sclash:not(.done)').count();
+    // (that step holds every clash: "… and 2 more" is three of them; found on a Saturday, 26 Dec)
+    const steps = await p.$$eval('.rb-set .rb-sclash:not(.done)', e => e.map(x => 1 + +((x.innerText.match(/and (\d+) more/) || [0, 0])[1])));
+    const pt = await txt(p, '#condSlot .ov-cond'), n = await p.locator('.rb-alerts .ov-alert').count() + steps.reduce((x, y) => x + y, 0);
     assert.ok(n === 0 ? pt === 'CONDITION GREEN' : pt.endsWith(' · ' + n), tag + 'the pill counts the strip and the clash step: ' + pt + ' / ' + n);
     assert.strictEqual(await p.locator('.rb-alerts .ov-alert:has-text("No priorities picked yet")').count(), 0, tag + 'ORDERS says it, not the strip (W3)');
     const bank = await p.$$eval('.rb-bank .rb-bk', bs => bs.map(x => x.firstChild.textContent.trim()));
@@ -131,7 +133,12 @@ const strip = async (p, want) => {
   await p.click('.rb-sorders [data-act="plan"]'); await p.waitForSelector('.cand:not(.isdone)');
   await p.click('.cand:not(.isdone):not([aria-pressed="true"]) >> nth=0'); await p.click('#planSave');
   // a clash today (some weekdays of the simulated week): its step is the last one, acknowledged here
-  if (await p.locator('.rb-sclash:not(.done) .rb-ack').count()) { await until(async () => (await p.locator('.rb-sorders.done').count()) === 1, 5000, 'the orders step done'); await p.click('.rb-sclash .rb-ack'); }
+  if (await p.locator('.rb-sclash:not(.done) .rb-ack').count()) { await until(async () => (await p.locator('.rb-sorders.done').count()) === 1, 5000, 'the orders step done');
+    for (let left = await p.locator('.rb-sclash:not(.done)').innerText().then(x => 1 + +((x.match(/and (\d+) more/) || [0, 0])[1])); left > 0; left--) {   // one at a time: each ACKNOWLEDGE shows the next
+      const was = await txt(p, '.rb-sclash'); await p.click('.rb-sclash:not(.done) .rb-ack');
+      if (left > 1) await until(async () => (await txt(p, '.rb-sclash')) !== was, 3000, 'the next clash');
+    }
+  }
   await until(async () => (await txt(p, '#eyebrow')).startsWith('DAY WATCH · '), 10000, 'the day watch, once every step is done');
   assert.ok(await p.$('.rb.rb-day [data-panel="prio"] .prio'), 'ORDERS with the pick');
   await strip(p, 'DAY');   // the strip moves with it
