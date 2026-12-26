@@ -5,7 +5,8 @@ A heading ending in **(needs bridge 1.N)** means that version's new features nee
 ## 2.118.0 · 2026-12-26
 - **MEALS: who was home, week by week.** In **LOG · ROTATION** each week has a **WHO** button: tap for **KIDS HERE**, again for **JUST US**, again to clear. On a phone it sits above its week.
   - It goes to your other iPad with PROFILE SYNC and is in backups. It isn't written to Notion. No bridge update needed.
-- **Tests:** the MEALS test covers it on the iPad and at phone width.
+- **Fixed: PLAN TODAY no longer loses a new task you're typing.** When your tasks arrived a moment after the sheet opened, it was redrawn and the text went. The text, Life Area, priority and cursor now stay, also after SHOW ALL and after an add that failed.
+- **Tests:** the MEALS test covers it on the iPad and at phone width. The sheet test now holds the tasks back while a new one is typed.
   - The Bridge's three-watches test failed on Saturdays, when the simulated week has three clashes and it counted one. The app was right; the test now counts them all, and passes on every day of the week.
 
 ## Live Tuner service on the Pi, API 1.2 · 2026-12-23

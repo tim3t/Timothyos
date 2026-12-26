@@ -451,15 +451,21 @@
         '<input type="text" id="planNew" maxlength="200" placeholder="New task" enterkeyhint="done">' +
         '<select id="planArea" aria-label="Life Area"><option value="">Life Area</option>' + data.areas.map(function (a) { return '<option value="' + esc(a) + '">' + esc(bare(a)) + "</option>"; }).join("") + "</select>" +
         '<select id="planPri" aria-label="Priority"><option value="">Priority</option>' + data.priorities.map(function (a) { return '<option value="' + esc(a) + '">' + esc(bare(a)) + "</option>"; }).join("") + "</select>" +
-        '<button type="button" class="btn" id="planAdd">ADD</button></div>';
+        '<button type="button" class="btn" id="planAdd"' + (plan.adding ? " disabled>ADDING…" : ">ADD") + "</button></div>";
     }
     html += '<div class="err" id="planErr" role="alert">' + esc(plan.err) + "</div></div>" +
       '<div class="sfoot capfoot"><span class="muted">Saved to Notion as Focus Date. Check them off on Today.</span><span class="btnrow">' +
       '<button type="button" class="btn ghost" id="planCancel">CANCEL</button>' +
       '<button type="button" class="btn capture" id="planSave"' + (!data || plan.saving || navigator.onLine === false ? " disabled" : "") + ">" +
       (plan.saving ? esc(plan.saving) : navigator.onLine === false ? "OFFLINE" : "SET PRIORITIES") + "</button></span></div>";
-    var sheet = $("planSheet"), top = sheet.scrollTop;
+    /* 2.118: the new task being written survives a redraw (fresh tasks arriving, SHOW ALL, an add that failed): its
+       text, area, priority, the keyboard's place and the scroll. A task just added leaves the fields empty. */
+    var sheet = $("planSheet"), top = sheet.scrollTop, held = {}, was = document.activeElement, wrote = was && was.id === "planNew" ? [was.selectionStart, was.selectionEnd] : null;
+    if (!plan.added) ["planNew", "planArea", "planPri"].forEach(function (id) { var f = $(id); if (f && f.value) held[id] = f.value; });
+    plan.added = false;
     sheet.innerHTML = html;
+    Object.keys(held).forEach(function (id) { var f = $(id); if (!f) return; f.value = held[id]; if (f.selectedIndex === -1) f.value = ""; });   /* an area no longer offered */
+    if (wrote && $("planNew")) { $("planNew").focus({ preventScroll: true }); try { $("planNew").setSelectionRange(wrote[0], wrote[1]); } catch (x) { /* nothing to place */ } }
     sheet.scrollTop = top;
   }
   function togglePick(id) {
@@ -473,20 +479,21 @@
   }
   function addPlanTask() {
     var title = $("planNew").value.trim();
+    if (plan.adding) return;   /* Return pressed again while the first is on its way */
     if (!title) { plan.err = "Type the new task first."; renderPlan(); return; }
     if (openPicks() >= 3) { toast("Three is the limit. Unpick one first."); return; }
     var btn = $("planAdd");
-    btn.disabled = true; btn.textContent = "ADDING…";
+    btn.disabled = true; btn.textContent = "ADDING…"; plan.adding = true;
     apiPost({ action: "addtask", task: { cid: newCid(), title: title.slice(0, 200), area: $("planArea").value || null, priority: $("planPri").value || null, day: plan.day } })
       .then(function (j) {
         var data = state.tasks[plan.day];
         data.focus.push(j.task); data.open.push(j.task);
         plan.picks[j.task.id] = true; plan.initial[j.task.id] = true;   /* already focused on this day */
-        plan.err = "";
+        plan.err = ""; plan.adding = false; plan.added = true;
         saveTasks();
         toast("Added to Master Task List and picked");
         renderPlan();
-      }).catch(function (err) { plan.err = "Not added: " + describeTasks(err); renderPlan(); });
+      }).catch(function (err) { plan.adding = false; plan.err = "Not added: " + describeTasks(err); renderPlan(); });
   }
   /* Save the difference: new picks get Focus Date = day, removed picks are cleared. */
   function savePlan() {

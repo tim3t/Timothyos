@@ -8,7 +8,11 @@ const { quiet, settled } = require('./lib/settle');
 const { lane, P8105 } = require('./lib/lane');   // this lane's copy of each simulated server (run.sh)
 const assert = require('assert');
 const K = 'k'.repeat(64), U = 'http://127.0.0.1:' + P8105 + '/macros/s/test/exec';
-const hits = (p, id) => p.evaluate(idv => { const el = document.getElementById(idv), r = el.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === el || el.contains(h)); }, id);
+// a sheet taller than the screen scrolls inside itself: each field is brought into view there first, as a finger would
+const hits = (p, id) => p.evaluate(idv => { const el = document.getElementById(idv); el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === el || el.contains(h)); }, id);
+
+// three picks is the limit, and the simulated bridge remembers earlier ones: unpick until there's room to add
+const room = async p => { while (await p.locator('#planSheet .cand[aria-pressed="true"]').count() > 2) await p.click('#planSheet .cand[aria-pressed="true"] >> nth=0'); };
 
 (async () => {
   const b = await chromium.launch(); const errs = [];
@@ -37,14 +41,34 @@ const hits = (p, id) => p.evaluate(idv => { const el = document.getElementById(i
   await p.waitForTimeout(100);
   assert.strictEqual(await p.evaluate(() => window.scrollY), 0, 'the page underneath did not scroll');
   for (const id of ['planNew', 'planArea', 'planPri', 'planAdd', 'planCancel', 'planSave']) assert.ok(await hits(p, id), id + ' is where it is drawn');
+  assert.strictEqual(await p.evaluate(() => window.scrollY), 0, 'only the sheet scrolled');
   await p.selectOption('#planPri', { index: 1 });
-  await p.click('#planAdd'); await p.waitForFunction(() => /Added to Master Task List/.test(document.getElementById('toast').textContent), null, { timeout: 8000 });
+  await room(p); await p.click('#planAdd'); await p.waitForFunction(() => /Added to Master Task List/.test(document.getElementById('toast').textContent), null, { timeout: 8000 });
   assert.ok(posts.includes('addtask'));
   await p.click('#planSave'); await p.waitForFunction(() => document.getElementById('planScrim').hidden, null, { timeout: 8000 });
   await p.waitForTimeout(300);
   assert.ok(!(await p.evaluate(() => document.documentElement.classList.contains('sheet-lock'))), 'let go');
   assert.strictEqual(await p.evaluate(() => window.scrollY), y0, 'back where it was');
   assert.strictEqual(await p.evaluate(() => document.body.style.top), '');
+
+  // ---- fresh tasks arriving while a new one is being written (2.118): nothing typed is lost, and typing goes on
+  let free; const gate = new Promise(r => { free = r; });
+  const slow = async r => { if (/"action":"tasks"/.test(r.request().postData() || '')) await gate; await r.continue(); };
+  await p.route('**/macros/**', slow);
+  await p.evaluate(() => { document.getElementById('planBtn').click(); }); await p.waitForSelector('#planNew');
+  await p.waitForTimeout(400);   // the sheet's own rise
+  await p.click('#planNew'); await p.keyboard.type('Half a tsk'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft');
+  await p.selectOption('#planArea', { index: 1 });
+  const chosen = await p.inputValue('#planArea'); assert.ok(chosen);
+  await p.focus('#planNew'); await p.evaluate(() => { document.getElementById('planNew').setSelectionRange(8, 8); document.getElementById('planNew').dataset.old = '1'; });
+  free(); await p.waitForFunction(() => { const e = document.getElementById('planNew'); return e && !e.dataset.old; }, null, { timeout: 8000 });   // drawn again
+  assert.strictEqual(await p.inputValue('#planNew'), 'Half a tsk', 'the text is still there');
+  assert.strictEqual(await p.inputValue('#planArea'), chosen, 'and the area');
+  await p.keyboard.type('a'); assert.strictEqual(await p.inputValue('#planNew'), 'Half a task', 'typing goes on where it was');
+  await p.unroute('**/macros/**', slow);
+  await room(p); await p.click('#planAdd'); await p.waitForFunction(() => document.getElementById('planNew').value === '', null, { timeout: 8000 });
+  assert.strictEqual(await p.inputValue('#planArea'), '', 'added: the fields are empty again');
+  await p.click('#planSave'); await p.waitForFunction(() => document.getElementById('planScrim').hidden, null, { timeout: 8000 }); await p.waitForTimeout(300);
 
   // ---- CAPTURE the same; CANCEL lets go too
   await p.evaluate(() => document.getElementById('capBtn').click()); await p.waitForSelector('#capText');

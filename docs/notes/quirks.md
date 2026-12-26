@@ -4,6 +4,7 @@ Working notes for Claude, moved out of `CLAUDE.md` on 2026-11-11 (the index ther
 
 ## Known quirks (already handled; don't "fix" them away)
 
+- **PLAN TODAY redraws under your typing** (2.118): `renderPlan` runs again when tasks arrive, and keeps `#planNew`, `#planArea`, `#planPri`, the caret and the scroll; `plan.added` empties them after an add, `plan.adding` keeps ADD off while one is sending. A new field in that sheet joins the `held` list. Test: `app_e2e68`.
 - **Sheets pin the page** (2.56.1): `showSheet` calls `pageLock(true)` (html `.sheet-lock`, body `position: fixed` at `top: -scrollY`); `hideSheet` lets go when no `.scrim` is still open and scrolls back. In portrait the page scrolls, and iPadOS, after scrolling it to reveal a focused field in a fixed sheet, aimed taps at the wrong place (PLAN TODAY's ADD and SET PRIORITIES did nothing). Open and close sheets only through `showSheet`/`hideSheet`. Test: `app_e2e68`.
 
 - **No zoom, ever (2.7.2):** Safari zoomed the whole app on a quick double tap (a PIN with a repeated digit). `touch-action: manipulation` on html, body and controls turns double-tap zoom off without delaying taps; `gesturestart` and two-finger `touchmove` are cancelled; the viewport has `maximum-scale=1`. Don't add a "double-tap guard" that swallows the second touchend: it would drop the repeated digit. `app_e2e22` checks all of it.
