@@ -571,6 +571,32 @@
   }
 
   /* ---------- the screens ---------- */
+  /* ▲ TOP (2.119): a long folder, scrolled down: a tab on the right edge goes back to its title, search and sorts. It
+     sits above whatever is in that corner (the player bar, the LIVE TUNER's small bar). In portrait the page scrolls,
+     in landscape #content does; one of the two is always 0. */
+  var NAS_TOP_AT = 400, nasTopRaf = 0;
+  function nasScrolled() { return Math.max($("content").scrollTop, document.scrollingElement.scrollTop); }
+  function nasToTop() { $("content").scrollTop = 0; document.scrollingElement.scrollTop = 0; nasTopPaint(); }
+  function nasTopPaint() {
+    var b = $("nasTop");
+    if (!b) {
+      if (state.screen !== "storage") return;
+      b = document.createElement("button"); b.type = "button"; b.id = "nasTop"; b.className = "nas-top"; b.hidden = true;
+      b.setAttribute("aria-label", "Back to the top of this folder"); b.innerHTML = '<span aria-hidden="true">▲</span>TOP';
+      b.addEventListener("click", nasToTop); document.body.appendChild(b);
+    }
+    var show = state.screen === "storage" && nas.view === "browse" && !!nasConf() && nasScrolled() > NAS_TOP_AT;
+    b.hidden = !show;
+    document.body.classList.toggle("nas-topped", show);
+    if (!show) return;
+    var clear = 0;
+    ["nasBar", "lpMini"].forEach(function (id) { var e = $(id), r = e && !e.hidden && e.getBoundingClientRect(); if (r && r.height && r.top < innerHeight) clear = Math.max(clear, innerHeight - r.top); });
+    b.style.bottom = clear ? Math.round(clear + 12) + "px" : "";
+  }
+  function nasTopSoon() { if (state.screen !== "storage" || nasTopRaf) return; nasTopRaf = requestAnimationFrame(function () { nasTopRaf = 0; nasTopPaint(); }); }
+  $("content").addEventListener("scroll", nasTopSoon, { passive: true });
+  window.addEventListener("scroll", nasTopSoon, { passive: true });
+  window.addEventListener("resize", nasTopSoon);
   function rowState(it) {
     var r = playOf(it.path), cur = it.path === pl.path;
     if (cur && pl.el && !pl.el.paused) return '<span class="pill nas-on">PLAYING</span>';
@@ -696,7 +722,7 @@
       nas.tuned = d.nasdir;
       if (!calm() && !b.dataset.tuned && $("nasNeedle")) { b.dataset.tuned = "1"; needle(true, b); setTimeout(function () { if (b.isConnected && state.screen === "storage") storageClick(b); }, 380); return true; }
     }
-    if (d.nasdir !== undefined) { nas.dir = d.nasdir || "/"; nas.q = ""; nas.view = nas.dir === "/" ? "home" : "browse"; lsSet(LS_NASDIR, nas.dir); render(false); $("content").scrollTop = 0; renderHeader(); return true; }
+    if (d.nasdir !== undefined) { nas.dir = d.nasdir || "/"; nas.q = ""; nas.view = nas.dir === "/" ? "home" : "browse"; lsSet(LS_NASDIR, nas.dir); render(false); nasToTop(); renderHeader(); return true; }
     if (d.nasplay) { playPath(d.nasplay, nasOrder.indexOf(d.nasplay) > -1 ? nasOrder.slice() : [d.nasplay]); return true; }
     if (d.nasresume) {
       var dir = parentOf(d.nasresume);

@@ -65,6 +65,7 @@
     fixJumpPaint();
     miniPaint();
     lp.mini();
+    nasTopPaint();
     capPaint();
     if (isTyping && $(isTyping.id)) {
       var el = $(isTyping.id);

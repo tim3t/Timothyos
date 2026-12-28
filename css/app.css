@@ -1897,6 +1897,12 @@ textarea:not(.cl-text) { overflow-y: hidden; }   /* 2.26.1: they grow with their
 .nas-x { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid var(--line); background: transparent; color: var(--dim); font-family: var(--display); font-size: 20px; line-height: 1; display: grid; place-items: center; }
 .nas-mini.min { padding: 6px; gap: 6px; border-left-width: 6px; }
 body.nas-pad .content { padding-bottom: 96px; }
+/* 2.119: ▲ TOP on a long AUDIO folder, a tab on the right edge like SYSTEMS' NEEDS YOU; its bottom is set above the player bar */
+.nas-top { position: fixed; right: 0; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 15; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 calc(20px + env(safe-area-inset-right, 0px)) 0 20px;
+  border: 0; border-radius: 26px 0 0 26px; background: var(--personal); color: var(--ink); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: .14em; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); cursor: pointer; }
+.nas-top[hidden] { display: none; }
+.nas-top:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+body.nas-topped .nas-list { padding-bottom: 76px; }   /* the last row can be scrolled clear of it */
 body.nas-pad-min .content { padding-bottom: 72px; }
 .nas-tn { font-family: var(--display); color: var(--dim); letter-spacing: .06em; margin-right: 10px; font-variant-numeric: tabular-nums; }
 .nas-scan, .nas-trk { font-family: var(--display); font-size: 13px; letter-spacing: .16em; color: var(--personal); }

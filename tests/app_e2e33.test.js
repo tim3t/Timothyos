@@ -207,6 +207,46 @@ const home = async p => { await audio(p); if (await p.$('.nas-now')) { await p.c
   assert.ok(done['/Music/Album2/b.mp3'].done && done['/Music/Album2/c.mp3'].done, 'each one marked played');
   await p.click('#nasBar [data-nas="toggle"]');
 
+  // ---- ▲ TOP (2.119): a long folder, on its side, upright and at phone width; above the player; the last row clear of it
+  const entry = (name, dir) => ({ name: name + (dir ? '/' : ''), size: 1000, url: './' + encodeURIComponent(name) + (dir ? '/' : ''), mod_time: '2026-08-01T10:00:00Z', mode: 420, is_dir: !!dir, is_symlink: false });
+  const long = [...Array(30)].map((x, i) => entry('Sample set ' + (i + 1), true)).concat([...Array(80)].map((x, i) => entry('sample ' + (i + 1) + '.ogg')));
+  await p.route(/\/Podcasts\/Show%20A\/(Sample%20set%20\d+\/)?$/, r => r.request().method() === 'OPTIONS' ? r.continue() : r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(long) }));
+  await p.reload(); await settled(p, 1200);
+  await home(p); await p.waitForSelector('.nas-share');
+  await p.click('.nas-share >> text=MUSIC'); await p.waitForSelector('.nas-row');
+  assert.ok(!(await p.isVisible('#nasTop')), 'a short folder has no TOP');
+  const at = () => p.evaluate(() => Math.max(document.getElementById('content').scrollTop, scrollY));
+  const down = y => p.evaluate(v => { document.getElementById('content').scrollTop = v; window.scrollTo(0, v); }, y);
+  const seen = want => p.waitForFunction(v => { const e = document.getElementById('nasTop'); return !!e && e.hidden !== v; }, want, { timeout: 3000 });
+  for (const [wide, high, tag] of [[1180, 820, 'side'], [820, 1180, 'upright'], [400, 860, 'phone']]) {
+    await p.setViewportSize({ width: wide, height: high });
+    if (await p.$('.nas-crumbs')) await p.click('.nas-crumbs [data-nasdir="/"]');
+    await p.click('.nas-share >> text=PODCASTS'); await p.click('.nas-row >> text=Show A'); await p.waitForSelector('[data-nasplay$="sample 80.ogg"]');
+    await seen(false);
+    await down(1500); await seen(true);
+    assert.strictEqual(await txt(p, '#nasTop'), '▲ TOP');
+    await p.screenshot({ path: D + 'storage-top-' + tag + '.png' });
+    // the very end of the list (twice: the room under it is added once the tab shows)
+    await p.evaluate(() => { document.getElementById('content').scrollTop = 1e6; window.scrollTo(0, 1e6); }); await p.waitForTimeout(200);
+    await p.evaluate(() => { document.getElementById('content').scrollTop = 1e6; window.scrollTo(0, 1e6); }); await p.waitForTimeout(100);
+    const g = await p.evaluate(() => { const r = e => e && e.getBoundingClientRect(), t = r(document.getElementById('nasTop')), l = r([...document.querySelectorAll('.nas-row')].pop()), pb = r(document.getElementById('nasBar')); return { h: t.height, right: innerWidth - t.right, last: l.bottom - t.top, bar: pb ? t.bottom - pb.top : null, wide: document.documentElement.scrollWidth - innerWidth }; });
+    assert.ok(g.h >= 48 && Math.abs(g.right) < 1 && g.last <= 0 && (g.bar === null || g.bar <= 0) && g.wide <= 0, tag + ': clear of the last row and the player ' + JSON.stringify(g));
+    await p.click('#nasTop'); assert.strictEqual(await at(), 0, tag + ': back at the top');
+    assert.ok(!(await p.isVisible('#nasTop')) && await p.isVisible('#nasQ'), tag + ': the search is in view, the tab gone');
+    // a folder opened from far down opens at its top
+    await down(1200); await seen(true); await p.evaluate(() => document.querySelector('[data-nasdir$="Sample set 25"]').click());
+    await p.waitForFunction(() => document.getElementById('title').textContent === 'SAMPLE SET 25'); assert.strictEqual(await at(), 0, tag + ': a folder opens at its top');
+    if (tag === 'side') {   // and with the player up, from here on
+      await p.click('.nas-crumbs [data-nasdir="/"]'); await p.waitForSelector('.nas-ep, .nas-share');
+      await p.evaluate(() => { const e = document.createElement('button'); e.dataset.nasplay = '/Podcasts/Show A/ep 2.wav'; document.querySelector('#content .nas').appendChild(e); e.click(); });
+      await p.waitForSelector('#nasBar', { state: 'attached' });
+    }
+  }
+  assert.ok(await p.$('#nasBar'), 'the player was up for the last two');
+  await p.click('.nas-crumbs >> text=SHOW A'); await p.waitForSelector('[data-nasplay$="sample 80.ogg"]'); await down(1500); await seen(true);
+  await p.setViewportSize({ width: 1180, height: 820 }); await p.click('[data-screen="today"].nav'); await seen(false);
+  await p.evaluate(() => { const a = document.getElementById('nasAudio'); if (a) a.pause(); });
+
   await p.click('#status'); await p.waitForSelector('#sec-storage');
   await p.click('[data-act="nasforget"]'); assert.ok((await txt(p, '#sec-storage')).includes('TAP AGAIN TO FORGET'));
   await p.click('[data-act="nasforget"]'); await p.waitForTimeout(200);

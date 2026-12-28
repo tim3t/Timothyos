@@ -2,6 +2,11 @@
 
 A heading ending in **(needs bridge 1.N)** means that version's new features need the Google bridge updated to at least 1.N (README → Updating the Google bridge); everything else in it works with the bridge you have. Bridge changes are listed under each version as **Bridge 1.N**.
 
+## 2.119.0 · 2026-12-28
+- **HOLODECK AUDIO: ▲ TOP.** Scroll down a long folder (podcasts, music, any other) and a tab on the right edge goes straight back to the top. It sits above the player and never hides the last row.
+- **Fixed:** with the iPad upright, or on a phone, opening a folder from far down a list left you part way down the new one. It now opens at its top.
+- **Tests:** the AUDIO test covers both, on its side, upright and at phone width. No bridge update needed.
+
 ## 2.118.0 · 2026-12-26
 - **MEALS: who was home, week by week.** In **LOG · ROTATION** each week has a **WHO** button: tap for **KIDS HERE**, again for **JUST US**, again to clear. On a phone it sits above its week.
   - It goes to your other iPad with PROFILE SYNC and is in backups. It isn't written to Notion. No bridge update needed.
